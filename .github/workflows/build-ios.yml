@@ -49,7 +49,7 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
 
-      - name: Verify and package unsigned app
+      - name: Verify and package IPA
         run: |
           app="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/FduNav.app"
           plutil -lint "$app/Info.plist"
@@ -59,12 +59,12 @@ jobs:
           mkdir -p release/Payload
           ditto "$app" release/Payload/FduNav.app
           cd release
-          ditto -c -k --keepParent --norsrc Payload FduNav-unsigned.ipa
-          unzip -tq FduNav-unsigned.ipa
+          ditto -c -k --keepParent --norsrc Payload FduNav-arm64.ipa
+          unzip -tq FduNav-arm64.ipa
 
-      - name: Upload artifact
+      - name: Upload IPA
         uses: actions/upload-artifact@v6
         with:
-          name: fdunav-ios-arm64-unsigned
-          path: release/FduNav-unsigned.ipa
+          name: fdunav-ios-arm64
+          path: release/FduNav-arm64.ipa
           if-no-files-found: error

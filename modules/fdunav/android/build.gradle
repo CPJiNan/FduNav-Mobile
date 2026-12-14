@@ -6,12 +6,17 @@ plugins {
 group = 'top.cpjinan.fdunav'
 version = '1.0.0'
 
+def supportedAbis = ['arm64-v8a', 'armeabi-v7a', 'x86_64']
+def requestedAbis = project.findProperty('reactNativeArchitectures')?.tokenize(',')
+def targetAbis = requestedAbis ? supportedAbis.intersect(requestedAbis) : supportedAbis
+if (targetAbis.isEmpty()) throw new GradleException("Unsupported Android ABIs: $requestedAbis")
+
 android {
     namespace "top.cpjinan.fdunav.runtime"
     defaultConfig {
         versionCode 1
         versionName project.version.toString()
-        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64' }
+        ndk { abiFilters.addAll(targetAbis) }
     }
     sourceSets.main.assets.srcDirs += ['../assets']
     externalNativeBuild {
