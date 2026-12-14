@@ -1,21 +1,23 @@
+import type {Result} from './accounts'
+
 export const genderOptions = [
     {value: 'male', label: '男'},
     {value: 'female', label: '女'},
     {value: 'other', label: '其他'},
-] as const;
+] as const
 
 export const identityOptions = [
     {value: 'student', label: '学生'},
     {value: 'staff', label: '教职员工'},
-] as const;
+] as const
 
 export const educationLevelOptions = [
     {value: 'undergraduate', label: '本科生'},
     {value: 'master', label: '硕士研究生'},
     {value: 'doctoral', label: '博士研究生'},
-] as const;
+] as const
 
-export const campusOptions = ['邯郸校区', '江湾校区', '枫林校区', '张江校区'] as const;
+export const campusOptions = ['邯郸校区', '江湾校区', '枫林校区', '张江校区'] as const
 
 export const departments = [
     '马克思主义学院',
@@ -58,99 +60,79 @@ export const departments = [
     '智能机器人与先进制造创新学院',
     '智能材料与未来能源创新学院',
     '未来信息创新学院',
-] as const;
+] as const
 
-export const preferenceLimits = {minYear: 1900, maxYear: 2100, majorLength: 100};
+export const preferenceLimits = {minYear: 1900, maxYear: 2100, majorLength: 100}
 
 export interface MessagePreferences {
-    identity: (typeof identityOptions)[number]['value'] | '';
-    gender: (typeof genderOptions)[number]['value'] | '';
-    department: (typeof departments)[number] | '';
-    educationLevel: (typeof educationLevelOptions)[number]['value'] | '';
-    grade: number | null;
-    major: string;
-    campus: (typeof campusOptions)[number] | '';
+    identity: typeof identityOptions[number]['value'] | ''
+    gender: typeof genderOptions[number]['value'] | ''
+    department: typeof departments[number] | ''
+    educationLevel: typeof educationLevelOptions[number]['value'] | ''
+    grade: number | null
+    major: string
+    campus: typeof campusOptions[number] | ''
+}
+
+export interface MessagePreferencesAPI {
+    get(): Promise<Result<MessagePreferences>>
+
+    save(preferences: MessagePreferences): Promise<Result<MessagePreferences>>
+
+    onChanged(callback: (value: MessagePreferences) => void): () => void
 }
 
 export const emptyMessagePreferences = (): MessagePreferences => ({
-    identity: 'student',
-    gender: '',
-    department: '',
-    educationLevel: '',
-    grade: null,
-    major: '',
-    campus: '邯郸校区',
-});
+    identity: 'student', gender: '', department: '', educationLevel: '', grade: null, major: '', campus: '邯郸校区',
+})
 
 export function validateRequiredMessagePreferences(input: unknown): ValidationResult {
-    const result = validateMessagePreferences(input);
-    if (!result.ok) return result;
+    const result = validateMessagePreferences(input)
+    if (!result.ok) return result
     const fields = [
-        ['identity', '身份'],
-        ['gender', '性别'],
-        ['department', '院系'],
-        ['educationLevel', '学历阶段'],
-        ['grade', '年级'],
-        ['major', '专业'],
-        ['campus', '校区'],
-    ] as const;
+        ['identity', '身份'], ['gender', '性别'], ['department', '院系'], ['educationLevel', '学历阶段'],
+        ['grade', '年级'], ['major', '专业'], ['campus', '校区'],
+    ] as const
     for (const [field, label] of fields) {
         if (result.data[field] === '' || result.data[field] === null) {
-            return {ok: false, field, error: `请填写${label}。`};
+            return {ok: false, field, error: `请填写${label}。`}
         }
     }
-    return result;
+    return result
 }
 
-type ValidationResult =
-    | { ok: true; data: MessagePreferences }
-    | { ok: false; error: string; field: keyof MessagePreferences };
+type ValidationResult = { ok: true; data: MessagePreferences } |
+    { ok: false; error: string; field: keyof MessagePreferences }
 
 export function validateMessagePreferences(input: unknown): ValidationResult {
     if (!input || typeof input !== 'object' || Array.isArray(input)) {
-        return {ok: false, error: '消息偏好格式无效。', field: 'gender'};
+        return {ok: false, error: '消息偏好格式无效。', field: 'gender'}
     }
-    const value = input as Record<string, unknown>;
-    if (value.identity !== '' && !identityOptions.some((option) => option.value === value.identity)) {
-        return {ok: false, error: '请选择有效的身份选项。', field: 'identity'};
+    const value = input as Record<string, unknown>
+    if (value.identity !== '' && !identityOptions.some(option => option.value === value.identity)) {
+        return {ok: false, error: '请选择有效的身份选项。', field: 'identity'}
     }
-    if (value.gender !== '' && !genderOptions.some((option) => option.value === value.gender)) {
-        return {ok: false, error: '请选择有效的性别选项。', field: 'gender'};
+    if (value.gender !== '' && !genderOptions.some(option => option.value === value.gender)) {
+        return {ok: false, error: '请选择有效的性别选项。', field: 'gender'}
     }
-    if (
-        value.department !== '' &&
-        !departments.some((department) => department === value.department)
-    ) {
-        return {ok: false, error: '请选择有效的院系。', field: 'department'};
+    if (value.department !== '' && !departments.some(department => department === value.department)) {
+        return {ok: false, error: '请选择有效的院系。', field: 'department'}
     }
-    if (
-        value.educationLevel !== '' &&
-        !educationLevelOptions.some((option) => option.value === value.educationLevel)
-    ) {
-        return {ok: false, error: '请选择有效的学历阶段。', field: 'educationLevel'};
+    if (value.educationLevel !== '' && !educationLevelOptions.some(option => option.value === value.educationLevel)) {
+        return {ok: false, error: '请选择有效的学历阶段。', field: 'educationLevel'}
     }
-    if (
-        value.grade !== null &&
-        (typeof value.grade !== 'number' ||
-            !Number.isInteger(value.grade) ||
-            value.grade < preferenceLimits.minYear ||
-            value.grade > preferenceLimits.maxYear)
-    ) {
-        return {ok: false, error: '请选择有效的年级。', field: 'grade'};
+    if (value.grade !== null && (typeof value.grade !== 'number' || !Number.isInteger(value.grade) ||
+        value.grade < preferenceLimits.minYear || value.grade > preferenceLimits.maxYear)) {
+        return {ok: false, error: '请选择有效的年级。', field: 'grade'}
     }
     if (typeof value.major !== 'string' || value.major.trim().length > preferenceLimits.majorLength) {
-        return {
-            ok: false,
-            error: `专业名称不能超过 ${preferenceLimits.majorLength} 个字符。`,
-            field: 'major',
-        };
+        return {ok: false, error: `专业名称不能超过 ${preferenceLimits.majorLength} 个字符。`, field: 'major'}
     }
-    if (value.campus !== '' && !campusOptions.some((campus) => campus === value.campus)) {
-        return {ok: false, error: '请选择有效的校区。', field: 'campus'};
+    if (value.campus !== '' && !campusOptions.some(campus => campus === value.campus)) {
+        return {ok: false, error: '请选择有效的校区。', field: 'campus'}
     }
     return {
-        ok: true,
-        data: {
+        ok: true, data: {
             identity: value.identity as MessagePreferences['identity'],
             gender: value.gender as MessagePreferences['gender'],
             department: value.department as MessagePreferences['department'],
@@ -158,6 +140,6 @@ export function validateMessagePreferences(input: unknown): ValidationResult {
             grade: value.grade as number | null,
             major: value.major.trim(),
             campus: value.campus as MessagePreferences['campus'],
-        },
-    };
+        }
+    }
 }

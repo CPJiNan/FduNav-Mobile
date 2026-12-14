@@ -1,0 +1,587 @@
+import {type BusinessContext, type RegisterBusinessHandler, reloadCliWindow} from './business-handlers'
+import {app, type BrowserWindow, dialog, net, shell, type WebContents} from '../mobile/platform'
+import {protocol} from '../mobile/server'
+import {rm} from 'node:fs/promises'
+import {extname, isAbsolute, join} from 'node:path'
+import {pathToFileURL} from 'node:url'
+import type {Result} from '../shared/accounts'
+import {
+    type InstalledPlugin,
+    type OpenPluginManagerEvent,
+    type PluginDownloadProgress,
+    type PluginManagerTab,
+    type PluginRoute,
+    pluginScheme,
+    pluginWebLink
+} from '../shared/plugins'
+import type {WidgetNavigateEvent} from '../shared/plugin-widgets'
+import {isPluginId} from './plugin-manifest'
+import {downloadPluginArchive} from './plugin-download'
+import {PluginRegistry} from './plugin-registry'
+import type {PluginSecrets} from './plugin-secrets'
+import {repositoryForArchive} from './plugin-readme'
+import {PluginStorage} from './plugin-storage'
+import {PluginStore} from './plugin-store'
+import {
+    cancelTask,
+    closeAllTasks,
+    closePluginTasks,
+    finishTask,
+    getTask,
+    listTasks,
+    progressTask,
+    reconcilePluginTasks,
+    startTask,
+    takeTask
+} from './plugin-tasks'
+
+import type {AccountService} from './accounts'
+import type {CampusAuthService} from './campus-auth'
+import {createPluginAccess} from './plugin-access'
+import {PluginWidgetManager} from './plugin-widgets'
+import {restrictPluginNavigation} from './plugin-navigation'
+import {PluginLlmManager} from './plugin-llm'
+import type {AppDatabase} from './database'
+import type {LlmSettingsService} from './llm-settings'
+
+function requirePlugin(store: PluginStore, input: unknown): InstalledPlugin {
+    if (typeof input !== 'string' || !isPluginId(input)) throw new Error('插件标识无效。')
+    const installed = store.snapshot(false).installed.find(item => item.manifest.id === input)
+    if (!installed) throw new Error('插件未安装。')
+    if (!installed.enabled) throw new Error('插件未启用。')
+    return installed
+}
+
+function requireTaskPlugin(store: PluginStore, safeMode: boolean, input: unknown): InstalledPlugin {
+    if (safeMode) throw new Error('安全模式已启用')
+    const installed = requirePlugin(store, input)
+    if (!installed.manifest.permissions.includes('tasks')) throw new Error('插件任务服务未启用。')
+    return installed
+}
+
+function pluginUrl(input: string) {
+    if (input.length > 2048) throw new Error('插件地址过长。')
+    let url: URL
+    try {
+        url = new URL(input.trim())
+    } catch {
+        throw new Error('插件地址无效。')
+    }
+    const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+    if (url.protocol !== 'https:' && !(url.protocol === 'http:' && local)) throw new Error('插件地址必须使用 HTTPS。')
+    if (url.username || url.password) throw new Error('插件地址不能包含账号密码。')
+    return url
+}
+
+function finalUrlAllowed(url: URL) {
+    const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)
+    return url.protocol === 'https:' || (url.protocol === 'http:' && local)
+}
+
+function pluginErrorMessage(error: unknown) {
+    if (!(error instanceof Error)) return '插件操作失败。'
+    if (/[\u3400-\u9fff]/.test(error.message)) return error.message
+    if (/timeout|timed out|ERR_TIMED_OUT/i.test(error.message)) return '插件请求超时，请检查网络后重试。'
+    if (/fetch|network|ERR_|ECONN|ENOTFOUND|EAI_AGAIN|socket/i.test(error.message)) {
+        return '无法连接网络，请检查网络或代理设置后重试。'
+    }
+    return '插件操作失败，请重试。'
+}
+
+const contentTypes: Record<string, string> = {
+    '.html': 'text/html; charset=utf-8',
+    '.js': 'text/javascript; charset=utf-8',
+    '.mjs': 'text/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.json': 'application/json',
+    '.wasm': 'application/wasm',
+    '.woff': 'font/woff',
+    '.woff2': 'font/woff2',
+    '.svg': 'image/svg+xml'
+}
+
+export async function registerPluginHandlers(register: RegisterBusinessHandler, accounts: AccountService,
+                                             forum: CampusAuthService, showWindow: (() => BrowserWindow | null) | undefined,
+                                             options: {
+                                                 db: AppDatabase;
+                                                 llm: LlmSettingsService;
+                                                 mainWindow: () => BrowserWindow | null;
+                                                 prepareTray: () => void;
+                                                 changed: () => void
+                                             }) {
+    const store = new PluginStore(join(app.getPath('userData'), 'plugins'))
+    await store.load()
+    let activeDownload: AbortController | null = null
+    const pendingReadmes = new WeakMap<WebContents, Set<string>>()
+    const pendingManagers = new WeakMap<WebContents, OpenPluginManagerEvent>()
+    const pendingNavigations = new WeakMap<WebContents, WidgetNavigateEvent>()
+    const rendererState = new WeakMap<WebContents, 'ready' | 'crashed'>()
+    const registry = new PluginRegistry(store)
+    const storage = new PluginStorage(join(app.getPath('userData'), 'plugins', 'storage'))
+    let safeMode = false
+    let safeModeRevision = 0
+    const accessRevoked = (revision: number) => safeMode || revision !== safeModeRevision
+    const generation = new PluginLlmManager(options.llm, id => {
+        if (safeMode) throw new Error('安全模式已启用。')
+        return requirePlugin(store, id).manifest
+    })
+    const hostOrigin = protocol.origin
+    const csp = `default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; ` +
+        `img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; ` +
+        `worker-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors ${hostOrigin}`
+
+    protocol.handle(pluginScheme, async request => {
+        if (safeMode) return new Response(null, {status: 403})
+        const revision = safeModeRevision
+        if (request.method !== 'GET' && request.method !== 'HEAD') return new Response(null, {status: 405})
+        try {
+            const url = new URL(request.url)
+            const file = isPluginId(url.hostname) && !url.port && !url.username && !url.password
+                ? await store.asset(url.hostname, decodeURIComponent(url.pathname.slice(1))) : null
+            if (!file || accessRevoked(revision)) return new Response(null, {status: 404})
+            const range = request.headers.get('range')
+            const resource = await net.fetch(pathToFileURL(file).href, {
+                method: request.method, headers: range ? {Range: range} : undefined
+            })
+            const headers = new Headers(resource.headers)
+            const type = contentTypes[extname(file).toLowerCase()]
+            if (type) headers.set('Content-Type', type)
+            headers.set('Content-Security-Policy', csp)
+            headers.set('Cache-Control', 'no-store')
+            headers.set('X-Content-Type-Options', 'nosniff')
+            return new Response(request.method === 'HEAD' ? null : resource.body, {status: resource.status, headers})
+        } catch {
+            return new Response(null, {status: 404})
+        }
+    })
+
+    const access = createPluginAccess(accounts, forum, id => {
+        if (safeMode) throw new Error('安全模式已启用')
+        return requirePlugin(store, id).manifest
+    })
+    const navigateMain = (route: PluginRoute, pluginId: string) => {
+        const target = showWindow?.() ?? options.mainWindow()
+        if (!target || target.isDestroyed() || target.webContents.isDestroyed()) throw new Error('主窗口不可用。')
+        const contents = target.webContents
+        const payload: WidgetNavigateEvent = {route, pluginId}
+        if (rendererState.get(contents) === 'ready') {
+            contents.send('plugins:navigate-main', payload)
+            return
+        }
+        pendingNavigations.set(contents, payload)
+    }
+    const widgets = new PluginWidgetManager(options.db, () => store.snapshot(safeMode), options.mainWindow,
+        options.prepareTray, options.changed, (sender, window) => {
+            generation.cancelSender(sender)
+            access.cancelWindow(window)
+        }, navigateMain)
+    const snapshot = () => {
+        access.invalidate()
+        return store.snapshot(safeMode)
+    }
+    const enterSafeMode = (window: BrowserWindow | null) => {
+        safeMode = true
+        safeModeRevision++
+        closeAllTasks('已进入插件安全模式。')
+        generation.dispose()
+        widgets.reconcile()
+        access.invalidate()
+        if (window && !window.isDestroyed()) {
+            rendererState.delete(window.webContents)
+            window.webContents.reload()
+        }
+    }
+    const openManager = (window: BrowserWindow | null, input?: unknown, activate = false) => {
+        let tab: PluginManagerTab = 'local'
+        let reload = false
+        let host = false
+        if (input !== undefined && input !== null) {
+            if (typeof input !== 'object' || Array.isArray(input)) throw new Error('插件管理参数无效。')
+            const options = input as Record<string, unknown>
+            if (options.tab !== undefined) {
+                if (options.tab !== 'local' && options.tab !== 'market') throw new Error('插件管理标签页无效。')
+                tab = options.tab
+            }
+            if (options.reload !== undefined) {
+                if (typeof options.reload !== 'boolean') throw new Error('插件管理重载参数无效。')
+                reload = options.reload
+            }
+            if (options.host !== undefined) {
+                if (typeof options.host !== 'boolean') throw new Error('插件管理视图参数无效。')
+                host = options.host
+            }
+        }
+        const target = activate ? showWindow?.() ?? window : window
+        if (!target || target.isDestroyed() || target.webContents.isDestroyed()) throw new Error('插件管理窗口不可用。')
+        const contents = target.webContents
+        const state = rendererState.get(contents)
+        const payload: OpenPluginManagerEvent = {tab, host}
+        if (state === 'ready' && !reload) {
+            contents.send('plugins:open-manager', payload)
+            return
+        }
+        pendingManagers.set(contents, payload)
+        if (state !== undefined) {
+            rendererState.delete(contents)
+            contents.reload()
+        }
+    }
+    const requirePath = (input: unknown) => {
+        if (typeof input !== 'string' || !isAbsolute(input)) throw new Error('请提供插件包的绝对路径。')
+        return input
+    }
+
+    function handle<T>(channel: string, action: (input: unknown, event: BusinessContext) => T | Promise<T>,
+                       scope: 'renderer' | 'shared' = 'shared') {
+        register(`plugins:${channel}`, async (event, input): Promise<Result<T>> => {
+            try {
+                return {ok: true, data: await action(input, event)}
+            } catch (error) {
+                return {ok: false, error: pluginErrorMessage(error)}
+            }
+        }, scope)
+    }
+
+    const sendProgress = (event: BusinessContext, progress: PluginDownloadProgress) => {
+        if (event.sender && !event.sender.isDestroyed()) event.sender.send('plugins:download-progress', progress)
+    }
+
+    handle('access', (input, event) => {
+        if (event.source !== 'renderer' || !event.window) throw new Error('插件调用来源无效')
+        const {pluginId, action, input: payload} = input as { pluginId: string; action: string; input: unknown }
+        return access.invoke(pluginId, action, payload, event.window)
+    }, 'renderer')
+    handle('widget-context', (_input, event) => widgets.context(event.sender), 'renderer')
+    handle('widgets', (input, event) => {
+        const value = input as { pluginId?: unknown; action?: unknown; input?: unknown } | null
+        if (!value || typeof value.action !== 'string') throw new Error('桌面组件参数无效。')
+        if (event.source === 'cli' && value.action === 'list' && value.pluginId === undefined) return widgets.list()
+        if (!isPluginId(value.pluginId)) throw new Error('桌面组件参数无效。')
+        if (event.source === 'renderer' && !event.sender) throw new Error('桌面组件参数无效。')
+        return widgets.invoke(value.pluginId, value.action, value.input, event.source === 'renderer' ? event.sender : undefined)
+    })
+    handle('llm-generate', (input, event) => {
+        const value = input as { pluginId?: unknown; action?: unknown; input?: unknown } | null
+        if (!value || !isPluginId(value.pluginId) || typeof value.action !== 'string' || !event.sender) throw new Error('模型调用参数无效。')
+        return generation.invoke(value.pluginId, value.action, value.input, event.sender)
+    }, 'renderer')
+    const changed = (event: BusinessContext) => {
+        widgets.reconcile()
+        reloadCliWindow(event)
+        return snapshot()
+    }
+
+    const installed = (id: string, event: BusinessContext) => {
+        generation.cancelPlugin(id)
+        widgets.closePlugin(id)
+        closePluginTasks(id, '插件已重新安装。', true)
+        const state = snapshot()
+        const contents = event.window?.webContents
+        if (contents && !event.window?.isDestroyed()) {
+            const ids = pendingReadmes.get(contents) ?? new Set<string>()
+            ids.delete(id)
+            if (state.installed.some(item => item.manifest.id === id && item.hasReadme)) ids.add(id)
+            pendingReadmes.set(contents, ids)
+        }
+        reloadCliWindow(event)
+        return state
+    }
+
+    async function remoteInstall(event: BusinessContext, install: (signal: AbortSignal) => Promise<string>) {
+        if (activeDownload) throw new Error('已有插件正在安装，请等待完成或先取消。')
+        const controller = new AbortController()
+        activeDownload = controller
+        try {
+            return installed(await install(controller.signal), event)
+        } catch (error) {
+            if (controller.signal.aborted) throw new Error('安装已取消。')
+            throw error
+        } finally {
+            activeDownload = null
+        }
+    }
+
+    handle('get', (startup, event) => {
+        const contents = event.sender
+        if (startup !== true || event.source !== 'renderer' || !contents) return snapshot()
+        rendererState.set(contents, 'ready')
+        const manager = pendingManagers.get(contents)
+        pendingManagers.delete(contents)
+        const navigation = pendingNavigations.get(contents)
+        pendingNavigations.delete(contents)
+        try {
+            const state = snapshot()
+            const ids = pendingReadmes.get(contents)
+            pendingReadmes.delete(contents)
+            return {
+                ...state,
+                ...(ids?.size ? {installedReadmes: [...ids]} : {}),
+                ...(manager ? {openManager: manager} : {}),
+                ...(navigation ? {navigateMain: navigation} : {})
+            }
+        } catch (error) {
+            if (manager) contents.send('plugins:open-manager', manager)
+            if (navigation) contents.send('plugins:navigate-main', navigation)
+            throw error
+        }
+    })
+    handle('has-readme', id => isPluginId(id) ? registry.hasReadme(id) : false)
+    handle('readme', input => {
+        const value = input as { id?: unknown } | null
+        if (!isPluginId(value?.id)) throw new Error('插件 ID 无效。')
+        return registry.readme(value.id)
+    })
+    handle('open-link', async input => {
+        const url = typeof input === 'string' && pluginWebLink(input)
+        if (!url) throw new Error('插件链接无效。')
+        await shell.openExternal(url)
+    })
+    handle('reload', async (_input, event) => {
+        try {
+            await store.reload()
+            generation.dispose()
+            widgets.reloadPages()
+            reconcilePluginTasks(new Map(snapshot().installed.map(item => [item.manifest.id, item.enabled])))
+        } catch (error) {
+            access.invalidate()
+            generation.dispose()
+            widgets.suspend()
+            closeAllTasks('无法重新加载插件。')
+            throw error
+        } finally {
+            reloadCliWindow(event)
+        }
+        return snapshot()
+    })
+    handle('market', input => registry.list(input === true))
+    handle('stars', input => typeof input === 'string' ? registry.stars(input) : null)
+    handle('install-market', async (input, event) => {
+        const value = input && typeof input === 'object' && !Array.isArray(input)
+            ? input as Record<string, unknown> : null
+        if (!value || !isPluginId(value.id)) throw new Error('插件 ID 无效。')
+        const id = value.id
+        return remoteInstall(event, signal => registry.install(id, signal, progress => {
+            sendProgress(event, progress);
+        }))
+    })
+    handle('install-directory', async (input, event) => {
+        if (event.source === 'cli') {
+            return installed(await store.installDirectory(requirePath(input)), event)
+        }
+        const window = event.window
+        if (!window) throw new Error('无法打开插件目录选择器。')
+        const result = await dialog.showOpenDialog(window, {title: '选择插件包目录', properties: ['openDirectory']})
+        if (result.canceled || !result.filePaths[0]) return null
+        return installed(await store.installDirectory(result.filePaths[0]), event)
+    })
+    handle('install-archive', async (input, event) => {
+        if (event.source === 'cli') {
+            return installed(await store.installArchive(requirePath(input)), event)
+        }
+        const window = event.window
+        if (!window) throw new Error('无法打开插件压缩包选择器。')
+        const result = await dialog.showOpenDialog(window, {
+            title: '选择插件压缩包',
+            properties: ['openFile'],
+            filters: [{name: '插件压缩包', extensions: ['zip']}]
+        })
+        if (result.canceled || !result.filePaths[0]) return null
+        return installed(await store.installArchive(result.filePaths[0]), event)
+    })
+    handle('install-url', async (input, event) => {
+        if (typeof input !== 'string') throw new Error('插件地址无效。')
+        const url = pluginUrl(input)
+        return remoteInstall(event, async signal => {
+            const downloaded = await downloadPluginArchive({
+                url: url.href,
+                source: 'url',
+                signal,
+                onProgress: progress => {
+                    sendProgress(event, progress);
+                },
+                validateFinalUrl: final => {
+                    if (!finalUrlAllowed(final)) throw new Error('插件地址必须使用 HTTPS。')
+                }
+            })
+            try {
+                const repo = repositoryForArchive(url)
+                const readme = repo ? await registry.installReadme(repo, signal) : undefined
+                return await store.installArchive(downloaded.file, undefined, signal, readme)
+            } finally {
+                await rm(downloaded.directory, {recursive: true, force: true}).catch(() => undefined)
+            }
+        })
+    })
+    const storageRequest = (input: unknown): Record<string, unknown> & { id: string } => {
+        const value = input && typeof input === 'object' && !Array.isArray(input)
+            ? input as Record<string, unknown> : null
+        if (!value || !isPluginId(value.id)) throw new Error('插件存储参数无效。')
+        return value as Record<string, unknown> & { id: string }
+    }
+    handle('storage-get', async input => {
+        const value = storageRequest(input)
+        if (typeof value.key !== 'string') throw new Error('插件存储参数无效。')
+        return storage.get(value.id, value.key)
+    })
+    handle('storage-set', async input => {
+        const value = storageRequest(input)
+        if (typeof value.key !== 'string') throw new Error('插件存储参数无效。')
+        await storage.set(value.id, value.key, value.value)
+    })
+    handle('storage-delete', async input => {
+        const value = storageRequest(input)
+        if (typeof value.key !== 'string') throw new Error('插件存储参数无效。')
+        await storage.delete(value.id, value.key)
+    })
+    handle('storage-clear', async input => {
+        await storage.clear(storageRequest(input).id)
+    })
+    handle('storage-keys', input => storage.keys(storageRequest(input).id))
+
+    function secret<T>(channel: string, action: (vault: PluginSecrets, id: string, value: Record<string, unknown>) => Promise<T>) {
+        handle(channel, async (input, event) => {
+            if (event.source !== 'renderer' || !event.window || safeMode) throw new Error('插件密钥服务不可用。')
+            const revision = safeModeRevision
+            const value = storageRequest(typeof input === 'string' ? {id: input} : input)
+            return store.withSecrets(value.id, async vault => {
+                if (accessRevoked(revision)) throw new Error('插件密钥服务不可用。')
+                const result = await action(vault, value.id, value)
+                if (accessRevoked(revision)) throw new Error('插件密钥服务不可用。')
+                return result
+            })
+        }, 'renderer')
+    }
+
+    secret('secret-get', (vault, id, value) => vault.get(id, value.key))
+    secret('secret-set', (vault, id, value) => vault.set(id, value.key, value.value))
+    secret('secret-delete', (vault, id, value) => vault.delete(id, value.key))
+    secret('secret-clear', (vault, id) => vault.clear(id))
+    secret('secret-keys', (vault, id) => vault.keys(id))
+    handle('cancel-install', () => {
+        activeDownload?.abort()
+        return null
+    })
+    handle('set-enabled', async (input, event) => {
+        const value = input as { id?: unknown; enabled?: unknown } | null
+        if (!isPluginId(value?.id) || typeof value.enabled !== 'boolean') throw new Error('插件状态无效。')
+        await store.setEnabled(value.id, value.enabled)
+        if (!value.enabled) {
+            closePluginTasks(value.id, '插件已禁用。')
+            generation.cancelPlugin(value.id)
+            widgets.closePlugin(value.id)
+        }
+        return changed(event)
+    })
+    handle('select-application', async (id, event) => {
+        if (id !== null && !isPluginId(id)) throw new Error('插件 ID 无效。')
+        await store.selectApplication(id)
+        return changed(event)
+    })
+    handle('remove', async (id, event) => {
+        if (!isPluginId(id)) throw new Error('插件 ID 无效。')
+        await store.remove(id)
+        generation.cancelPlugin(id)
+        widgets.closePlugin(id, true)
+        closePluginTasks(id, '插件已卸载。', true)
+        return changed(event)
+    })
+    handle('open-manager', (input, event) => {
+        openManager(event.window, input, event.source === 'cli')
+    })
+    handle('enter-safe-mode', (_input, event) => {
+        enterSafeMode(event.window);
+    })
+    handle('exit-safe-mode', (_input, event) => {
+        safeMode = false
+        void widgets.restore().catch(error => {
+            console.error('无法恢复桌面组件', error)
+        })
+        if (event.source === 'cli') return changed(event)
+    })
+
+    handle('tasks.start', input => {
+        const {pluginId, type, input: payload} = (input ?? {}) as { pluginId?: string; type?: string; input?: unknown }
+        const installed = requireTaskPlugin(store, safeMode, pluginId)
+        if (typeof type !== 'string' || !installed.manifest.operations?.tasks?.includes(type)) {
+            throw new Error(`插件未声明任务类型：${type}`)
+        }
+        return startTask(installed.manifest.id, type, payload)
+    })
+    handle('tasks.list', input => {
+        requireTaskPlugin(store, safeMode, input)
+        return listTasks(input as string)
+    })
+    handle('tasks.get', input => {
+        const {pluginId, taskId} = (input ?? {}) as { pluginId?: string; taskId?: string }
+        requireTaskPlugin(store, safeMode, pluginId)
+        if (typeof taskId !== 'string' || !taskId) throw new Error('任务编号无效。')
+        return getTask(pluginId as string, taskId)
+    })
+    handle('tasks.cancel', input => {
+        const {pluginId, taskId} = (input ?? {}) as { pluginId?: string; taskId?: string }
+        requireTaskPlugin(store, safeMode, pluginId)
+        if (typeof taskId !== 'string' || !taskId) throw new Error('任务编号无效。')
+        return cancelTask(pluginId as string, taskId)
+    })
+    handle('tasks.take', input => {
+        requireTaskPlugin(store, safeMode, input)
+        return takeTask(input as string)
+    })
+    handle('tasks.progress', input => {
+        const {pluginId, taskId, progress} = (input ?? {}) as {
+            pluginId?: string; taskId?: string; progress?: { step: number; total: number }
+        }
+        requireTaskPlugin(store, safeMode, pluginId)
+        if (typeof taskId !== 'string' || !progress) throw new Error('进度参数无效。')
+        progressTask(pluginId as string, taskId, progress)
+    })
+    handle('tasks.finish', input => {
+        const {pluginId, taskId, result, error} = (input ?? {}) as {
+            pluginId?: string; taskId?: string; result?: unknown; error?: string
+        }
+        requireTaskPlugin(store, safeMode, pluginId)
+        if (typeof taskId !== 'string') throw new Error('任务编号无效。')
+        finishTask(pluginId as string, taskId, {result, error})
+    })
+
+    return {
+        widgets,
+        pageIds(): string[] {
+            return store.snapshot(safeMode).installed
+                .filter(item => item.enabled)
+                .flatMap(item => (item.manifest.pages ?? []).map(page => `plugin.${item.manifest.id}/${page.id}`))
+        },
+        dispose() {
+            generation.dispose()
+            widgets.dispose()
+        },
+        enterSafeMode,
+        openManager,
+        attach(window: BrowserWindow) {
+            const contents = window.webContents
+            const workerLost = () => {
+                generation.cancelSender(contents)
+                closeAllTasks('插件工作页已关闭。', true)
+            }
+            window.webContents.on('render-process-gone', () => {
+                rendererState.set(window.webContents, 'crashed')
+                workerLost()
+            })
+            window.webContents.on('destroyed', workerLost)
+            window.webContents.on('did-start-navigation', navigation => {
+                if (navigation.isMainFrame && !navigation.isSameDocument) {
+                    rendererState.delete(window.webContents)
+                    workerLost()
+                }
+            })
+            restrictPluginNavigation(contents)
+            window.webContents.on('before-input-event', (event, input) => {
+                if (input.type === 'keyDown' && !input.isAutoRepeat && (input.control || input.meta) && input.shift &&
+                    !input.alt && input.key.toLowerCase() === 'p') {
+                    event.preventDefault()
+                    enterSafeMode(window)
+                }
+            })
+        }
+    }
+}

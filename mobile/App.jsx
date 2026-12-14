@@ -1,0 +1,216 @@
+import React, {useEffect, useMemo, useRef, useState} from 'react'
+import {AppState, BackHandler, KeyboardAvoidingView, PanResponder, Platform, Pressable, StatusBar, StyleSheet, Text, useColorScheme, View} from 'react-native'
+import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context'
+import {WebView} from 'react-native-webview'
+import themes from './theme.json'
+import {attach, engine, event, schoolUrl, showTray, start} from './runtime'
+
+const web = {
+    allowFileAccess:false,allowFileAccessFromFileURLs:false,allowUniversalAccessFromFileURLs:false,
+    javaScriptCanOpenWindowsAutomatically:false,allowsLinkPreview:false,sharedCookiesEnabled:false,
+    thirdPartyCookiesEnabled:false,setSupportMultipleWindows:true,mediaCapturePermissionGrantType:'deny',
+    geolocationEnabled:false,originWhitelist:['*'],onOpenWindow:()=>{},contentInsetAdjustmentBehavior:'never',
+    automaticallyAdjustContentInsets:false,mixedContentMode:'never',webviewDebuggingEnabled:false
+}
+
+const Surface = React.memo(function Surface({origin,id,widget=false}) {
+    const [generation,reset] = useState(0)
+    const source = useMemo(()=>({uri:origin+'/#'+id}),[origin,id])
+    return <WebView {...web} key={generation} source={source} style={styles.web}
+        containerStyle={styles.web} dataDetectorTypes="none" pullToRefreshEnabled={false} bounces={false}
+        onRenderProcessGone={()=>reset(n=>n+1)} onContentProcessDidTerminate={()=>reset(n=>n+1)}
+        onShouldStartLoadWithRequest={request=>{
+            if (request.isTopFrame === false) return /^http:\/\/127\.0\.0\.1:\d+\//.test(request.url) ||
+                request.url === 'about:blank' || request.url === 'about:srcdoc'
+            return request.url === source.uri || request.url === origin+'/'
+        }} onError={()=>{ if (!widget) void event('safeMode') }}/>
+})
+
+function Widget({origin,item}) {
+    const {x,y,width,height} = item.bounds
+    const draggable = useRef(false)
+    const [delta,setDelta] = useState({x:0,y:0})
+    const responder = useMemo(()=>PanResponder.create({
+        onStartShouldSetPanResponderCapture:({nativeEvent:e})=>{
+            draggable.current = item.regions?.length ? item.regions.some(r=>e.locationX>=r.x && e.locationY>=r.y &&
+                e.locationX<=r.x+r.width && e.locationY<=r.y+r.height) : e.locationY<32
+            return false
+        },
+        onMoveShouldSetPanResponderCapture:(_,g)=>!item.ignore && (g.numberActiveTouches === 2 ||
+            draggable.current) && Math.hypot(g.dx,g.dy)>5,
+        onPanResponderMove:(_,gesture)=>setDelta({x:gesture.dx,y:gesture.dy}),
+        onPanResponderRelease:(_,gesture)=>{
+            setDelta({x:0,y:0})
+            void event('move',{id:item.id,x:Math.round(x+gesture.dx),y:Math.round(y+gesture.dy)})
+        },
+        onPanResponderTerminate:()=>setDelta({x:0,y:0})
+    }),[x,y,item.id,item.ignore,item.regions])
+    return <View pointerEvents={item.ignore?'none':'auto'} {...responder.panHandlers}
+        style={{position:'absolute',left:x+delta.x,top:y+delta.y,width,height,
+            display:item.visible?'flex':'none',zIndex:item.top?2:1}}>
+        <Surface origin={origin} id={item.id} widget/>
+    </View>
+}
+function cookieEntry(value) {
+    const parts = [value.name+'='+value.value,'Path='+(value.path || '/')]
+    if (value.domain && !value.hostOnly) parts.push('Domain='+value.domain)
+    if (value.secure) parts.push('Secure')
+    if (value.sameSite) parts.push('SameSite='+(value.sameSite==='no_restriction' ? 'None' : value.sameSite))
+    if (value.httpOnly) parts.push('HttpOnly')
+    if (value.expirationDate) parts.push('Expires='+new Date(value.expirationDate*1000).toUTCString())
+    return {url:value.url,cookie:parts.join('; ')}
+}
+
+function Shell() {
+    const [connection,setConnection] = useState()
+    const [failed,setFailed] = useState(false)
+    const [widgets,setWidgets] = useState([])
+    const [page,setPage] = useState(null)
+    const browser = useRef()
+    const reading = useRef()
+    const evaluating = useRef(new Map())
+    const seen = useRef(new Set())
+    const writes = useRef(Promise.resolve())
+    function seed(cookies) {
+        writes.current = writes.current.catch(()=>{}).then(()=>engine.seed(cookies))
+        return writes.current
+    }
+    const [theme,setTheme] = useState('auto')
+    const system = useColorScheme()
+    const dark = theme === 'dark' || ((!theme || theme === 'auto') && system === 'dark')
+    const palette = dark ? themes.dark : themes.light
+    const close = () => {
+        if (reading.current) void event('browser',{id:reading.current.id,action:'close'})
+    }
+    useEffect(()=>{
+        let active = true
+        const detach = attach(async (type,data)=>{
+            if (type === 'theme') {
+                setTheme(data)
+            } else if (type === 'window') {
+                if (data.widget) setWidgets(items=>items.filter(item=>item.id!==data.id).concat(data))
+                else if (reading.current?.id === data.id) {
+                    reading.current.visible = data.visible
+                    setPage(p=>p?.id===data.id ? {...p,visible:data.visible} : p)
+                }
+            } else if (type === 'remove') {
+                setWidgets(items=>items.filter(item=>item.id!==data))
+                if (reading.current?.id === data) {
+                    const old = reading.current
+                    reading.current = null
+                    setPage(null)
+                    old.reject?.()
+                    for (const job of evaluating.current.values()) { clearTimeout(job.timer); job.reject() }
+                    evaluating.current.clear()
+                    await seed([])
+                }
+            } else if (type === 'browser') {
+                if (!schoolUrl(data.url)) throw Error()
+                if (reading.current && reading.current.id !== data.id) {
+                    if (reading.current.visible) throw Error()
+                    close()
+                }
+                const previous = reading.current
+                const current = {...data,revision:(previous?.revision ?? 0)+1}
+                reading.current = current
+                if (previous?.id !== data.id) {
+                    seen.current = new Set(data.cookies.map(c=>c.url).filter(schoolUrl))
+                    setPage(null)
+                    await seed(data.cookies.filter(c=>schoolUrl(c.url)).map(cookieEntry))
+                }
+                if (current !== reading.current) throw Error()
+                return new Promise((resolve,reject)=>{
+                    current.resolve = resolve
+                    current.reject = reject
+                    setPage({...current})
+                })
+            } else if (type === 'evaluate') {
+                if (reading.current?.id !== data.id || !browser.current || !schoolUrl(data.url)) throw Error()
+                const key = Math.random().toString(36).slice(2)
+                return new Promise((resolve,reject)=>{
+                    const timer = setTimeout(()=>{evaluating.current.delete(key);reject()},15000)
+                    evaluating.current.set(key,{resolve,reject,timer})
+                    browser.current.injectJavaScript(`(()=>{if(location.href===${JSON.stringify(data.url)}) {
+                        const value=(${data.code});
+                        window.ReactNativeWebView.postMessage(JSON.stringify({key:${JSON.stringify(key)},value}))
+                    }})();true;`)
+                })
+            }
+        })
+        void start().then(result=>{
+            if (active) setConnection(result)
+            void event('attach')
+        }).catch(()=>setFailed(true))
+        const status = AppState.addEventListener('change',state=>{if (state==='active') void event('resume')})
+        const back = BackHandler.addEventListener('hardwareBackPress',()=>{
+            if (reading.current?.visible) { close(); return true }
+            return false
+        })
+        return ()=>{active=false;detach();status.remove();back.remove()}
+    },[])
+    async function pageEvent(action,url) {
+        if (reading.current?.id !== page.id || page.revision !== reading.current.revision) return
+        if (!schoolUrl(url)) action = 'failed'
+        const payload = {id:page.id,action,url}
+        if (action === 'loading') seen.current.add(url)
+        try {
+            if (action === 'loaded') {
+                seen.current.add(url)
+                payload.cookies = await engine.readCookies([...seen.current])
+                if (reading.current?.id !== page.id || page.revision !== reading.current.revision) return
+            }
+            await event('browser',payload)
+            if (action === 'loaded') page.resolve()
+            if (action === 'failed') page.reject()
+        } catch { page.reject() }
+    }
+    return <SafeAreaView style={[styles.fill,{backgroundColor:palette.bg}]}>
+        <StatusBar barStyle={dark?'light-content':'dark-content'}/>
+        <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS==='ios'?'padding':undefined}>
+            {failed && <Text style={{color:palette.text}}>应用初始化失败，请重启 FduNav。</Text>}
+            {connection && <View style={styles.fill} onTouchStart={e=>{
+                if (e.nativeEvent.touches.length === 3) showTray()
+            }} onLayout={({nativeEvent:{layout}})=>{
+                void event('layout',{width:Math.round(layout.width),height:Math.round(layout.height)})
+            }}>
+                <Surface origin={connection.origin} id={connection.renderer}/>
+                {widgets.map(item=><Widget key={item.id} item={item} origin={connection.origin}/>)}
+            </View>}
+            {page && <View pointerEvents={page.visible?'auto':'none'} style={[StyleSheet.absoluteFill,
+                {backgroundColor:palette.bg,opacity:page.visible?1:0,zIndex:page.visible?3:-1}]}>
+                <View style={styles.bar}>
+                    <Text numberOfLines={1} style={[styles.fill,{color:palette.text}]}>{page.title}</Text>
+                    <Pressable accessibilityRole="button" accessibilityLabel="关闭窗口" onPress={close} style={styles.close}>
+                        {['45deg','-45deg'].map(rotate=><View key={rotate} style={[styles.stroke,
+                            {backgroundColor:palette.text,transform:[{rotate}]}]}/>)}
+                    </Pressable>
+                </View>
+                <WebView {...web} key={page.id+':'+page.revision} ref={browser} source={{uri:page.url}}
+                    cacheEnabled={false} onShouldStartLoadWithRequest={req=>schoolUrl(req.url)}
+                    onLoadStart={e=>void pageEvent('loading',e.nativeEvent.url)}
+                    onLoad={e=>void pageEvent('loaded',e.nativeEvent.url)}
+                    onError={e=>void pageEvent('failed',e.nativeEvent.url)}
+                    onMessage={e=>{
+                        if (!schoolUrl(e.nativeEvent.url)) return
+                        try {
+                            const data = JSON.parse(e.nativeEvent.data)
+                            const job = evaluating.current.get(data.key)
+                            if (!job) return
+                            clearTimeout(job.timer)
+                            evaluating.current.delete(data.key)
+                            job.resolve(data.value)
+                        } catch {}
+                    }}/>
+            </View>}
+        </KeyboardAvoidingView>
+    </SafeAreaView>
+}
+export default function App() {
+    return <SafeAreaProvider><Shell/></SafeAreaProvider>
+}
+const styles = StyleSheet.create({
+    fill:{flex:1},web:{flex:1,backgroundColor:'transparent'},
+    bar:{height:44,paddingLeft:16,alignItems:'center',flexDirection:'row'},
+    close:{width:44,height:44,alignItems:'center',justifyContent:'center'},
+    stroke:{position:'absolute',width:18,height:1.5}
+})

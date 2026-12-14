@@ -1,0 +1,57 @@
+.about-panel {
+    display: grid;
+    gap: var(--space-4);
+    width: 100%;
+}
+
+.about-panel > .settings-panel-title {
+    margin-bottom: 0;
+}
+
+.about-meta {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: baseline;
+    gap: var(--space-3) var(--space-5);
+    margin: 0;
+    padding: var(--space-2) 0;
+    color: var(--color-text-primary);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-relaxed);
+    background: transparent;
+}
+
+.about-meta dt {
+    color: var(--color-text-secondary);
+    font-weight: var(--font-weight-medium);
+}
+
+.about-meta dd {
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+}
+
+.about-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--space-1);
+    min-height: auto;
+    padding: 0;
+    color: var(--color-link);
+    font: inherit;
+    line-height: inherit;
+    text-align: left;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-decoration: underline;
+    text-underline-offset: .18em;
+}
+
+.about-link .icon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+}

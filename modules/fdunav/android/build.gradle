@@ -1,0 +1,18 @@
+plugins {
+    id 'com.android.library'
+    id 'expo-module-gradle-plugin'
+}
+
+group = 'top.cpjinan.fdunav'
+version = '1.0.0'
+
+android {
+    namespace "top.cpjinan.fdunav.runtime"
+    defaultConfig {
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64' }
+    }
+    sourceSets.main.assets.srcDirs += ['../assets']
+    externalNativeBuild {
+        cmake { path "CMakeLists.txt" }
+    }
+}

@@ -1,0 +1,78 @@
+import {themeFallback} from './theme.mjs'
+import {build} from 'vite'
+import react from '@vitejs/plugin-react'
+import {rolldown} from 'rolldown'
+import {mkdirSync,readFileSync,readdirSync,existsSync,writeFileSync,rmSync} from 'node:fs'
+import {join,resolve,relative,dirname,sep} from 'node:path'
+import {createHash} from 'node:crypto'
+import {gzipSync} from 'node:zlib'
+
+const output = resolve('build')
+rmSync(output,{recursive:true,force:true})
+const shell = await rolldown({input:'index.js',external:id => !id.startsWith('.') && !id.startsWith('/') && !id.includes(':\\')})
+await shell.generate({format:'esm'})
+await shell.close()
+await build({root:'src/renderer',configFile:false,plugins:[react(),themeFallback],build:{
+    outDir:join(output,'renderer'),emptyOutDir:true,target:'es2022',chunkSizeWarningLimit:1600
+}})
+const server = await rolldown({input:'src/main/index.ts',platform:'node',external:id => !id.startsWith('.') && !id.startsWith('/') && !id.includes(':\\')})
+await server.write({file:join(output,'server.cjs'),format:'cjs',codeSplitting:false})
+await server.close()
+const files = []
+function collect(dir,root) {
+    for (const entry of readdirSync(dir,{withFileTypes:true})) {
+        if (entry.name === 'node_modules' || entry.name.startsWith('.') || entry.name === 'test' || entry.name === 'tests') continue
+        const file = join(dir,entry.name)
+        if (entry.isDirectory()) collect(file,root)
+        else if (entry.isFile() && !/\.(map|node|ts|md)$/.test(file)) {
+            files.push([relative(root,file).split(sep).join('/'),readFileSync(file).toString('base64')])
+        }
+    }
+}
+collect(output,output)
+const seen = new Set()
+function include(name,from=process.cwd()) {
+    let folder = from
+    while (!existsSync(join(folder,'node_modules',name,'package.json'))) {
+        if (folder === process.cwd() || folder === dirname(folder)) throw Error(name)
+        folder = dirname(folder)
+    }
+    const dir = join(folder,'node_modules',name)
+    if (seen.has(dir)) return
+    seen.add(dir)
+    const pkg = JSON.parse(readFileSync(join(dir,'package.json')))
+    if (name === 'pdfjs-dist') {
+        for (const file of ['package.json','legacy/build/pdf.mjs','legacy/build/pdf.worker.mjs']) {
+            files.push(['node_modules/pdfjs-dist/'+file,readFileSync(join(dir,file)).toString('base64')])
+        }
+        return
+    }
+    collect(dir,process.cwd())
+    for (const sub of Object.keys(pkg.dependencies ?? {})) include(sub,dir)
+}
+for (const pkg of ['cheerio','imapflow','nodemailer','pdfjs-dist','sanitize-html','tough-cookie']) include(pkg)
+const payload = gzipSync(JSON.stringify(files))
+const revision = createHash('sha256').update(payload).digest('hex')
+const root = 'modules/fdunav/assets'
+mkdirSync(root,{recursive:true})
+writeFileSync(join(root,'runtime.cjs'), `
+const fs = require('node:fs')
+const path = require('node:path')
+const zlib = require('node:zlib')
+const base = path.dirname(process.argv[2])
+const target = path.join(base,'engine-${revision}')
+if (!fs.existsSync(target)) {
+    const stage = fs.mkdtempSync(path.join(base,'staging-'))
+    const entries = JSON.parse(zlib.gunzipSync(Buffer.from('${payload.toString('base64')}','base64')))
+    for (const [name,value] of entries) {
+        const file = path.join(stage,name)
+        fs.mkdirSync(path.dirname(file),{recursive:true})
+        fs.writeFileSync(file,Buffer.from(value,'base64'))
+    }
+    fs.renameSync(stage,target)
+}
+for (const name of fs.readdirSync(base)) {
+    if (/^engine-[0-9a-f]{64}$/.test(name) && name !== path.basename(target)) fs.rmSync(path.join(base,name),{recursive:true,force:true})
+}
+require(path.join(target,'server.cjs'))
+`)

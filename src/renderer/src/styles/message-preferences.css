@@ -1,0 +1,141 @@
+.message-preferences {
+    width: 100%;
+}
+
+.preference-fields {
+    min-width: 0;
+    margin: var(--space-6) 0 0;
+    padding: 0;
+    border: 0;
+}
+
+.preference-profile {
+    margin-top: 0;
+}
+
+.preference-fields > legend {
+    margin-bottom: var(--space-4);
+    padding: 0;
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-tight);
+    letter-spacing: -.015em;
+}
+
+.preference-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+}
+
+.preference-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+}
+
+.preference-field label {
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+}
+
+.preference-required {
+    margin-inline-start: var(--space-1);
+    color: var(--color-danger);
+}
+
+.preference-profile .preference-field {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--space-4);
+}
+
+.preference-profile .preference-error {
+    grid-column: 2;
+}
+
+.preference-field input, .preference-field select, .preference-field textarea {
+    width: 100%;
+    min-width: 0;
+    min-height: var(--size-touch-target);
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-width) solid var(--input-border);
+    border-radius: var(--input-radius);
+    background: var(--panel-bg);
+    color: var(--color-text-primary);
+    font-size: var(--font-size-sm);
+    transition: border-color var(--duration-fast) var(--ease-standard);
+}
+
+.preference-field input:hover:not(:disabled),
+.preference-field textarea:hover:not(:disabled) {
+    border-color: var(--color-border-control);
+}
+
+.preference-field select:not(:disabled):is(:hover, :active) {
+    background-color: var(--color-bg-hover);
+}
+
+.preference-field textarea {
+    resize: vertical;
+}
+
+.preference-field input::placeholder, .preference-field textarea::placeholder {
+    color: var(--color-text-placeholder);
+}
+
+.preference-field [aria-invalid="true"] {
+    border-color: var(--color-danger);
+}
+
+.preference-fields:disabled input, .preference-fields:disabled select, .preference-fields:disabled textarea {
+    background: var(--color-bg-disabled);
+    color: var(--color-text-disabled);
+}
+
+.preference-feedback {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-relaxed);
+    overflow-wrap: anywhere;
+}
+
+.preference-error {
+    color: var(--color-danger);
+    font-size: var(--font-size-sm);
+}
+
+.preference-save-row, .preference-load-error {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin: var(--space-5) 0;
+}
+
+.preference-save-row {
+    justify-content: flex-end;
+    margin: var(--space-6) 0 0;
+    padding-top: var(--space-4);
+    border-top: var(--border-width) solid var(--color-border-subtle);
+}
+
+@media (max-width: 760px) {
+    .preference-profile .preference-field {
+        grid-template-columns: 4rem minmax(0, 1fr);
+        column-gap: var(--space-2);
+    }
+}
+
+@media (max-width: 540px) {
+    .preference-profile .preference-field {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-1);
+    }
+
+    .preference-profile .preference-error {
+        grid-column: 1;
+    }
+}

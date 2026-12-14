@@ -1,0 +1,205 @@
+import {Alert, Dimensions, Linking, Platform} from 'react-native'
+import {requireNativeModule} from 'expo'
+import * as BackgroundTask from 'expo-background-task'
+import * as TaskManager from 'expo-task-manager'
+import * as SecureStore from 'expo-secure-store'
+import * as Crypto from 'expo-crypto'
+import * as Notifications from 'expo-notifications'
+import * as DocumentPicker from 'expo-document-picker'
+import * as Clipboard from 'expo-clipboard'
+import * as Sharing from 'expo-sharing'
+import {Directory, Paths} from 'expo-file-system'
+import app from '../app.json'
+
+export const engine = requireNativeModule('FduNav')
+let starting
+let client
+const delay = ms => new Promise(resolve => setTimeout(resolve,ms))
+const jobs = new Map()
+const taskName = 'fdunav-refresh'
+let pendingAgenda = Promise.resolve()
+let windows
+let tray
+export function showTray() {
+    if (!tray) return
+    const {items,revision} = tray
+    function menu(title,entries,path) {
+        const choices = entries.flatMap((item,index)=>item.enabled === false ? [] : [{
+            text:item.label,onPress:()=>{
+                const next = [...path,index]
+                if (item.submenu) menu(item.label,item.submenu,next)
+                else void event('tray',{path:next,revision})
+            }
+        }])
+        if (Platform.OS === 'android' && choices.length > 3) {
+            const half = Math.ceil(choices.length/2)
+            const group = list=>({text:list.map(c=>c.text).join('、'),onPress:()=>show(list)})
+            function show(list) {
+                if (list.length <= 3) Alert.alert(title,undefined,list,{cancelable:true})
+                else {
+                    const middle = Math.ceil(list.length/2)
+                    Alert.alert(title,undefined,[group(list.slice(0,middle)),group(list.slice(middle))],{cancelable:true})
+                }
+            }
+            Alert.alert(title,undefined,[group(choices.slice(0,half)),group(choices.slice(half))],{cancelable:true})
+        } else {
+            if (Platform.OS === 'ios' || choices.length < 3) choices.push({text:'取消',style:'cancel'})
+            Alert.alert(title,undefined,choices,{cancelable:true})
+        }
+    }
+    menu('FduNav',items,[])
+}
+const waiting = []
+const reminders = new Set()
+let refreshRegistration = Promise.resolve()
+export const schoolUrl = url => /^https:\/\/(?:[a-z0-9-]+\.)*fudan\.edu\.cn(?::443)?(?:[/?#]|$)/i.test(url)
+
+async function launch() {
+    const name = 'fdunav.vault'
+    let key = await SecureStore.getItemAsync(name)
+    if (key === null) {
+        const bytes = await Crypto.getRandomBytesAsync(32)
+        key = Array.from(bytes,n=>n.toString(16).padStart(2,'0')).join('')
+        await SecureStore.setItemAsync(name,key,{keychainAccessible:SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY})
+    }
+    const {width,height} = Dimensions.get('window')
+    const settings = {key,width:Math.round(width),height:Math.round(height),version:app.expo.version}
+    client = JSON.parse(await engine.start(JSON.stringify(settings)))
+    void poll()
+    return client
+}
+export function start() {
+    starting ??= launch().catch(error => { starting = undefined; throw error })
+    return starting
+}
+async function post(path,body) {
+    const {origin,secret} = client ?? await start()
+    const response = await fetch(origin+path,{method:'POST',headers:{
+        Authorization:'Bearer '+secret,'Content-Type':'application/json'
+    },body:JSON.stringify(body)})
+    if (!response.ok) throw Error('请求来源无效或组件已锁定。')
+    return response.json()
+}
+export function event(type,data={}) { return post('/native',{type,data}) }
+export function command(channel,input) { return post('/command',{channel,input}) }
+export function attach(handler) {
+    windows = handler
+    for (const [run,type,data] of waiting.splice(0)) run(type,data)
+    return () => { windows = null }
+}
+
+function localPath(uri) {
+    if (!uri.startsWith('file://')) throw Error('请提供插件包的绝对路径。')
+    return decodeURIComponent(uri.slice(7))
+}
+async function pick(directory) {
+    if (directory) {
+        const source = await Directory.pickDirectoryAsync().catch(()=>null)
+        if (!source) return null
+        const root = new Directory(Paths.cache,Crypto.randomUUID())
+        source.copy(root)
+        return localPath(root.uri)
+    }
+    const result = await DocumentPicker.getDocumentAsync({copyToCacheDirectory:true})
+    return result.canceled ? null : localPath(result.assets[0].uri)
+}
+async function permission() {
+    if (Platform.OS === 'android') await Notifications.setNotificationChannelAsync('fdunav',{
+        name:'FduNav',importance:Notifications.AndroidImportance.HIGH
+    })
+    const current = await Notifications.getPermissionsAsync()
+    if (current.granted) return true
+    return current.canAskAgain && (await Notifications.requestPermissionsAsync()).granted
+}
+async function agenda(items) {
+    const active = await Notifications.getAllScheduledNotificationsAsync()
+    const next = new Map(items.slice(0,Platform.OS === 'ios' ? 60 : 450).map(item=>[item.id,item]))
+    for (const {identifier} of active) {
+        if (!identifier.startsWith('agenda-')) continue
+        if (next.delete(identifier)) reminders.add(identifier)
+        else {
+            reminders.delete(identifier)
+            await Notifications.cancelScheduledNotificationAsync(identifier)
+        }
+    }
+    if (!next.size || !await permission()) return
+    for (const {id,title,body,time} of next.values()) {
+        if (time <= Date.now()) continue
+        await Notifications.scheduleNotificationAsync({identifier:id,content:{title,body,sound:true},
+            trigger:{type:Notifications.SchedulableTriggerInputTypes.DATE,date:new Date(time),channelId:'fdunav'}})
+        reminders.add(id)
+    }
+}
+async function handle(type,data) {
+    switch (type) {
+        case 'clipboard': return Clipboard.setStringAsync(data)
+        case 'open': return Linking.openURL(data)
+        case 'pick': return pick(data)
+        case 'share': return Sharing.shareAsync('file://'+data.split('/').map(encodeURIComponent).join('/'))
+        case 'confirm': return new Promise(resolve => Alert.alert(data.title,data.message,
+            data.buttons.map((text,index)=>({text,onPress:()=>resolve(index)})),{cancelable:false}))
+        case 'agenda':
+            pendingAgenda = pendingAgenda.catch(()=>{}).then(()=>agenda(data))
+            return pendingAgenda
+        case 'notify': {
+            if (data.time) {
+                await pendingAgenda.catch(()=>{})
+                if (reminders.delete(data.id)) return
+                const shown = await Notifications.getPresentedNotificationsAsync()
+                if (shown.some(item=>item.request.identifier === data.id)) return
+            }
+            if (!await permission()) throw Error('通知加载失败，请稍后重试。')
+            return Notifications.scheduleNotificationAsync({identifier:data.id,
+                content:{title:data.title,body:data.body,sound:true},trigger:null})
+        }
+        case 'dismiss': return Notifications.dismissNotificationAsync(data)
+        case 'refreshInterval':
+            refreshRegistration = refreshRegistration.catch(()=>{}).then(()=>registerBackground(data))
+            return refreshRegistration
+        case 'completed': return jobs.get(data)?.()
+        case 'widgets': tray = data; return
+        default: return windows ? windows(type,data) : new Promise((resolve,reject) => {
+            waiting.push([(...args)=>Promise.resolve(windows(...args)).then(resolve,reject),type,data])
+        })
+    }
+}
+async function processMessage({type,data,id}) {
+    try {
+        const value = await handle(type,data)
+        if (id) await event('reply',{id,value})
+    } catch {
+        if (id) await event('reply',{id,error:'操作未完成，请重试。'}).catch(()=>{})
+    }
+}
+async function poll() {
+    for (;;) {
+        try {
+            for (const message of await post('/poll',{})) void processMessage(message)
+        } catch { await delay(1000) }
+    }
+}
+TaskManager.defineTask(taskName,async () => {
+    const id = Crypto.randomUUID()
+    try {
+        await start()
+        const done = new Promise(resolve => jobs.set(id,resolve))
+        await event('background',{id})
+        return await Promise.race([done.then(()=>BackgroundTask.BackgroundTaskResult.Success),
+            delay(25000).then(()=>BackgroundTask.BackgroundTaskResult.Failed)])
+    } catch { return BackgroundTask.BackgroundTaskResult.Failed }
+    finally { jobs.delete(id) }
+})
+async function registerBackground(interval) {
+    if (await TaskManager.isTaskRegisteredAsync(taskName)) {
+        const previous = await TaskManager.getTaskOptionsAsync(taskName)
+        if (interval && previous?.minimumInterval === interval) return
+        await BackgroundTask.unregisterTaskAsync(taskName)
+    }
+    if (interval) await BackgroundTask.registerTaskAsync(taskName,{minimumInterval:interval})
+}
+Notifications.setNotificationHandler({handleNotification: async()=>({
+    shouldShowBanner:true,shouldShowList:true,shouldPlaySound:true,shouldSetBadge:false
+})})
+Notifications.addNotificationResponseReceivedListener(({notification})=>{
+    void event('notification',{id:notification.request.identifier})
+})

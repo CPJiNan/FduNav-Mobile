@@ -1,0 +1,44 @@
+html {
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior: none;
+}
+
+.plugin-host-titlebar + .app-shell {
+    height: calc(100dvh - var(--size-titlebar));
+}
+
+.sidebar-drag-handle, .source-drag-handle, .dashboard-drag-handle {
+    touch-action: none;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.chat-user {
+    border: var(--border-width) solid var(--color-border-subtle);
+    background: var(--panel-bg);
+}
+
+.calendar-event {
+    background: var(--panel-bg);
+}
+
+.icon-button:enabled:is(:hover,:active), .icon-button.rail-button.is-active {
+    background: transparent;
+}
+
+@media (hover: none) {
+    .chat-history-row .chat-history-actions, .turn-meta .chat-message-icon {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    .app-rail {
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .app-rail .rail-button {
+        flex-shrink: 0;
+    }
+}

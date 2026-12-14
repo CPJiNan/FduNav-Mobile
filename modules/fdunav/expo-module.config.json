@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {"modules": ["FduNavModule"], "podspecPath": "FduNavRuntime.podspec"},
+  "android": {"modules": ["top.cpjinan.fdunav.FduNavModule"]}
+}

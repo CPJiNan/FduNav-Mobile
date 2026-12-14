@@ -1,0 +1,51 @@
+export type IpcRendererEvent = object
+type Listener = (event: IpcRendererEvent, value: never) => void
+const listeners = new Map<string,Set<Listener>>()
+const key = location.hash.slice(1)
+const bases = new Map<string,string>()
+
+async function post(path:string,body:unknown = {}) {
+    const response = await fetch('/'+path,{method:'POST',headers:{Authorization:'Bearer '+key,
+        'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'})
+    if (!response.ok) throw new Error('请求来源无效或组件已锁定。')
+    return response.json()
+}
+
+export function pluginBase(id:string) {
+    const base = bases.get(id)
+    if (!base) throw new Error('插件未安装。')
+    return base
+}
+export const contextBridge = {
+    exposeInMainWorld(key:string,value:object) { Object.defineProperty(window,key,{value}) }
+}
+export const ipcRenderer = {
+    async invoke(channel:string,input?:unknown) {
+        if (channel === 'window:is-maximized') return true
+        const {result,bases:urls} = await post('invoke',{channel,input})
+        for (const [id,url] of Object.entries(urls as Record<string,string>)) bases.set(id,url)
+        return result
+    },
+    send(channel:string) {
+        if (channel === 'window:close' || channel === 'window:minimize') history.back()
+    },
+    on(channel:string,listener:Listener) {
+        if (!listeners.has(channel)) listeners.set(channel,new Set())
+        listeners.get(channel)!.add(listener)
+    },
+    removeListener(channel:string,listener:Listener) { listeners.get(channel)?.delete(listener) }
+}
+async function poll() {
+    while (true) {
+        try {
+            for (const {channel,value} of await post('poll')) {
+                if (channel === 'mobile:reload') return location.reload()
+                for (const listener of listeners.get(channel) ?? []) listener({},value as never)
+            }
+        } catch {
+            await new Promise(resolve => setTimeout(resolve,1000))
+        }
+    }
+}
+export const argv:string[] = await post('init')
+void poll()
