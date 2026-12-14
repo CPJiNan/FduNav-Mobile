@@ -71,6 +71,11 @@ jobs:
           grep -Fx 'assets/index.android.bundle' "$entries"
           grep -Fx "lib/$ANDROID_ABI/libnode.so" "$entries"
           grep -Fx "lib/$ANDROID_ABI/libfdunav.so" "$entries"
+          grep -Fx "lib/$ANDROID_ABI/libc++_shared.so" "$entries"
+          unzip -p "$apk" "lib/$ANDROID_ABI/libfdunav.so" > "$RUNNER_TEMP/libfdunav.so"
+          readelf -d "$RUNNER_TEMP/libfdunav.so" > "$RUNNER_TEMP/needed"
+          grep -F 'Shared library: [libnode.so]' "$RUNNER_TEMP/needed"
+          readelf --dyn-syms --wide "$RUNNER_TEMP/libfdunav.so" | grep -F 'Java_top_cpjinan_fdunav_RuntimeService_boot'
           cp "$apk" "FduNav-$ANDROID_ABI.apk"
 
       - name: Upload APK
@@ -79,3 +84,55 @@ jobs:
           name: fdunav-android-${{ env.ANDROID_ABI }}
           path: FduNav-${{ env.ANDROID_ABI }}.apk
           if-no-files-found: error
+
+  startup:
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download APK
+        uses: actions/download-artifact@v6
+        with:
+          name: fdunav-android-arm64-v8a
+
+      - name: Start Android emulator
+        shell: bash
+        run: |
+          image='system-images;android-34;google_apis;x86_64'
+          sdkmanager "platform-tools" "emulator" "$image"
+          echo no | avdmanager create avd -n fdunav -k "$image" --force
+          sudo chown "$USER" /dev/kvm
+          adb start-server
+          "$ANDROID_HOME/emulator/emulator" -avd fdunav -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          timeout 300 bash -c 'until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do sleep 3; done' || { tail -60 "$RUNNER_TEMP/emulator.log"; exit 1; }
+          adb shell getprop ro.product.cpu.abilist | grep -F arm64-v8a
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+
+      - name: Verify cold start
+        shell: bash
+        run: |
+          app=top.cpjinan.fdunav
+          adb install FduNav-arm64-v8a.apk
+          adb logcat -c
+          adb shell am start -W -n "$app/.MainActivity"
+          for attempt in {1..20}; do
+            sleep 3
+            adb shell pidof "$app" > /dev/null
+            if adb shell pidof "$app:fdunav_runtime" > /dev/null &&
+              timeout 8 adb shell uiautomator dump /sdcard/ui.xml > /dev/null &&
+              adb exec-out cat /sdcard/ui.xml | grep -F 'android.webkit.WebView' > /dev/null; then
+              sleep 5
+              adb shell pidof "$app"
+              adb shell pidof "$app:fdunav_runtime"
+              exit 0
+            fi
+          done
+          exit 1
+
+      - name: Show startup errors
+        if: failure()
+        run: |
+          timeout 10 adb logcat -b crash -d -t 100 || true
+          timeout 10 adb logcat -d -s FduNav:E ReactNativeJS:E AndroidRuntime:E || true

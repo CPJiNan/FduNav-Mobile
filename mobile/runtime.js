@@ -1,5 +1,5 @@
 import {Alert, Dimensions, Linking, Platform} from 'react-native'
-import {requireNativeModule} from 'expo'
+import {requireOptionalNativeModule} from 'expo'
 import * as BackgroundTask from 'expo-background-task'
 import * as TaskManager from 'expo-task-manager'
 import * as SecureStore from 'expo-secure-store'
@@ -11,7 +11,7 @@ import * as Sharing from 'expo-sharing'
 import {Directory, Paths} from 'expo-file-system'
 import app from '../app.json'
 
-export const engine = requireNativeModule('FduNav')
+export const engine = requireOptionalNativeModule('FduNav')
 let starting
 let client
 const delay = ms => new Promise(resolve => setTimeout(resolve,ms))
@@ -54,7 +54,14 @@ const reminders = new Set()
 let refreshRegistration = Promise.resolve()
 export const schoolUrl = url => /^https:\/\/(?:[a-z0-9-]+\.)*fudan\.edu\.cn(?::443)?(?:[/?#]|$)/i.test(url)
 
-async function launch() {
+export function copyStartupFailure(error) {
+    const code = String(error?.code ?? error?.name ?? 'startup')
+    const reason = /^[a-zA-Z0-9_-]{1,96}$/.test(code) ? code : 'startup'
+    return Clipboard.setStringAsync(['FduNav',app.expo.version,Platform.OS,Platform.Version,reason].join(' ')).catch(()=>{})
+}
+
+async function connect() {
+    if (!engine) throw Object.assign(Error(),{code:'ERR_FDUNAV_MODULE'})
     const name = 'fdunav.vault'
     let key = await SecureStore.getItemAsync(name)
     if (key === null) {
@@ -64,7 +71,13 @@ async function launch() {
     }
     const {width,height} = Dimensions.get('window')
     const settings = {key,width:Math.round(width),height:Math.round(height),version:app.expo.version}
-    client = JSON.parse(await engine.start(JSON.stringify(settings)))
+    const result = JSON.parse(await engine.start(JSON.stringify(settings)))
+    if (result.failure) throw Object.assign(Error(),{code:result.failure})
+    if (!result.origin || !result.secret || !result.renderer) throw Object.assign(Error(),{code:'ERR_FDUNAV_READY'})
+    return result
+}
+async function launch() {
+    client = await connect()
     void poll()
     return client
 }
@@ -172,10 +185,29 @@ async function processMessage({type,data,id}) {
     }
 }
 async function poll() {
+    let failures = 0
     for (;;) {
         try {
             for (const message of await post('/poll',{})) void processMessage(message)
-        } catch { await delay(1000) }
+            failures = 0
+        } catch {
+            await delay(1000)
+            if (Platform.OS !== 'android' || ++failures < 3) continue
+            failures = 0
+            try {
+                const next = await connect()
+                if (next.secret === client.secret) continue
+                client = next
+                starting = Promise.resolve(next)
+                await handle('reconnect',next)
+                await event('attach')
+            } catch (error) {
+                client = undefined
+                starting = undefined
+                await handle('startupFailure',error)
+                return
+            }
+        }
     }
 }
 TaskManager.defineTask(taskName,async () => {

@@ -3,7 +3,7 @@ import {AppState, BackHandler, KeyboardAvoidingView, PanResponder, Platform, Pre
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context'
 import {WebView} from 'react-native-webview'
 import themes from './theme.json'
-import {attach, engine, event, schoolUrl, showTray, start} from './runtime'
+import {attach, copyStartupFailure, engine, event, schoolUrl, showTray, start} from './runtime'
 
 const web = {
     allowFileAccess:false,allowFileAccessFromFileURLs:false,allowUniversalAccessFromFileURLs:false,
@@ -63,7 +63,7 @@ function cookieEntry(value) {
 
 function Shell() {
     const [connection,setConnection] = useState()
-    const [failed,setFailed] = useState(false)
+    const [failed,setFailed] = useState(null)
     const [widgets,setWidgets] = useState([])
     const [page,setPage] = useState(null)
     const browser = useRef()
@@ -85,7 +85,16 @@ function Shell() {
     useEffect(()=>{
         let active = true
         const detach = attach(async (type,data)=>{
-            if (type === 'theme') {
+            if (type === 'reconnect' || type === 'startupFailure') {
+                reading.current?.reject?.()
+                reading.current = null
+                for (const job of evaluating.current.values()) { clearTimeout(job.timer); job.reject() }
+                evaluating.current.clear()
+                setWidgets([])
+                setPage(null)
+                setConnection(type === 'reconnect' ? data : null)
+                setFailed(type === 'startupFailure' ? data : null)
+            } else if (type === 'theme') {
                 setTheme(data)
             } else if (type === 'window') {
                 if (data.widget) setWidgets(items=>items.filter(item=>item.id!==data.id).concat(data))
@@ -139,9 +148,9 @@ function Shell() {
         })
         void start().then(result=>{
             if (active) setConnection(result)
-            void event('attach')
-        }).catch(()=>setFailed(true))
-        const status = AppState.addEventListener('change',state=>{if (state==='active') void event('resume')})
+            void event('attach').catch(()=>{})
+        }).catch(error=>{if (active) setFailed(error)})
+        const status = AppState.addEventListener('change',state=>{if (state==='active') void event('resume').catch(()=>{})})
         const back = BackHandler.addEventListener('hardwareBackPress',()=>{
             if (reading.current?.visible) { close(); return true }
             return false
@@ -167,13 +176,13 @@ function Shell() {
     return <SafeAreaView style={[styles.fill,{backgroundColor:palette.bg}]}>
         <StatusBar barStyle={dark?'light-content':'dark-content'}/>
         <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS==='ios'?'padding':undefined}>
-            {failed && <Text style={{color:palette.text}}>应用初始化失败，请重启 FduNav。</Text>}
+            {failed && <Text onLongPress={()=>void copyStartupFailure(failed)} style={{color:palette.text}}>应用初始化失败，请重启 FduNav。</Text>}
             {connection && <View style={styles.fill} onTouchStart={e=>{
                 if (e.nativeEvent.touches.length === 3) showTray()
             }} onLayout={({nativeEvent:{layout}})=>{
                 void event('layout',{width:Math.round(layout.width),height:Math.round(layout.height)})
             }}>
-                <Surface origin={connection.origin} id={connection.renderer}/>
+                <Surface key={connection.renderer} origin={connection.origin} id={connection.renderer}/>
                 {widgets.map(item=><Widget key={item.id} item={item} origin={connection.origin}/>)}
             </View>}
             {page && <View pointerEvents={page.visible?'auto':'none'} style={[StyleSheet.absoluteFill,

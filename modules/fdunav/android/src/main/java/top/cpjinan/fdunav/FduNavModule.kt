@@ -6,37 +6,13 @@ import android.os.Looper
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.kotlin.Promise
-import java.io.File
-import java.util.concurrent.atomic.AtomicBoolean
-import org.json.JSONObject
 
 class FduNavModule : Module() {
-    companion object {
-        private val started = AtomicBoolean()
-        init { System.loadLibrary("fdunav") }
-    }
-
-    private external fun boot(script: String, config: String, home: String, cache: String): Int
-
     override fun definition() = ModuleDefinition {
         Name("FduNav")
-        AsyncFunction("start") { input: String ->
-            val context = requireNotNull(appContext.reactContext)
-            val home = File(context.noBackupFilesDir, "FduNav").apply { mkdirs() }
-            val ready = File(home,"ready")
-            if (started.compareAndSet(false,true)) {
-                ready.delete()
-                val script = File(home,"runtime.cjs")
-                context.assets.open("runtime.cjs").use { src -> script.outputStream().use { src.copyTo(it) } }
-                val config = File(home,"config")
-                config.writeText(JSONObject(input).put("home",home.absolutePath).put("ready",ready.absolutePath).toString())
-                Thread(null, Runnable {
-                    boot(script.absolutePath,config.absolutePath,home.absolutePath,context.cacheDir.absolutePath)
-                }, "FduNav", 8388608L).start()
-            }
-            var retries = 600
-            while (!ready.exists() && retries-- > 0) Thread.sleep(50)
-            ready.readText()
+        AsyncFunction("start") { input: String, promise: Promise ->
+            val context = requireNotNull(appContext.reactContext).applicationContext
+            RuntimeConnection.start(context, input, promise)
         }
         AsyncFunction("seed") { list: List<Map<String,String>>, promise: Promise ->
             Handler(Looper.getMainLooper()).post {

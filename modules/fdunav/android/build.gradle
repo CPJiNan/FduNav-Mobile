@@ -13,10 +13,17 @@ if (targetAbis.isEmpty()) throw new GradleException("Unsupported Android ABIs: $
 
 android {
     namespace "top.cpjinan.fdunav.runtime"
+    ndkVersion rootProject.ext.ndkVersion
     defaultConfig {
         versionCode 1
         versionName project.version.toString()
         ndk { abiFilters.addAll(targetAbis) }
+        externalNativeBuild {
+            cmake { arguments "-DANDROID_STL=c++_shared", "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON" }
+        }
+    }
+    packagingOptions {
+        jniLibs.excludes += ['**/libc++_shared.so']
     }
     sourceSets.main.assets.srcDirs += ['../assets']
     externalNativeBuild {

@@ -13,7 +13,7 @@ static std::string readString(JNIEnv* env, jstring input) {
 }
 
 extern "C" JNIEXPORT jint JNICALL
-Java_top_cpjinan_fdunav_FduNavModule_boot(JNIEnv* env, jobject, jstring script, jstring config, jstring home, jstring cache) {
+Java_top_cpjinan_fdunav_RuntimeService_boot(JNIEnv* env, jobject, jstring script, jstring config, jstring home, jstring cache) {
     setenv("TMPDIR", readString(env,cache).c_str(), 1);
     setenv("HOME", readString(env,home).c_str(), 1);
     std::vector<char> buffer;

@@ -107,4 +107,7 @@ async function start() {
     await ready(mainWindow)
     await plugins.widgets.restore()
 }
-void start().catch(error => console.error('FduNav 启动失败',error))
+void start().catch(error => {
+    process.emit('fdunavStartupFailure', error)
+    console.error('FduNav 启动失败',error)
+})

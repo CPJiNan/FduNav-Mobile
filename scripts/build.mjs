@@ -61,6 +61,16 @@ const path = require('node:path')
 const zlib = require('node:zlib')
 const base = path.dirname(process.argv[2])
 const target = path.join(base,'engine-${revision}')
+function startupFailure(error) {
+    const ready = path.join(base,'ready')
+    if (fs.existsSync(ready)) return
+    const code = String(error?.code || error?.name || 'startup')
+    const failure = /^[a-zA-Z0-9_]{1,64}$/.test(code) ? code : 'startup'
+    fs.writeFileSync(ready+'.tmp',JSON.stringify({failure}),{mode:0o600})
+    fs.renameSync(ready+'.tmp',ready)
+}
+process.once('uncaughtExceptionMonitor',startupFailure)
+process.once('fdunavStartupFailure',startupFailure)
 if (!fs.existsSync(target)) {
     const stage = fs.mkdtempSync(path.join(base,'staging-'))
     const entries = JSON.parse(zlib.gunzipSync(Buffer.from('${payload.toString('base64')}','base64')))

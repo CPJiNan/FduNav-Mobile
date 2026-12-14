@@ -1,1 +1,8 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" />
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <service
+            android:name="top.cpjinan.fdunav.RuntimeService"
+            android:exported="false"
+            android:process=":fdunav_runtime" />
+    </application>
+</manifest>
