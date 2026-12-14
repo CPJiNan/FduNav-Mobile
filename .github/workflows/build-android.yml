@@ -45,6 +45,10 @@ jobs:
       - name: Prepare Android
         run: |
           npm run prepare:android
+          test -s "modules/fdunav/vendor/android/$ANDROID_ABI/libnode.so" || {
+            echo "::error::Missing prebuilt libnode.so for $ANDROID_ABI"
+            exit 1
+          }
           npx --no-install expo prebuild --platform android --no-install
 
       - name: Build APK
@@ -67,15 +71,24 @@ jobs:
             echo "::error::Expected $ANDROID_ABI, found $abis"
             exit 1
           fi
-          grep -Fx 'assets/runtime.cjs' "$entries"
-          grep -Fx 'assets/index.android.bundle' "$entries"
-          grep -Fx "lib/$ANDROID_ABI/libnode.so" "$entries"
-          grep -Fx "lib/$ANDROID_ABI/libfdunav.so" "$entries"
-          grep -Fx "lib/$ANDROID_ABI/libc++_shared.so" "$entries"
+          for entry in assets/runtime.cjs assets/index.android.bundle "lib/$ANDROID_ABI/"{libnode,libfdunav,libc++_shared}.so; do
+            if ! grep -Fx "$entry" "$entries"; then
+              echo "::error::Missing APK entry: $entry"
+              grep '^lib/' "$entries" || true
+              exit 1
+            fi
+          done
           unzip -p "$apk" "lib/$ANDROID_ABI/libfdunav.so" > "$RUNNER_TEMP/libfdunav.so"
-          readelf -d "$RUNNER_TEMP/libfdunav.so" > "$RUNNER_TEMP/needed"
-          grep -F 'Shared library: [libnode.so]' "$RUNNER_TEMP/needed"
-          readelf --dyn-syms --wide "$RUNNER_TEMP/libfdunav.so" | grep -F 'Java_top_cpjinan_fdunav_RuntimeService_boot'
+          LC_ALL=C readelf -d "$RUNNER_TEMP/libfdunav.so" > "$RUNNER_TEMP/needed"
+          if ! grep -F 'Shared library: [libnode.so]' "$RUNNER_TEMP/needed"; then
+            echo "::error::libfdunav.so must link to libnode.so by name"
+            cat "$RUNNER_TEMP/needed"
+            exit 1
+          fi
+          readelf --dyn-syms --wide "$RUNNER_TEMP/libfdunav.so" | grep -F 'Java_top_cpjinan_fdunav_RuntimeService_boot' || {
+            echo "::error::Missing RuntimeService.boot JNI export"
+            exit 1
+          }
           cp "$apk" "FduNav-$ANDROID_ABI.apk"
 
       - name: Upload APK
