@@ -1,0 +1,70 @@
+name: build-ios
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    env:
+      NODE_ENV: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --include=dev
+          else
+            npm install --include=dev
+          fi
+
+      - name: Prepare iOS
+        run: |
+          npm run prepare:ios
+          npx --no-install expo prebuild --platform ios --no-install
+          pod install --project-directory=ios
+
+      - name: Build
+        run: |
+          xcodebuild -workspace ios/FduNav.xcworkspace \
+            -scheme FduNav -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+
+      - name: Verify and package unsigned app
+        run: |
+          app="$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos/FduNav.app"
+          plutil -lint "$app/Info.plist"
+          lipo "$app/FduNav" -verify_arch arm64
+          test -s "$app/runtime.cjs"
+          test -s "$app/main.jsbundle"
+          mkdir -p release/Payload
+          ditto "$app" release/Payload/FduNav.app
+          cd release
+          ditto -c -k --keepParent --norsrc Payload FduNav-unsigned.ipa
+          unzip -tq FduNav-unsigned.ipa
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fdunav-ios-arm64-unsigned
+          path: release/FduNav-unsigned.ipa
+          if-no-files-found: error

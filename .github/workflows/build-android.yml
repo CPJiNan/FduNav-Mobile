@@ -1,18 +1,23 @@
 name: build-android
 
 on:
-  workflow_dispatch:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      NODE_ENV: production
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -21,31 +26,53 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
 
-      - name: Setup JDK
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
 
       - name: Install dependencies
-        run: npm ci
-
-      - name: Generate native project
         run: |
-          npx expo prebuild --platform android --no-install
-          chmod +x android/gradlew
+          if [ -f package-lock.json ]; then
+            npm ci --include=dev
+          else
+            npm install --include=dev
+          fi
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - name: Prepare Android
+        run: |
+          npm run prepare:android
+          npx --no-install expo prebuild --platform android --no-install
 
       - name: Build
         working-directory: android
-        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+        run: ./gradlew :app:assembleRelease :app:bundleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 --no-daemon
+
+      - name: Verify packages
+        run: |
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          aab=android/app/build/outputs/bundle/release/app-release.aab
+          tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$tools" verify --verbose "$apk"
+          for package in "$apk" "$aab"; do
+            unzip -tq "$package"
+            unzip -Z1 "$package" > "$RUNNER_TEMP/entries"
+            grep -Ex '(base/)?assets/runtime\.cjs' "$RUNNER_TEMP/entries"
+            grep -Ex '(base/)?assets/index\.android\.bundle' "$RUNNER_TEMP/entries"
+            for abi in arm64-v8a armeabi-v7a x86_64; do
+              for lib in node fdunav; do
+                grep -Ex "(base/)?lib/$abi/lib$lib[.]so" "$RUNNER_TEMP/entries"
+              done
+            done
+          done
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: fdunav-android-arm64-v8a
-          path: android/app/build/outputs/apk/release/*.apk
+          name: fdunav-android
+          path: |
+            android/app/build/outputs/apk/release/app-release.apk
+            android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
