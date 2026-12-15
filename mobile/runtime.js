@@ -54,10 +54,13 @@ const reminders = new Set()
 let refreshRegistration = Promise.resolve()
 export const schoolUrl = url => /^https:\/\/(?:[a-z0-9-]+\.)*fudan\.edu\.cn(?::443)?(?:[/?#]|$)/i.test(url)
 
-export function copyStartupFailure(error) {
+export function startupFailureCode(error) {
     const code = String(error?.code ?? error?.name ?? 'startup')
-    const reason = /^[a-zA-Z0-9_-]{1,96}$/.test(code) ? code : 'startup'
-    return Clipboard.setStringAsync(['FduNav',app.expo.version,Platform.OS,Platform.Version,reason].join(' ')).catch(()=>{})
+    return /^[a-zA-Z0-9_-]{1,96}$/.test(code) ? code : 'startup'
+}
+
+export function copyStartupFailure(error) {
+    return Clipboard.setStringAsync(['FduNav',app.expo.version,Platform.OS,Platform.Version,startupFailureCode(error)].join(' ')).catch(()=>{})
 }
 
 async function connect() {

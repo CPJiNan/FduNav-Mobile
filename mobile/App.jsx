@@ -3,7 +3,7 @@ import {AppState, BackHandler, KeyboardAvoidingView, PanResponder, Platform, Pre
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context'
 import {WebView} from 'react-native-webview'
 import themes from './theme.json'
-import {attach, copyStartupFailure, engine, event, schoolUrl, showTray, start} from './runtime'
+import {attach, copyStartupFailure, engine, event, schoolUrl, showTray, start, startupFailureCode} from './runtime'
 
 const web = {
     allowFileAccess:false,allowFileAccessFromFileURLs:false,allowUniversalAccessFromFileURLs:false,
@@ -13,11 +13,15 @@ const web = {
     automaticallyAdjustContentInsets:false,mixedContentMode:'never',webviewDebuggingEnabled:false
 }
 
+const surfaceWeb = Platform.OS === 'ios'
+    ? {...web,dataDetectorTypes:['none'],pullToRefreshEnabled:false,bounces:false}
+    : web
+
 const Surface = React.memo(function Surface({origin,id,widget=false}) {
     const [generation,reset] = useState(0)
     const source = useMemo(()=>({uri:origin+'/#'+id}),[origin,id])
-    return <WebView {...web} key={generation} source={source} style={styles.web}
-        containerStyle={styles.web} dataDetectorTypes="none" pullToRefreshEnabled={false} bounces={false}
+    return <WebView {...surfaceWeb} key={generation} source={source} style={styles.web}
+        containerStyle={styles.web}
         onRenderProcessGone={()=>reset(n=>n+1)} onContentProcessDidTerminate={()=>reset(n=>n+1)}
         onShouldStartLoadWithRequest={request=>{
             if (request.isTopFrame === false) return /^http:\/\/127\.0\.0\.1:\d+\//.test(request.url) ||
@@ -176,7 +180,9 @@ function Shell() {
     return <SafeAreaView style={[styles.fill,{backgroundColor:palette.bg}]}>
         <StatusBar barStyle={dark?'light-content':'dark-content'}/>
         <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS==='ios'?'padding':undefined}>
-            {failed && <Text onLongPress={()=>void copyStartupFailure(failed)} style={{color:palette.text}}>应用初始化失败，请重启 FduNav。</Text>}
+            {failed && <Text onLongPress={()=>void copyStartupFailure(failed)} style={{color:palette.text,padding:16}}>
+                应用初始化失败，请重启 FduNav。{'\n'}错误码 {startupFailureCode(failed)}（长按复制）
+            </Text>}
             {connection && <View style={styles.fill} onTouchStart={e=>{
                 if (e.nativeEvent.touches.length === 3) showTray()
             }} onLayout={({nativeEvent:{layout}})=>{
