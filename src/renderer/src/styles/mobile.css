@@ -23,12 +23,61 @@ html {
     background: var(--panel-bg);
 }
 
-.icon-button:enabled:is(:hover,:active), .icon-button.rail-button.is-active {
+.icon-button,
+.icon-button:enabled:is(:hover, :active),
+.icon-button.rail-button.is-active,
+.chat-header .icon-button:hover:not(:disabled),
+.chat-header .chat-menu-trigger[aria-expanded=true],
+.chat-composer .chat-send:disabled,
+.dashboard-header > .icon-button,
+.dashboard-header > .icon-button:hover,
+.dashboard-header [aria-pressed=true].icon-button,
+.notice-actions .icon-button,
+.notice-actions .icon-button:hover:not(:disabled),
+.notice-actions .icon-button.is-active,
+.notice-actions .icon-button[aria-expanded=true],
+.calendar-actions .icon-button:not(:last-child),
+.calendar-actions .icon-button:not(:last-child):is(:hover, :active, [aria-expanded=true]) {
     background: transparent;
 }
 
+.dashboard-header [aria-pressed=true].icon-button,
+.notice-actions .icon-button.is-active,
+.notice-actions .icon-button[aria-expanded=true],
+.calendar-actions .icon-button:not(:last-child)[aria-expanded=true] {
+    color: var(--color-accent);
+}
+
+.dashboard-header [aria-pressed=true]:not(.icon-button),
+.daily-filter.is-active,
+.todos-filter-toggle[aria-expanded=true],
+.todos-filter-toggle.is-active,
+.mailbox-filter.is-active,
+.mailbox-draft-sources > button[aria-pressed="true"],
+.plugins-tab[aria-pressed="true"],
+.plugins-filter[aria-pressed="true"],
+.mailbox-nav-item.is-active,
+.mail-row.is-selected,
+.chat-history-row[data-selected="true"],
+.chat-source.is-selected {
+    background: var(--panel-bg);
+    border-color: var(--color-accent);
+    color: var(--color-text-primary);
+}
+
+.mailbox-nav-item.is-active,
+.chat-history-row[data-selected="true"] {
+    border: var(--border-width) solid var(--color-border-default);
+}
+
+.mail-row.is-selected {
+    box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
 @media (hover: none) {
-    .chat-history-row .chat-history-actions, .turn-meta .chat-message-icon {
+    .chat-history-row .chat-history-actions,
+    .turn-meta .chat-message-icon,
+    .turn-meta .turn-meta-button {
         opacity: 1;
         visibility: visible;
     }
@@ -40,5 +89,67 @@ html {
 
     .app-rail .rail-button {
         flex-shrink: 0;
+    }
+
+    .plugin-drag-region {
+        pointer-events: none;
+    }
+}
+
+@media (max-width: 680px) {
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea {
+        font-size: var(--font-size-md);
+    }
+
+    .account-status,
+    .account-time,
+    .save-status,
+    .dashboard-widget small,
+    .dashboard-widget p,
+    .dashboard-library-counts dd span,
+    .dashboard-weather-period,
+    .dashboard-weather-next-label,
+    .dashboard-mail-meta,
+    .dashboard-news-meta,
+    .notice-source-badge,
+    .notice-open > time span,
+    .notice-open > div > span,
+    .notice-updated,
+    .notice-meta,
+    .todos-filters span,
+    .todo-due,
+    .mail-row-top time,
+    .mail-row-bottom,
+    .mail-row-preview,
+    .mail-message-account,
+    .mail-message-note,
+    .mail-attachment-row small,
+    .mail-settings-account-name p,
+    .mail-account-capability,
+    .mailbox-list-meta,
+    .mailbox-nav-count,
+    .chat-status-bar,
+    .chat-card small,
+    .chat-card em,
+    .chat-summary-request header span,
+    .chat-summary-request > p,
+    .chat-summary-notice small,
+    .chat-notice,
+    .chat-source small,
+    .turn-meta,
+    .turn-summary,
+    .turn-step,
+    .sidebar-item-info small,
+    .source-url,
+    .source-status,
+    .memory-row-meta,
+    .plugin-card-meta,
+    .plugin-stars,
+    .plugins-status,
+    .plugins-filter-count,
+    .summary-queue-card-status {
+        color: var(--color-text-secondary);
     }
 }

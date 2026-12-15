@@ -13,7 +13,7 @@ export function TodoDialog({draft, busy, error, onChange, onSave, onClose, onRem
     const [confirmRemove, setConfirmRemove] = useState(false)
     useEffect(() => {
         dialog.current?.showModal()
-        title.current?.focus()
+        if (!window.matchMedia('(pointer: coarse)').matches) title.current?.focus()
     }, [])
 
     return <dialog className="calendar-dialog" ref={dialog} aria-label={draft.id ? '编辑待办' : '新建待办'}
@@ -40,7 +40,7 @@ export function TodoDialog({draft, busy, error, onChange, onSave, onClose, onRem
             event.preventDefault();
             onSave()
         }}>
-            <label>名称<input ref={title} autoFocus value={draft.title} required maxLength={200} disabled={busy}
+            <label>名称<input ref={title} value={draft.title} required maxLength={200} disabled={busy}
                               onChange={event => {
                                   onChange({...draft, title: event.target.value});
                               }}/></label>

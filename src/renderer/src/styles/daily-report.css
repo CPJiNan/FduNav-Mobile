@@ -317,6 +317,11 @@
     background: var(--panel-bg);
 }
 
+.daily-stat-card.is-active {
+    border-color: var(--color-accent);
+    background: var(--panel-bg);
+}
+
 .daily-stat-head {
     display: flex;
     align-items: center;
@@ -527,8 +532,8 @@
 }
 
 .daily-filter.is-active {
-    border-color: var(--color-border-default);
-    background: var(--color-bg-selected);
+    border-color: var(--color-accent);
+    background: var(--panel-bg);
     color: var(--color-text-primary);
     font-weight: var(--font-weight-semibold);
 }
@@ -628,6 +633,7 @@
 
 
 .daily-todo-check {
+    position: relative;
     display: inline-grid;
     place-items: center;
     flex: none;
@@ -641,6 +647,12 @@
     transition: border-color var(--duration-fast) var(--ease-standard),
     background-color var(--duration-fast) var(--ease-standard),
     color var(--duration-fast) var(--ease-standard);
+}
+
+.daily-todo-check::after {
+    content: "";
+    position: absolute;
+    inset: -11px;
 }
 
 .daily-todo-check .icon {
@@ -1234,7 +1246,22 @@
 
 @container (max-width: 34rem) {
     .daily-stat-grid {
-        grid-template-columns: minmax(0, 1fr);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-2);
+    }
+
+    .daily-stat-card {
+        padding: var(--space-2) var(--space-3);
+        gap: var(--space-1);
+    }
+
+    .daily-stat-head {
+        font-size: var(--font-size-xs);
+        gap: var(--space-1);
+    }
+
+    .daily-stat-value strong {
+        font-size: var(--font-size-xl);
     }
 
     .daily-sync-list {
@@ -1244,6 +1271,7 @@
     .daily-row {
         grid-template-columns: minmax(0, 1fr);
         gap: var(--space-2);
+        padding: var(--space-3);
     }
 
     .daily-time {
@@ -1260,10 +1288,50 @@
     }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 680px) {
     .daily-toolbar {
         width: 100%;
-        justify-content: flex-end;
+        justify-content: space-between;
+    }
+
+    .daily-history-select {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .daily-progress {
+        flex-wrap: wrap;
+    }
+
+    .daily-card {
+        padding: var(--space-3);
+    }
+
+    .daily-filters {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        width: 100%;
+        padding-bottom: 2px;
+    }
+
+    .daily-filter {
+        flex-shrink: 0;
+        min-height: var(--size-control-md);
+        padding: var(--space-1) var(--space-3);
+    }
+
+    .daily-action-btn,
+    .daily-cancel-btn,
+    .daily-subtle-action {
+        min-height: var(--size-control-md);
+        padding: var(--space-1) var(--space-3);
+    }
+
+    .daily-sync-summary,
+    .daily-evidence summary,
+    .daily-ignored-toggle {
+        min-height: var(--size-control-md);
     }
 
     .daily-ignored-row {

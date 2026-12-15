@@ -273,26 +273,42 @@ export function DashboardPage({onNavigate, onOpenNotice, onOpenMail}: {
                                 saveLayout(layout.filter(value => value !== id));
                             }}><Icon name="close"/>
                     </button>
-                    <button type="button" className="icon-button dashboard-drag-handle" draggable
-                            title={`拖动排序${widgetNames[id]}`}
-                            aria-label={`拖动排序${widgetNames[id]}，可使用方向键移动`}
-                            onDragStart={event => {
-                                event.dataTransfer.effectAllowed = 'move'
-                                event.dataTransfer.setData('text/plain', id)
-                                event.dataTransfer.setDragImage(event.currentTarget.closest('section') ?? event.currentTarget, 30, 20)
-                                setDragging(id)
-                            }}
-                            onDragEnd={() => {
-                                setDragging(null);
-                                setDropTarget(null)
-                            }}
-                            onKeyDown={event => {
-                                const step = ['ArrowUp', 'ArrowLeft'].includes(event.key) ? -1 : ['ArrowDown', 'ArrowRight'].includes(event.key) ? 1 : 0
-                                if (!step) return
-                                event.preventDefault()
-                                const target = index + step < 0 ? undefined : layout.at(index + step)
-                                if (target) moveWidget(id, target)
-                            }}><Icon name="grip"/></button>
+                    <div className="dashboard-widget-order">
+                        <button type="button" className="icon-button dashboard-move-up"
+                                disabled={index === 0}
+                                aria-label={`上移${widgetNames[id]}`}
+                                onClick={() => {
+                                    const target = layout[index - 1]
+                                    if (target) moveWidget(id, target)
+                                }}><Icon name="chevron"/></button>
+                        <button type="button" className="icon-button dashboard-move-down"
+                                disabled={index === layout.length - 1}
+                                aria-label={`下移${widgetNames[id]}`}
+                                onClick={() => {
+                                    const target = layout[index + 1]
+                                    if (target) moveWidget(id, target)
+                                }}><Icon name="chevron"/></button>
+                        <button type="button" className="icon-button dashboard-drag-handle" draggable
+                                title={`拖动排序${widgetNames[id]}`}
+                                aria-label={`拖动排序${widgetNames[id]}，可使用方向键移动`}
+                                onDragStart={event => {
+                                    event.dataTransfer.effectAllowed = 'move'
+                                    event.dataTransfer.setData('text/plain', id)
+                                    event.dataTransfer.setDragImage(event.currentTarget.closest('section') ?? event.currentTarget, 30, 20)
+                                    setDragging(id)
+                                }}
+                                onDragEnd={() => {
+                                    setDragging(null);
+                                    setDropTarget(null)
+                                }}
+                                onKeyDown={event => {
+                                    const step = ['ArrowUp', 'ArrowLeft'].includes(event.key) ? -1 : ['ArrowDown', 'ArrowRight'].includes(event.key) ? 1 : 0
+                                    if (!step) return
+                                    event.preventDefault()
+                                    const target = index + step < 0 ? undefined : layout.at(index + step)
+                                    if (target) moveWidget(id, target)
+                                }}><Icon name="grip"/></button>
+                    </div>
                 </div>}
                 <div inert={editing} aria-busy={loading}>{content[id]}</div>
             </section>)}

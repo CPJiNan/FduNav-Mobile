@@ -221,14 +221,32 @@ export function CalendarPage({initialView = 'week'}: { initialView?: CalendarVie
         document.getElementById(`calendar-tab-${next.id}`)?.focus()
     }
 
+    const periodUnit = view === 'year' ? 'year' : view === 'month' ? 'month' : view === 'day' ? 'day' : 'week'
+    const prevLabel = view === 'year' ? '上一年' : view === 'month' ? '上一月' : view === 'day' ? '上一天' : '上一周'
+    const nextLabel = view === 'year' ? '下一年' : view === 'month' ? '下一月' : view === 'day' ? '下一天' : '下一周'
+
     return <section ref={page} className="calendar-page" aria-label="日历">
         <div className="calendar-toolbar">
-            <label className="calendar-date-picker"><span>{title}</span><Icon name="chevron"/>
-                <input type="date" min="1900-01-01" max="2100-12-31" aria-label="选择日期" value={date}
-                       onChange={event => {
-                           chooseDate(event.target.value);
-                       }}/>
-            </label>
+            <div className="calendar-nav-group">
+                {view !== 'agenda' && <button type="button" className="icon-button calendar-nav-button is-previous"
+                                              aria-label={prevLabel} title={prevLabel}
+                                              disabled={date === '1900-01-01'}
+                                              onClick={() => {
+                                                  chooseDate(shiftCalendarDate(date, periodUnit, -1));
+                                              }}><Icon name="chevron"/></button>}
+                <label className="calendar-date-picker"><span>{title}</span><Icon name="chevron"/>
+                    <input type="date" min="1900-01-01" max="2100-12-31" aria-label="选择日期" value={date}
+                           onChange={event => {
+                               chooseDate(event.target.value);
+                           }}/>
+                </label>
+                {view !== 'agenda' && <button type="button" className="icon-button calendar-nav-button"
+                                              aria-label={nextLabel} title={nextLabel}
+                                              disabled={date === '2100-12-31'}
+                                              onClick={() => {
+                                                  chooseDate(shiftCalendarDate(date, periodUnit, 1));
+                                              }}><Icon name="chevron"/></button>}
+            </div>
             <div className="calendar-actions">
                 <button type="button" className="icon-button" aria-label="课表设置" title="课表设置"
                         aria-expanded={settingsOpen}

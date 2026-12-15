@@ -6,11 +6,13 @@ export function MemoryDialog({item, onClose, onSaved}: {
     item: Memory; onClose: () => void; onSaved: (state: MemoryState) => void
 }) {
     const dialog = useRef<HTMLDialogElement>(null)
+    const contentField = useRef<HTMLTextAreaElement>(null)
     const [draft, setDraft] = useState<Memory>(item)
     const [error, setError] = useState('')
     const [busy, setBusy] = useState(false)
     useEffect(() => {
         dialog.current?.showModal()
+        if (!window.matchMedia('(pointer: coarse)').matches) contentField.current?.focus()
     }, [])
 
     function change<K extends keyof Memory>(key: K, value: Memory[K]) {
@@ -51,7 +53,10 @@ export function MemoryDialog({item, onClose, onSaved}: {
                        if (busy) event.preventDefault()
                    }} onClose={onClose}
                    onClick={event => {
-                       if (!busy && event.target === dialog.current) onClose()
+                       if (busy || event.target !== dialog.current) return
+                       const bounds = event.currentTarget.getBoundingClientRect()
+                       if (event.clientX < bounds.left || event.clientX > bounds.right ||
+                           event.clientY < bounds.top || event.clientY > bounds.bottom) onClose()
                    }}>
         <div className="calendar-dialog-header">
             <strong>编辑记忆</strong>
@@ -59,7 +64,7 @@ export function MemoryDialog({item, onClose, onSaved}: {
                     onClick={onClose}><Icon name="close"/></button>
         </div>
         <form className="calendar-event-form" onSubmit={event => void save(event)}>
-            <label>内容<textarea autoFocus rows={4} value={draft.text} maxLength={600} disabled={busy}
+            <label>内容<textarea ref={contentField} rows={4} value={draft.text} maxLength={600} disabled={busy}
                                  onChange={event => {
                                      change('text', event.target.value);
                                  }}/></label>
@@ -75,7 +80,7 @@ export function MemoryDialog({item, onClose, onSaved}: {
                 <option value="preference">偏好</option>
                 <option value="event">事项</option>
             </select></label>
-            <label>可信度<input type="number" min={0} max={1} step={0.1} value={draft.confidence} disabled={busy}
+            <label>可信度<input type="number" inputMode="decimal" min={0} max={1} step={0.1} value={draft.confidence} disabled={busy}
                                 onChange={event => {
                                     change('confidence', Number(event.target.value));
                                 }}/></label>

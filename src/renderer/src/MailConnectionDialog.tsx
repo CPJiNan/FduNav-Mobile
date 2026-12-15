@@ -46,7 +46,9 @@ export function MailConnectionDialog({account, campusUsername, onClose, onSaved}
             trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null
         if (!element) return
         element.showModal();
-        form.current?.querySelector<HTMLInputElement>('[name="address"]')?.focus()
+        if (!window.matchMedia('(pointer: coarse)').matches) {
+            form.current?.querySelector<HTMLInputElement>('[name="address"]')?.focus()
+        }
         return () => {
             mounted.current = false;
             element.close();
@@ -153,11 +155,14 @@ export function MailConnectionDialog({account, campusUsername, onClose, onSaved}
         fieldError === field ? 'mail-account-error' : '',
     ].filter(Boolean).join(' ') || undefined
     return <dialog ref={dialog} className="calendar-dialog mail-connection-dialog" aria-labelledby="mail-account-title"
-                   onCancel={event => {
-                       event.preventDefault();
-                       requestClose()
-                   }} onClick={event => {
-        if (event.target === dialog.current) requestClose()
+                    onCancel={event => {
+                        event.preventDefault();
+                        requestClose()
+                    }} onClick={event => {
+        if (event.target !== dialog.current) return
+        const bounds = event.currentTarget.getBoundingClientRect()
+        if (event.clientX < bounds.left || event.clientX > bounds.right ||
+            event.clientY < bounds.top || event.clientY > bounds.bottom) requestClose()
     }}>
         <header className="calendar-dialog-header mail-dialog-heading">
             <div><h3 id="mail-account-title">{account ? '编辑邮箱账号' : '添加邮箱'}</h3></div>

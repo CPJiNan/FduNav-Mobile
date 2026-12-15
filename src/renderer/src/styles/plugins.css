@@ -56,7 +56,7 @@
 .plugins-tab {
     min-height: var(--size-control-sm);
     padding: 0 var(--space-4);
-    border: 0;
+    border: var(--border-width) solid transparent;
     border-radius: var(--radius-full);
     background: transparent;
     color: var(--color-text-secondary);
@@ -66,12 +66,13 @@
 }
 
 .plugins-tab:hover {
-    background: var(--color-bg-hover);
+    background: transparent;
     color: var(--color-text-primary);
 }
 
 .plugins-tab[aria-pressed="true"] {
-    background: var(--nav-item-active-bg);
+    background: var(--panel-bg);
+    border-color: var(--color-accent);
     color: var(--nav-item-active-text);
     font-weight: var(--font-weight-semibold);
 }
@@ -153,7 +154,7 @@
     gap: var(--space-2);
     min-height: var(--size-control-sm);
     padding: var(--space-2) var(--space-3);
-    border: 0;
+    border: var(--border-width) solid transparent;
     border-radius: var(--radius-full);
     background: transparent;
     color: var(--color-text-secondary);
@@ -164,12 +165,14 @@
 }
 
 .plugins-filter:hover {
-    background: var(--color-bg-hover);
+    background: transparent;
+    border-color: var(--color-border-subtle);
     color: var(--color-text-primary);
 }
 
 .plugins-filter[aria-pressed="true"] {
-    background: var(--nav-item-active-bg);
+    background: var(--panel-bg);
+    border-color: var(--color-accent);
     color: var(--nav-item-active-text);
     font-weight: var(--font-weight-semibold);
 }
@@ -231,7 +234,7 @@
 
 .plugins-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr));
     align-items: stretch;
     gap: var(--panel-gap);
     margin: 0;
@@ -585,7 +588,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    min-height: var(--size-control-sm);
+    min-height: var(--size-touch-target);
     padding: var(--space-2) var(--space-3);
     border: 0;
     border-radius: var(--radius-sm);
@@ -597,7 +600,8 @@
 }
 
 .plugins-install-menu button:hover {
-    background: var(--color-bg-hover);
+    background: transparent;
+    color: var(--color-accent);
 }
 
 .plugins-install-backdrop {
@@ -669,7 +673,7 @@
 
 .confirm-dialog-details {
     overflow-y: auto;
-    max-height: 55vh;
+    max-height: 50dvh;
     padding-right: 4px;
 }
 
@@ -689,5 +693,99 @@
 }
 
 .plugin-readme-body pre {
-    white-space: pre-wrap;
+    overflow-x: auto;
+    white-space: pre;
+}
+
+@media (max-width: 680px) {
+    .plugins-heading {
+        width: 100%;
+    }
+
+    .plugins-tabs {
+        width: 100%;
+    }
+
+    .plugins-tab {
+        flex: 1;
+        min-height: var(--size-control-md);
+    }
+
+    .plugins-header-actions {
+        width: 100%;
+    }
+
+    .plugins-header-actions > button,
+    .plugins-install {
+        flex: 1 1 auto;
+    }
+
+    .plugins-install > button {
+        width: 100%;
+    }
+
+    .plugins-header-actions .primary-button,
+    .plugins-header-actions .secondary-button {
+        min-height: var(--size-touch-target);
+    }
+
+    .plugins-install-menu {
+        left: 0;
+        right: 0;
+        min-width: 0;
+    }
+
+    .plugins-filters {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .plugins-filter {
+        flex-shrink: 0;
+        min-height: var(--size-control-md);
+    }
+
+    .plugin-doc-button {
+        width: var(--size-control-md);
+        height: var(--size-control-md);
+    }
+
+    .plugins-install-backdrop {
+        align-items: end;
+        padding: 0;
+    }
+
+    .plugins-install-dialog {
+        width: 100%;
+        border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+        border-bottom: 0;
+        padding: var(--space-4) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+    }
+
+    .plugins-install-dialog input {
+        min-height: var(--size-touch-target);
+    }
+
+    .plugins-install-actions > button {
+        flex: 1 1 auto;
+    }
+
+    .calendar-dialog.plugin-readme-dialog {
+        width: 100%;
+        max-width: 100%;
+        height: 100dvh;
+        max-height: 100dvh;
+        margin: 0;
+        border-radius: 0;
+        border: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .plugin-readme-body {
+        flex: 1;
+        min-height: 0;
+        max-height: none;
+    }
 }

@@ -208,6 +208,22 @@ export function GeneralPanel({runtime}: { runtime: PluginRuntime }) {
                             <strong>{meta.label}</strong>
                             {'plugin' in meta && <small>{meta.plugin}</small>}
                         </div>
+                        <div className="sidebar-item-order">
+                            <button type="button" className="icon-button sidebar-move-up"
+                                    disabled={busy || !api || index === 0}
+                                    aria-label={`上移 ${meta.label}`}
+                                    onClick={() => {
+                                        const neighbour = index > 0 ? sidebar.at(index - 1) : undefined
+                                        if (neighbour) move(item.id, neighbour.id, false)
+                                    }}><Icon name="chevron"/></button>
+                            <button type="button" className="icon-button sidebar-move-down"
+                                    disabled={busy || !api || index === sidebar.length - 1}
+                                    aria-label={`下移 ${meta.label}`}
+                                    onClick={() => {
+                                        const neighbour = sidebar.at(index + 1)
+                                        if (neighbour) move(item.id, neighbour.id, true)
+                                    }}><Icon name="chevron"/></button>
+                        </div>
                         <label className="sidebar-item-enabled">
                             <input type="checkbox" checked={item.enabled} disabled={busy || !api || !settings}
                                    aria-label={`显示 ${meta.label}`}

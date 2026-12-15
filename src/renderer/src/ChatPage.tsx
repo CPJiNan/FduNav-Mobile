@@ -176,7 +176,7 @@ export function ChatPage({username, onOpenNotice, onSettings}: {
 
     useEffect(() => {
         if (!focusSessionId || sending || state.sessionId !== focusSessionId) return
-        input.current?.focus()
+        if (!window.matchMedia('(pointer: coarse)').matches) input.current?.focus()
         setFocusSessionId(null)
     }, [focusSessionId, sending, state.sessionId])
 
@@ -236,7 +236,7 @@ export function ChatPage({username, onOpenNotice, onSettings}: {
         } finally {
             if (mounted.current) {
                 setSending(false);
-                input.current?.focus()
+                if (!window.matchMedia('(pointer: coarse)').matches) input.current?.focus()
             }
         }
     }
@@ -389,7 +389,14 @@ export function ChatPage({username, onOpenNotice, onSettings}: {
     const lastTurnId = state.turns.at(-1)?.id
     const streaming = (id: string) => busy && id === lastTurnId
     const traced = state.turns.find(turn => turn.id === traceTurnId)
+    const drawerOpen = historyOpen || !!traced || sessionTrace
     return <section className="chat-workspace" aria-label="聊天">
+        {drawerOpen && <button type="button" className="chat-drawer-backdrop" aria-label="关闭" tabIndex={-1}
+                               onClick={() => {
+                                   setHistoryOpen(false)
+                                   setTraceTurnId(null)
+                                   setSessionTrace(false)
+                               }}/>}
         {historyOpen && <ChatHistory sessions={state.sessions} selectedId={state.sessionId}
                                      disabled={loading || sending || decidingRequest} onAction={manageSession}
                                      onClose={() => {
@@ -401,7 +408,14 @@ export function ChatPage({username, onOpenNotice, onSettings}: {
                     <button type="button" className="icon-button" aria-label="历史对话" title="历史对话"
                             aria-controls="chat-history" aria-expanded={historyOpen}
                             onClick={() => {
-                                setHistoryOpen(value => !value);
+                                setHistoryOpen(value => {
+                                    const next = !value
+                                    if (next) {
+                                        setTraceTurnId(null)
+                                        setSessionTrace(false)
+                                    }
+                                    return next
+                                })
                             }}><Icon name="menu"/></button>
                     <strong className="chat-current-title"
                             title={state.sessions.find(item => item.id === state.sessionId)?.title}>
@@ -417,7 +431,8 @@ export function ChatPage({username, onOpenNotice, onSettings}: {
                             icon: 'panel',
                             disabled: !state.turns.length,
                             onSelect: () => {
-                                setTraceTurnId(null);
+                                setTraceTurnId(null)
+                                setHistoryOpen(false)
                                 setSessionTrace(value => !value)
                             }
                         },
@@ -566,7 +581,11 @@ export function ChatPage({username, onOpenNotice, onSettings}: {
                                                                title="查看执行记录" aria-controls="chat-trace-panel"
                                                                aria-expanded={traceTurnId === turn.id}
                                                                onClick={() => {
-                                                                   traceTurnId === turn.id ? closeTrace() : openTrace(turn.id);
+                                                                   if (traceTurnId === turn.id) closeTrace()
+                                                                   else {
+                                                                       setHistoryOpen(false)
+                                                                       openTrace(turn.id)
+                                                                   }
                                                                }}>
                                         <Icon
                                             name="panel"/></button>}
@@ -593,7 +612,7 @@ export function ChatPage({username, onOpenNotice, onSettings}: {
                               onChange={event => {
                                   setDraft(event.target.value);
                               }} onKeyDown={event => {
-                        if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                        if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && !window.matchMedia('(pointer: coarse)').matches) {
                             event.preventDefault();
                             if (!busy) event.currentTarget.form?.requestSubmit()
                         }

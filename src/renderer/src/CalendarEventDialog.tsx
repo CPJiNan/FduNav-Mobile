@@ -34,6 +34,7 @@ export function CalendarEventDialog({
     onRemoved: (id: string) => void
 }) {
     const dialog = useRef<HTMLDialogElement>(null)
+    const titleInput = useRef<HTMLInputElement>(null)
     const reminderEdited = useRef(false)
     const [loadingDefaultReminder, setLoadingDefaultReminder] = useState(create && !!window.notificationSettings)
     const [editing, setEditing] = useState(create || !!initial)
@@ -61,6 +62,7 @@ export function CalendarEventDialog({
     const [confirmDelete, setConfirmDelete] = useState(false)
     useEffect(() => {
         dialog.current?.showModal()
+        if (editing && !window.matchMedia('(pointer: coarse)').matches) titleInput.current?.focus()
     }, [])
 
     useEffect(() => {
@@ -182,7 +184,7 @@ export function CalendarEventDialog({
                 name="close"/></button>
         </div>
         {editing ? <form className="calendar-event-form" onSubmit={event => void save(event)}>
-            <label>名称<input autoFocus value={draft.title} required maxLength={200} disabled={busy}
+            <label>名称<input ref={titleInput} value={draft.title} required maxLength={200} disabled={busy}
                               onChange={event => {
                                   change('title', event.target.value);
                               }}/></label>

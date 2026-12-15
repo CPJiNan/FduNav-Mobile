@@ -8,14 +8,14 @@
 
 .dashboard-header > .icon-button {
     color: var(--color-icon);
-    background: var(--panel-bg);
-    border: var(--panel-border);
-    width: 2.375rem;
-    height: 2.375rem;
+    background: transparent;
+    border: 0;
+    width: var(--size-touch-target);
+    height: var(--size-touch-target);
 }
 
 .dashboard-header > .icon-button:hover:not(:disabled) {
-    border-color: var(--color-border-default);
+    color: var(--color-text-primary);
 }
 
 .dashboard-grid {
@@ -73,14 +73,28 @@
 .dashboard-widget-editor {
     display: flex;
     justify-content: space-between;
+    align-items: center;
     margin: 0 0 var(--space-3);
+}
+
+.dashboard-widget-order {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
 }
 
 .dashboard-widget-editor .icon-button {
     background: transparent;
-    border: 1px solid var(--color-border-subtle);
-    border-radius: var(--radius-full);
+    border: 0;
     color: var(--color-icon);
+}
+
+.dashboard-move-up .icon {
+    transform: rotate(-90deg);
+}
+
+.dashboard-move-down .icon {
+    transform: rotate(90deg);
 }
 
 .dashboard-drag-handle {
@@ -681,13 +695,13 @@
 }
 
 .dashboard-header > .icon-button:hover, .dashboard-widget-heading > button:hover:not(:disabled) {
-    background: var(--color-bg-hover);
+    background: transparent;
 }
 
 .dashboard-header [aria-pressed=true] {
-    background: var(--color-bg-selected);
+    background: var(--panel-bg);
     color: var(--color-text-primary);
-    border-color: var(--color-border-control);
+    border-color: var(--color-accent);
     box-shadow: none;
 }
 
@@ -727,8 +741,39 @@
     }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 680px) {
     .dashboard-grid {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dashboard-edit-button,
+    .dashboard-widget-heading > button {
+        min-height: var(--size-touch-target);
+    }
+
+    .dashboard-card-refresh {
+        padding-inline: var(--space-3);
+    }
+
+    .dashboard-weather-grid {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+        gap: var(--space-3);
+        padding-bottom: 2px;
+    }
+
+    .dashboard-weather-campus {
+        flex: 0 0 min(82%, 17.5rem);
+        scroll-snap-align: start;
+    }
+
+    .dashboard-library-counts {
+        gap: var(--space-2);
+    }
+
+    .dashboard-library-counts > div {
+        padding: var(--space-3);
     }
 }

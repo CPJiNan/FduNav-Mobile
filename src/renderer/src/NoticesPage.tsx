@@ -316,10 +316,12 @@ export function NoticesPage({onLogin, noticeToOpen, onNoticeOpened}: {
     const selectedRelevance = listedNotice ? listedNotice.relevance : selected?.relevance
     const relevance = selected ? effectiveRelevance(selected, summary ? summary.relevance : selectedRelevance) : null
     if (selected) return <article className="notices-page notice-detail">
-        <button type="button" className="text-button" onClick={() => {
-            setSelected(null);
-        }}><Icon name="arrow"/>返回通知列表
-        </button>
+        <div className="notice-detail-bar">
+            <button type="button" className="text-button" onClick={() => {
+                setSelected(null);
+            }}><Icon name="arrow"/>返回通知列表
+            </button>
+        </div>
         <h1>{relevance && <span
             className={`notice-relevance notice-relevance--${relevance}`}>{relevanceText(relevance)}</span>}{selected.title}</h1>
         <div className="notice-meta">

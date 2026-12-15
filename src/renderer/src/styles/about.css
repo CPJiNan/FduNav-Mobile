@@ -38,8 +38,8 @@
     align-items: center;
     justify-content: flex-start;
     gap: var(--space-1);
-    min-height: auto;
-    padding: 0;
+    min-height: var(--size-touch-target);
+    padding: var(--space-1) 0;
     color: var(--color-link);
     font: inherit;
     line-height: inherit;

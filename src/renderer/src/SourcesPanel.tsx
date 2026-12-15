@@ -174,9 +174,27 @@ export function SourcesPanel({active}: { active: boolean }) {
                     className="source-url">{source.url}</span>
                     {source.lastError && <span className="source-status source-failed">{source.lastError}</span>}
                 </div>
-                <label className="source-enabled"><input type="checkbox" checked={source.enabled}
-                                                         aria-label={`启用来源 ${source.name}`} disabled={busy || !api}
-                                                         onChange={event => void toggle(source, event.target.checked)}/>启用</label>
+                <div className="source-item-controls">
+                    <div className="source-item-order">
+                        <button type="button" className="icon-button source-move-up"
+                                disabled={busy || !api || index === 0}
+                                aria-label={`上移 ${source.name}`}
+                                onClick={() => {
+                                    const target = index > 0 ? visibleSources.at(index - 1) : undefined
+                                    if (target) void move(source.id, target.id, false)
+                                }}><Icon name="chevron"/></button>
+                        <button type="button" className="icon-button source-move-down"
+                                disabled={busy || !api || index === visibleSources.length - 1}
+                                aria-label={`下移 ${source.name}`}
+                                onClick={() => {
+                                    const target = visibleSources.at(index + 1)
+                                    if (target) void move(source.id, target.id, true)
+                                }}><Icon name="chevron"/></button>
+                    </div>
+                    <label className="source-enabled"><input type="checkbox" checked={source.enabled}
+                                                             aria-label={`启用来源 ${source.name}`} disabled={busy || !api}
+                                                             onChange={event => void toggle(source, event.target.checked)}/>启用</label>
+                </div>
             </li>)}
         </ul>
         {loaded && !sources.length && <p className="source-status" role="status">暂无来源</p>}

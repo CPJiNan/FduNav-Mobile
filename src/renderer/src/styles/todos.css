@@ -159,10 +159,21 @@
 }
 
 .todos-filters button[aria-pressed="true"] {
+    position: relative;
     background: transparent;
     color: var(--color-text-primary);
     font-weight: var(--font-weight-semibold);
-    font-size: var(--font-size-lg);
+}
+
+.todos-filters button[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    left: var(--space-2);
+    right: var(--space-2);
+    bottom: 4px;
+    height: 2px;
+    border-radius: var(--radius-full);
+    background: var(--color-accent);
 }
 
 .todos-filters span {
@@ -363,7 +374,7 @@
     stroke-width: 1.5;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 680px) {
     .todos-elearning-tools {
         flex-direction: column;
         align-items: stretch;
@@ -379,29 +390,37 @@
         gap: var(--space-2);
     }
 
-    .todo-row {
+    .todos-actions {
+        width: 100%;
+        justify-content: space-between;
+        margin-left: 0;
         gap: var(--space-2);
+    }
+
+    .todos-actions > button {
+        flex: 1 1 auto;
+        padding-inline: var(--space-3);
+    }
+
+    .todo-row {
+        align-items: flex-start;
+        gap: var(--space-2);
+        padding: var(--space-2) var(--space-1);
+    }
+
+    .todo-content {
+        padding-top: var(--space-2);
     }
 }
 
 .todos-filter-toggle[aria-expanded=true], .todos-filter-toggle.is-active {
-    background: var(--color-bg-selected);
-    border-color: var(--color-border-control);
+    background: var(--panel-bg);
+    border-color: var(--color-accent);
     color: var(--color-text-primary);
     font-weight: var(--font-weight-semibold);
 }
 
 .todos-action.secondary-button:hover:not(:disabled) {
     border-color: var(--color-border-default);
-    background: var(--color-bg-hover);
-}
-
-@media (max-width: 640px) {
-    .todos-actions {
-        gap: var(--space-1);
-    }
-
-    .todos-actions > button {
-        padding-inline: var(--space-3);
-    }
+    background: var(--panel-bg);
 }

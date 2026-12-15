@@ -543,10 +543,13 @@ export function MailboxPage({initialMail = null, onInitialMailOpened, onSettings
                         </button>
                     </h2>
                 </div>
-                <MailAction icon="refresh" label="刷新邮件" disabled={loading || moreLoading} onClick={() => {
-                    setRefresh(value => value + 1);
-                    setDraftReload(value => value + 1)
-                }}/></header>
+                <div className="mailbox-list-heading-actions">
+                    <span className="mailbox-mobile-compose"><MailAction icon="pencil" label="写邮件" onClick={write}/></span>
+                    <MailAction icon="refresh" label="刷新邮件" disabled={loading || moreLoading} onClick={() => {
+                        setRefresh(value => value + 1);
+                        setDraftReload(value => value + 1)
+                    }}/>
+                </div></header>
             <div className="mailbox-search"><Icon name="search"/><label className="sr-only"
                                                                         htmlFor="mailbox-search">搜索邮件</label><input
                 ref={searchInput} id="mailbox-search" type="search" value={search} maxLength={200}

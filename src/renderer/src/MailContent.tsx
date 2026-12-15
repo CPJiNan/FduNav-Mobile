@@ -7,12 +7,13 @@ export function MailContent({message, onError}: { message: MailMessage; onError:
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'; frame-src 'none'">
 <style>
 :root{--text:#252c32;--link:#3567d6}
-html{background:transparent;overflow:hidden}
-body{margin:0;font:14px/1.8 system-ui,sans-serif;color:var(--text,#252c32);overflow-wrap:anywhere}
-body *{max-width:100%;box-sizing:border-box;color:inherit!important}
+html{background:transparent;overflow-x:auto;overflow-y:hidden}
+body{margin:0;font:15px/1.8 system-ui,sans-serif;color:var(--text,#252c32);overflow-wrap:anywhere}
+body *{box-sizing:border-box;color:inherit!important}
+img,video,svg{max-width:100%;height:auto}
 a,a *{color:var(--link,#3567d6)!important;text-decoration:underline}
-img{height:auto}table{border-collapse:collapse}td,th{padding:3px 14px 3px 0;vertical-align:top}
-pre{white-space:pre-wrap}blockquote{margin:12px 0;padding-left:16px;border-left:2px solid currentColor;opacity:.8}
+table{border-collapse:collapse}td,th{padding:3px 14px 3px 0;vertical-align:top}
+pre{white-space:pre-wrap;overflow-x:auto}blockquote{margin:12px 0;padding-left:16px;border-left:2px solid currentColor;opacity:.8}
 </style></head><body>${message.html}</body></html>`
     useEffect(() => {
         const element = frame.current

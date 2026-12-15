@@ -15,16 +15,15 @@
 }
 
 .notice-actions .icon-button {
-    width: 2.5rem;
-    height: 2.5rem;
-    background: var(--panel-bg);
-    border: var(--panel-border);
+    width: var(--size-touch-target);
+    height: var(--size-touch-target);
+    background: transparent;
+    border: 0;
 }
 
 .notice-actions .icon-button.is-active {
-    color: var(--color-text-primary);
-    border-color: var(--color-border-control);
-    background: var(--color-bg-selected);
+    color: var(--color-accent);
+    background: transparent;
 }
 
 .notice-settings {
@@ -344,10 +343,10 @@
 }
 
 .notice-summary-button {
-    width: 36px;
-    height: 36px;
-    min-width: 36px;
-    min-height: 36px;
+    width: var(--size-touch-target);
+    height: var(--size-touch-target);
+    min-width: var(--size-touch-target);
+    min-height: var(--size-touch-target);
     flex-shrink: 0;
 }
 
@@ -416,12 +415,11 @@
     z-index: var(--z-dropdown);
     min-width: 140px;
     padding: var(--space-1);
-    border: 0;
+    border: var(--panel-border);
     border-radius: var(--radius-md);
-    background: var(--color-bg-glass);
+    background: var(--panel-bg);
     box-shadow: var(--shadow-lg);
     font-size: var(--font-size-sm);
-    backdrop-filter: blur(16px);
 }
 
 .notice-relevance-menu button {
@@ -430,8 +428,9 @@
     justify-content: space-between;
     gap: var(--space-3);
     width: 100%;
+    min-height: var(--size-touch-target);
     padding: var(--space-2) var(--space-3);
-    border: 0;
+    border: var(--border-width) solid transparent;
     border-radius: var(--radius-xs);
     background: transparent;
     color: var(--color-text-secondary);
@@ -442,7 +441,9 @@
 
 .notice-relevance-menu button:hover,
 .notice-relevance-menu button:focus-visible {
-    background: var(--color-bg-subtle);
+    background: var(--panel-bg);
+    border-color: var(--color-border-subtle);
+    color: var(--color-text-primary);
 }
 
 .notice-relevance-menu .icon {
@@ -510,6 +511,7 @@
 
 .notice-summary-text code {
     padding: 0 var(--space-1);
+    border: var(--border-width) solid var(--color-border-subtle);
     border-radius: var(--radius-xs);
     background: var(--color-bg-surface);
     font-size: var(--font-size-xs);
@@ -519,12 +521,14 @@
     overflow: auto;
     margin: 0 0 var(--space-3);
     padding: var(--space-3);
+    border: var(--border-width) solid var(--color-border-subtle);
     border-radius: var(--radius-sm);
     background: var(--color-bg-surface);
 }
 
 .notice-summary-text pre code {
     padding: 0;
+    border: 0;
     background: transparent;
 }
 
@@ -536,6 +540,8 @@
 }
 
 .notice-summary-text table {
+    display: block;
+    overflow-x: auto;
     width: 100%;
     margin: 0 0 var(--space-3);
     border-collapse: collapse;
@@ -695,9 +701,8 @@
 }
 
 .notice-actions .icon-button[aria-expanded=true] {
-    color: var(--color-text-primary);
-    border-color: var(--color-border-control);
-    background: var(--color-bg-selected);
+    color: var(--color-accent);
+    background: transparent;
 }
 
 .notices-page.notice-detail {
@@ -719,29 +724,34 @@
 }
 
 .notice-actions .icon-button:hover:not(:disabled) {
-    border-color: var(--color-border-default);
-    background: var(--color-bg-hover);
+    background: transparent;
 }
 
-@media (max-width: 640px) {
-    .notice-actions .icon-button {
-        width: 2.1875rem;
-        height: 2.5rem;
-    }
-
+@media (max-width: 680px) {
     .notices-filter {
         flex-wrap: wrap;
         gap: var(--space-2);
     }
 
     .notice-search {
-        flex-basis: 8.75rem;
+        flex: 1 1 100%;
         max-width: none;
         padding: 0 var(--space-3);
     }
 
     .notice-actions {
-        width: fit-content;
+        width: 100%;
+        justify-content: space-between;
+        margin-left: 0;
+        padding: 0 var(--space-1);
+        border: var(--panel-border);
+        border-radius: var(--radius-full);
+        background: var(--panel-bg);
+    }
+
+    .notice-actions .icon-button {
+        width: var(--size-touch-target);
+        height: var(--size-touch-target);
     }
 
     .notice-settings {
@@ -749,6 +759,15 @@
         grid-template-columns: minmax(0, 1fr);
         align-items: stretch;
         gap: var(--space-3);
+    }
+
+    .notice-date-range {
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--space-2);
+    }
+
+    .notice-date-range > span {
+        text-align: center;
     }
 
     .notice-settings > .text-button {
@@ -769,12 +788,42 @@
         font-size: var(--font-size-md);
     }
 
+    .notices-page.notice-detail {
+        padding-top: 0;
+    }
+
+    .notice-detail-bar {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        margin: 0 calc(var(--panel-padding) * -1) var(--space-3);
+        padding: var(--space-1) var(--panel-padding);
+        background: var(--panel-bg);
+        border-bottom: var(--border-width) solid var(--color-border-subtle);
+    }
+
     .notice-meta {
         gap: var(--space-2);
+        margin-bottom: var(--space-5);
     }
 
     .notice-meta > .notice-relevance-select {
         margin-left: 0;
     }
 
+    .notice-relevance-menu,
+    .notice-relevance-error {
+        left: 0;
+        right: auto;
+        max-width: calc(100vw - 2 * var(--space-6));
+    }
+
+    .notice-summary-head .text-button {
+        min-height: var(--size-control-md);
+    }
+
+    .notice-alert-close {
+        width: var(--size-touch-target);
+        height: var(--size-touch-target);
+    }
 }

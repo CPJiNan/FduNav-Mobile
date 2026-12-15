@@ -196,16 +196,17 @@ export function TodosPage() {
     }
 
     async function remove(todo: Todo) {
-        if (!api || pending.current) return
+        if (!api || pending.current) return false
         pending.current = true
         setBusy(true)
         setError('')
         try {
             const result = await api.remove(todo.id)
-            if (!active.current) return
+            if (!active.current) return false
             if (result.ok) {
                 setTodos(current => current.filter(item => item.id !== todo.id))
                 restoreFocus.current = true
+                return true
             } else setError(result.error)
         } catch {
             if (active.current) setError('无法删除待办，请重试。')
@@ -213,6 +214,7 @@ export function TodosPage() {
             pending.current = false;
             if (active.current) setBusy(false)
         }
+        return false
     }
 
     function unlockToggle(id: string) {
@@ -323,6 +325,12 @@ export function TodosPage() {
                                    setEditor(draft);
                                    setError('')
                                }}
+                               onRemove={editor.id ? () => {
+                                   const target = todos.find(item => item.id === editor.id)
+                                   if (target) void remove(target).then(ok => {
+                                       if (ok) closeEditor()
+                                   })
+                               } : undefined}
                                onSave={() => void save(editor, true)} onClose={closeEditor}/>}
         {loading && <p className="todos-empty" role="status">正在读取待办…</p>}
         {loaded && !loading && <>

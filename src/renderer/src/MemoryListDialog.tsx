@@ -40,7 +40,10 @@ export function MemoryListDialog({items, busy, error, nestedOpen, onClose, onEdi
                        if (!busy) onClose()
                    }}
                    onClick={event => {
-                       if (!busy && event.target === dialog.current) onClose()
+                       if (busy || event.target !== dialog.current) return
+                       const bounds = event.currentTarget.getBoundingClientRect()
+                       if (event.clientX < bounds.left || event.clientX > bounds.right ||
+                           event.clientY < bounds.top || event.clientY > bounds.bottom) onClose()
                    }}>
         <div className="calendar-dialog-header memory-list-header">
             <h3 id="memory-list-title">记忆</h3>

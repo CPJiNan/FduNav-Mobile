@@ -26,7 +26,10 @@ export function ConfirmDialog({
                        else onCancel()
                    }} onClose={onCancel}
                    onClick={event => {
-                       if (!busy && event.target === dialog.current) onCancel()
+                       if (busy || event.target !== dialog.current) return
+                       const bounds = event.currentTarget.getBoundingClientRect()
+                       if (event.clientX < bounds.left || event.clientX > bounds.right ||
+                           event.clientY < bounds.top || event.clientY > bounds.bottom) onCancel()
                    }}>
         <div className="calendar-dialog-header">
             <strong>{title}</strong>

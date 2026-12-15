@@ -83,11 +83,13 @@ export default function App({
     onReturnToApplication?: () => void
 }) {
     const [settings, setSettings] = useState(openPlugins)
+    const [settingsDetail, setSettingsDetail] = useState(openPlugins)
     const [page, setPage] = useState<BuiltinPage | `plugin.${string}`>('dashboard')
     const [sidebarItems, setSidebarItems] = useState(readSidebarItems)
     const [noticeToOpen, setNoticeToOpen] = useState<Notice | null>(null)
     const [mailToOpen, setMailToOpen] = useState<MailItem | null>(null)
-    const [calendarInitialView, setCalendarInitialView] = useState<CalendarView>('week')
+    const [calendarInitialView, setCalendarInitialView] = useState<CalendarView>(() =>
+        typeof window !== 'undefined' && window.matchMedia('(max-width: 680px)').matches ? 'day' : 'week')
     const [tab, setTab] = useState<Tab>(openPlugins ? 'plugins' : 'general')
     const [account, setAccount] = useState<AccountState | null>(null)
     const [unreadState, setUnreadState] = useState<{ username: string | null; unread: boolean }>({
@@ -120,6 +122,7 @@ export default function App({
         }).catch(() => {
             if (active) {
                 setSettings(true);
+                setSettingsDetail(true);
                 setTab(current => current === 'plugins' ? current : 'account')
             }
         }).finally(() => {
@@ -134,6 +137,7 @@ export default function App({
         if (!managerRequest || managerRequest.seq === 0) return
         setTab('plugins')
         setSettings(true)
+        setSettingsDetail(true)
     }, [managerRequest])
 
     useEffect(() => {
@@ -145,8 +149,13 @@ export default function App({
     }, [navigateRequest])
 
     useEffect(() => {
-        if (needsLogin) setTab(current => current === 'plugins' ? current : 'account')
-        else if (needsPreferences) setTab(current => current === 'plugins' ? current : 'messages')
+        if (needsLogin) {
+            setTab(current => current === 'plugins' ? current : 'account')
+            setSettingsDetail(true)
+        } else if (needsPreferences) {
+            setTab(current => current === 'plugins' ? current : 'messages')
+            setSettingsDetail(true)
+        }
     }, [needsLogin, needsPreferences, account?.username])
 
     useEffect(() => runtime.onServiceChange(change => {
@@ -179,10 +188,11 @@ export default function App({
     }, [account?.status, account?.username])
 
     useEffect(() => {
-        if (showSettings) document.getElementById(`settings-tab-${tab}`)?.focus()
-        else if (settingsWasOpen.current) settingsButton.current?.focus()
+        if (showSettings && (!settingsDetail || !window.matchMedia('(max-width: 680px)').matches)) {
+            document.getElementById(`settings-tab-${tab}`)?.focus()
+        } else if (!showSettings && settingsWasOpen.current) settingsButton.current?.focus()
         settingsWasOpen.current = showSettings
-    }, [showSettings, tab])
+    }, [showSettings, tab, settingsDetail])
 
     useEffect(() => {
         const unsubscribe = onSidebarItemsChange(setSidebarItems)
@@ -214,15 +224,20 @@ export default function App({
         }
     }, [needsSetup, pluginPage, settings, tab, onReturnToApplication])
 
-    function openPage(next: BuiltinPage | `plugin.${string}`, calendarView: CalendarView = 'week') {
-        if (next === 'calendar') setCalendarInitialView(calendarView)
+    function openPage(next: BuiltinPage | `plugin.${string}`, calendarView?: CalendarView) {
+        if (next === 'calendar') {
+            setCalendarInitialView(calendarView ?? (window.matchMedia('(max-width: 680px)').matches ? 'day' : 'week'))
+        }
         setPage(next)
         if (runtime.pages.has(next)) setSettings(false)
         else if (needsLogin) {
             setTab('account')
             setSettings(true)
-        } else if (needsPreferences) setTab('messages')
-        else setSettings(false)
+            setSettingsDetail(true)
+        } else if (needsPreferences) {
+            setTab('messages')
+            setSettingsDetail(true)
+        } else setSettings(false)
     }
 
     function railMeta(id: SidebarItemKey): RailItem | undefined {
@@ -248,6 +263,7 @@ export default function App({
             if ((id === 'plugins' || pluginBuiltinSettings.includes(id)) && tabAllowed(id)) {
                 setTab(id)
                 setSettings(true)
+                setSettingsDetail(true)
                 return
             }
         } else if (route.startsWith('plugin.')) {
@@ -319,7 +335,11 @@ export default function App({
                             className={`icon-button rail-button ${showSettings ? 'is-active' : ''}`}
                             aria-label="设置" title="设置" aria-current={showSettings ? 'page' : undefined}
                             onClick={() => {
-                                setSettings(true);
+                                if (showSettings && settingsDetail && !needsSetup) setSettingsDetail(false)
+                                else {
+                                    setSettings(true)
+                                    if (!needsSetup) setSettingsDetail(false)
+                                }
                             }}><Icon name="settings"/></button>
                 </div>
             </nav>
@@ -327,7 +347,7 @@ export default function App({
             <div className="workspace-shell">
                 <div className="main-shell">
                     <main className="main-content">
-                        <div className="settings-page" hidden={!showSettings}>
+                        <div className={`settings-page${settingsDetail ? ' is-detail' : ''}`} hidden={!showSettings}>
                             <div className="settings-layout">
                                 <div className="settings-tabs" role="tablist" aria-label="设置分类"
                                      aria-orientation="vertical">
@@ -342,13 +362,22 @@ export default function App({
                                                               }}
                                                               onClick={() => {
                                                                   setTab(item.id);
+                                                                  setSettingsDetail(true);
                                                               }}
                                                               className={`settings-tab ${tab === item.id ? 'is-active' : ''}`}>
                                         <Icon name={item.icon}/>
-                                        <span>{item.label}</span></button>)}
+                                        <span>{item.label}</span>
+                                        <Icon name="chevron" className="settings-tab-chevron"/></button>)}
                                 </div>
                                 <section className="settings-panel" role="tabpanel" id={`settings-panel-${tab}`}
                                          aria-labelledby={`settings-tab-${tab}`} tabIndex={0}>
+                                    <header className="settings-mobile-bar">
+                                        <button type="button" className="icon-button settings-back-button"
+                                                aria-label="设置" onClick={() => {
+                                            setSettingsDetail(false);
+                                        }}><Icon name="arrow"/></button>
+                                        <strong className="settings-mobile-title">{tabs.find(item => item.id === tab)?.label}</strong>
+                                    </header>
                                     <div className="plugin-settings-content"
                                          hidden={tab !== 'daily'}>{tab === 'daily' && showSettings &&
                                         view('settings.daily', <DailySettingsPanel key={account?.username}/>)}</div>
@@ -380,7 +409,7 @@ export default function App({
                                         active={showSettings && tab === 'sources'}/>, {}, showSettings && tab === 'sources')}</div>
                                     <div className="plugin-settings-content"
                                          hidden={tab !== 'llm'}>{view('settings.llm', <LlmPanel key={account?.username}
-                                                                                                active={settings && tab === 'llm'}/>, {}, showSettings && tab === 'llm')}</div>
+                                                                                                active={showSettings && tab === 'llm'}/>, {}, showSettings && tab === 'llm')}</div>
                                     <div className="plugin-settings-content"
                                          hidden={tab !== 'research'}>{view('settings.research', <ResearchPanel
                                         key={account?.username ?? 'signed-out'}
@@ -412,7 +441,8 @@ export default function App({
                                          }}
                                          onLogin={() => {
                                              setTab('account');
-                                             setSettings(true)
+                                             setSettings(true);
+                                             setSettingsDetail(true);
                                          }}/>, {notice: noticeToOpen})}
                         {showChatPage && canShowPage && view('page.chat',
                             <ChatPage key={account?.username} username={account?.username ?? ''}
@@ -422,7 +452,8 @@ export default function App({
                                       }}
                                       onSettings={() => {
                                           setTab('llm');
-                                          setSettings(true)
+                                          setSettings(true);
+                                          setSettingsDetail(true);
                                       }}/>)}
                         {showCalendarPage && canShowPage && view('page.calendar',
                             <CalendarPage key={`${account?.username}-${preferences?.educationLevel}`}
@@ -435,7 +466,8 @@ export default function App({
                                          }}
                                          onSettings={() => {
                                              setTab('mail');
-                                             setSettings(true)
+                                             setSettings(true);
+                                             setSettingsDetail(true);
                                          }}/>, {mail: mailToOpen})}
                         {!showSettings && pluginPage && <PluginFrame key={page} runtime={runtime} spec={pluginPage}
                                                                      onNavigate={navigatePlugin} state={{setup}}/>}

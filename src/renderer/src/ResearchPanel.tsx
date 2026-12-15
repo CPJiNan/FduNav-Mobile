@@ -89,19 +89,16 @@ export function ResearchPanel({active}: { active: boolean }) {
                     <div><strong>{settings.campus.email ?? (email.trim() || '旦挞用户')}</strong>
                         <p className="account-status">{campusLabel}</p></div>
                 </div>}
-                {!settings?.campus.loggedIn && <div className="account-form">
+                {!settings?.campus.loggedIn && <form className="account-form" onSubmit={event => {
+                    event.preventDefault()
+                    void login()
+                }}>
                     <label htmlFor="research-campus-email">邮箱</label>
                     <input id="research-campus-email" type="email" value={email} maxLength={320}
                            placeholder="请输入邮箱" autoComplete="username"
                            disabled={loggingIn || loading || !loaded}
                            onChange={event => {
                                setEmail(event.target.value);
-                           }}
-                           onKeyDown={event => {
-                               if (event.key === 'Enter') {
-                                   event.preventDefault()
-                                   void login()
-                               }
                            }}/>
                     <label htmlFor="research-campus-password">密码</label>
                     <input id="research-campus-password" type="password" value={password} maxLength={1024}
@@ -109,18 +106,11 @@ export function ResearchPanel({active}: { active: boolean }) {
                            disabled={loggingIn || loading || !loaded}
                            onChange={event => {
                                setPassword(event.target.value);
-                           }}
-                           onKeyDown={event => {
-                               if (event.key === 'Enter') {
-                                   event.preventDefault()
-                                   void login()
-                               }
                            }}/>
-                    <button type="button" className="primary-button"
-                            disabled={loggingIn || loading || !loaded || !email.trim() || !password}
-                            onClick={() => void login()}>登录
+                    <button type="submit" className="primary-button"
+                            disabled={loggingIn || loading || !loaded || !email.trim() || !password}>登录
                     </button>
-                </div>}
+                </form>}
                 {settings?.campus.loggedIn && <div className="account-actions">
                     <button type="button" className="secondary-button" disabled={loggingIn || loading}
                             onClick={() => void logout()}>退出登录

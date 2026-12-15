@@ -26,7 +26,9 @@ export function MailComposer({initial, accounts, onClose, onSent, onDraftChange,
             trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null
         if (!element) return
         element.showModal();
-        (initial.to ? bodyField.current : toField.current)?.focus()
+        if (!window.matchMedia('(pointer: coarse)').matches) {
+            (initial.to ? bodyField.current : toField.current)?.focus()
+        }
         return () => {
             mounted.current = false;
             void persist().catch(() => {

@@ -21,12 +21,17 @@ export function AutoSummaryDialog({busy, error, onConfirm, onClose}: {
                        if (!busy) onClose()
                    }} onKeyDown={event => {
         if (event.key === 'Escape') event.stopPropagation()
+    }} onClick={event => {
+        if (busy || event.target !== dialog.current) return
+        const bounds = event.currentTarget.getBoundingClientRect()
+        if (event.clientX < bounds.left || event.clientX > bounds.right ||
+            event.clientY < bounds.top || event.clientY > bounds.bottom) onClose()
     }}>
         <div className="calendar-dialog-header"><strong id="auto-summary-title">开启自动 AI 摘要</strong></div>
         <p id="auto-summary-description">开启后，将自动为新通知生成 AI 摘要，可能产生 API 费用。确认开启？</p>
         {error && <p className="account-error" role="alert">{error}</p>}
         <div className="calendar-dialog-actions">
-            <button type="button" className="secondary-button" autoFocus disabled={busy} onClick={onClose}>取消</button>
+            <button type="button" className="secondary-button" disabled={busy} onClick={onClose}>取消</button>
             <button type="button" className="primary-button" disabled={busy}
                     onClick={onConfirm}>{busy ? '正在开启…' : '确认开启'}</button>
         </div>
