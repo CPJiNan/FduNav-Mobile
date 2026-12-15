@@ -24,23 +24,6 @@
     row-gap: var(--space-2);
 }
 
-.calendar-nav-group {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-    min-width: 0;
-}
-
-.calendar-nav-button {
-    width: var(--size-control-md);
-    height: var(--size-control-md);
-    color: var(--color-icon);
-}
-
-.calendar-nav-button.is-previous .icon {
-    transform: rotate(180deg);
-}
-
 .calendar-date-picker {
     display: flex;
     align-items: center;
@@ -194,6 +177,10 @@
     min-width: 0;
     min-height: min(12rem, 38dvh);
     overflow: auto;
+}
+
+.calendar-view:has(.calendar-timeline) {
+    overflow: hidden;
 }
 
 .calendar-date-button {
@@ -484,6 +471,18 @@
 .calendar-date-strip {
     display: grid;
     grid-template-columns: 52px repeat(7, minmax(0, 1fr));
+    background: var(--panel-bg);
+}
+
+.calendar-date-strip > span {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: var(--panel-bg);
+}
+
+.calendar-date-strip .calendar-weekday-cell {
+    z-index: 1;
 }
 
 .calendar-date-strip .calendar-date-button {
@@ -494,15 +493,22 @@
     --calendar-hour-height: 64px;
     height: 100%;
     min-height: 0;
+    border: var(--panel-border);
+    border-radius: var(--panel-radius);
+    overflow: hidden;
+    background: var(--panel-bg);
 }
 
 .calendar-time-scroll {
     overflow: auto;
     height: 100%;
-    border: var(--panel-border);
-    border-radius: var(--panel-radius);
     overscroll-behavior: contain;
     background: var(--panel-bg);
+    isolation: isolate;
+}
+
+.calendar-time-scroll:focus-visible {
+    outline-offset: -3px;
 }
 
 .calendar-time-content {
@@ -524,10 +530,9 @@
 .calendar-time-heading {
     position: sticky;
     top: 0;
-    z-index: 5;
-    background: color-mix(in srgb, var(--panel-bg) 95%, transparent);
+    z-index: 10;
+    background: var(--panel-bg);
     box-shadow: 0 1px 0 var(--color-border-subtle);
-    backdrop-filter: blur(14px);
 }
 
 .calendar-all-day {
@@ -538,12 +543,18 @@
 }
 
 .calendar-all-day > span {
-    align-self: center;
-    text-align: center;
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    background: var(--panel-bg);
     color: var(--color-text-muted);
 }
 
 .calendar-all-day > div {
+    position: relative;
+    z-index: 1;
     padding: 4px 3px;
     display: flex;
     flex-direction: column;
@@ -577,6 +588,11 @@
     padding-top: 4px;
 }
 
+.calendar-hour-grid {
+    position: relative;
+    z-index: 1;
+}
+
 .calendar-hours {
     position: sticky;
     left: 0;
@@ -586,6 +602,7 @@
 
 .calendar-time-day-column {
     position: relative;
+    z-index: 1;
     min-width: 0;
     border-left: 1px solid var(--color-border-subtle);
 }
@@ -894,11 +911,6 @@
 
     .calendar-date-picker {
         font-size: var(--font-size-lg);
-    }
-
-    .calendar-nav-button {
-        width: 2.25rem;
-        height: var(--size-touch-target);
     }
 
     .calendar-actions {
