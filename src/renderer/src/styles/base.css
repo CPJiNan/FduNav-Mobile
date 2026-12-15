@@ -82,7 +82,7 @@ select:disabled {
     color: var(--color-text-placeholder);
 }
 
-:where(.main-content, .settings-tabs, .settings-panel, .calendar-view, .calendar-time-scroll, .chat-messages, .chat-history nav, .chat-trace, .mailbox-sidebar, .mailbox-message-list, .mailbox-reader-scroll, dialog) {
+:where(.main-content, .settings-tabs, .settings-panel, .notice-detail-scroll, .calendar-view, .calendar-time-scroll, .chat-messages, .chat-history nav, .chat-trace, .mailbox-sidebar, .mailbox-message-list, .mailbox-reader-scroll, dialog) {
     scrollbar-width: thin;
     scrollbar-color: var(--color-border-default) transparent;
 }

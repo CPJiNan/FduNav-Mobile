@@ -49,6 +49,7 @@ export function NoticesPage({onLogin, noticeToOpen, onNoticeOpened}: {
         relevanceChoices.current.has(noticeKey(notice)) ? relevanceChoices.current.get(noticeKey(notice)) : predicted
     const listVersion = useRef(0)
     const summaryRequest = useRef(0)
+    const detailScroll = useRef<HTMLDivElement>(null)
     const api = window.notices
 
     useEffect(() => {
@@ -158,6 +159,10 @@ export function NoticesPage({onLogin, noticeToOpen, onNoticeOpened}: {
             cancelled = true
         }
     }, [api])
+
+    useEffect(() => {
+        detailScroll.current?.scrollTo(0, 0)
+    }, [selected?.sourceId, selected?.url])
 
     useEffect(() => {
         if (!selected || !api) return
@@ -322,63 +327,65 @@ export function NoticesPage({onLogin, noticeToOpen, onNoticeOpened}: {
             }}><Icon name="arrow"/>返回通知列表
             </button>
         </div>
-        <h1>{relevance && <span
-            className={`notice-relevance notice-relevance--${relevance}`}>{relevanceText(relevance)}</span>}{selected.title}</h1>
-        <div className="notice-meta">
-            <time dateTime={selected.published}>{selected.published}</time>
-            <span>{selected.sourceName}</span>
-            <NoticeRelevanceMenu key={noticeKey(selected)} notice={selected} relevance={relevance}
-                                 onChanged={updateRelevance}/>
-            <button type="button" className="text-button" onClick={() => void openSource()}>查看原文<Icon
-                name="external"/>
-            </button>
-            <button type="button" className="icon-button notice-summary-button" aria-label="AI 摘要" title="AI 摘要"
-                    aria-expanded={summaryOpen} aria-controls="notice-summary"
-                    disabled={!api}
-                    onClick={() => void summarize()}><Icon name="sparkles"/></button>
-        </div>
-        {summaryOpen && <section id="notice-summary" className="notice-summary" aria-label="AI 摘要">
-            <div className="notice-summary-head"><Icon name="sparkles"/><strong>AI 摘要</strong>
-                <div className="notice-summary-actions">
-                    <button type="button" className="text-button" disabled={summaryLoading}
-                            onClick={() => void summarize(true)}>重新摘要
-                    </button>
-                    <button type="button" className="text-button" onClick={() => {
-                        setSummaryOpen(false);
-                    }}>收起
-                    </button>
-                </div>
+        <div className="notice-detail-scroll" ref={detailScroll}>
+            <h1>{relevance && <span
+                className={`notice-relevance notice-relevance--${relevance}`}>{relevanceText(relevance)}</span>}{selected.title}</h1>
+            <div className="notice-meta">
+                <time dateTime={selected.published}>{selected.published}</time>
+                <span>{selected.sourceName}</span>
+                <NoticeRelevanceMenu key={noticeKey(selected)} notice={selected} relevance={relevance}
+                                     onChanged={updateRelevance}/>
+                <button type="button" className="text-button" onClick={() => void openSource()}>查看原文<Icon
+                    name="external"/>
+                </button>
+                <button type="button" className="icon-button notice-summary-button" aria-label="AI 摘要" title="AI 摘要"
+                        aria-expanded={summaryOpen} aria-controls="notice-summary"
+                        disabled={!api}
+                        onClick={() => void summarize()}><Icon name="sparkles"/></button>
             </div>
-            {summaryLoading && <p className="notice-summary-status" role="status">正在生成摘要…</p>}
-            {summaryError && <p className="account-error" role="alert">{summaryError}</p>}
-            {summary && <div className="notice-summary-text">
-                <Markdown remarkPlugins={[remarkGfm, remarkBreaks]}
-                          components={{a: ({children}) => <span>{children}</span>}}>{summary.content}</Markdown>
+            {summaryOpen && <section id="notice-summary" className="notice-summary" aria-label="AI 摘要">
+                <div className="notice-summary-head"><Icon name="sparkles"/><strong>AI 摘要</strong>
+                    <div className="notice-summary-actions">
+                        <button type="button" className="text-button" disabled={summaryLoading}
+                                onClick={() => void summarize(true)}>重新摘要
+                        </button>
+                        <button type="button" className="text-button" onClick={() => {
+                            setSummaryOpen(false);
+                        }}>收起
+                        </button>
+                    </div>
+                </div>
+                {summaryLoading && <p className="notice-summary-status" role="status">正在生成摘要…</p>}
+                {summaryError && <p className="account-error" role="alert">{summaryError}</p>}
+                {summary && <div className="notice-summary-text">
+                    <Markdown remarkPlugins={[remarkGfm, remarkBreaks]}
+                              components={{a: ({children}) => <span>{children}</span>}}>{summary.content}</Markdown>
+                </div>}
+            </section>}
+            {error && <p className="account-error" role="alert">{error}</p>}
+            {readError && <p className="account-error" role="alert">{readError}</p>}
+            {detailLoading && <p className="notice-empty" role="status">正在读取通知正文…</p>}
+            {detailError && <div className="account-error" role="alert">{detailError}
+                <button type="button" className="text-button" onClick={() => {
+                    setSelected({...selected});
+                }}>重试
+                </button>
             </div>}
-        </section>}
-        {error && <p className="account-error" role="alert">{error}</p>}
-        {readError && <p className="account-error" role="alert">{readError}</p>}
-        {detailLoading && <p className="notice-empty" role="status">正在读取通知正文…</p>}
-        {detailError && <div className="account-error" role="alert">{detailError}
-            <button type="button" className="text-button" onClick={() => {
-                setSelected({...selected});
-            }}>重试
-            </button>
-        </div>}
-        {detail?.requiresLogin && <div className="notice-empty"><h2>登录后查看完整通知</h2>
-            <button type="button" className="primary-button" onClick={onLogin}>登录账号</button>
-        </div>}
-        {detail && !detail.requiresLogin && <>
-            <NoticeBody key={`${selected.sourceId}:${selected.url}`} detail={detail} notice={selected}/>
-            {detail.attachmentError && <p className="account-error" role="alert">{detail.attachmentError}</p>}
-            {!!detail.attachments.length && <ul className="notice-attachments" aria-label="通知附件">
-                {detail.attachments.map(attachment => <li key={attachment.url}>
-                    <button type="button" className="text-button" onClick={() => void openAttachment(attachment.url)}>
-                        {attachment.name}<Icon name="external"/>
-                    </button>
-                </li>)}
-            </ul>}
-        </>}
+            {detail?.requiresLogin && <div className="notice-empty"><h2>登录后查看完整通知</h2>
+                <button type="button" className="primary-button" onClick={onLogin}>登录账号</button>
+            </div>}
+            {detail && !detail.requiresLogin && <>
+                <NoticeBody key={`${selected.sourceId}:${selected.url}`} detail={detail} notice={selected}/>
+                {detail.attachmentError && <p className="account-error" role="alert">{detail.attachmentError}</p>}
+                {!!detail.attachments.length && <ul className="notice-attachments" aria-label="通知附件">
+                    {detail.attachments.map(attachment => <li key={attachment.url}>
+                        <button type="button" className="text-button" onClick={() => void openAttachment(attachment.url)}>
+                            {attachment.name}<Icon name="external"/>
+                        </button>
+                    </li>)}
+                </ul>}
+            </>}
+        </div>
     </article>
 
     function resetFilters() {
