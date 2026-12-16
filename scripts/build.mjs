@@ -6,6 +6,25 @@ import {mkdirSync,readFileSync,readdirSync,existsSync,writeFileSync,rmSync} from
 import {join,resolve,relative,dirname,sep} from 'node:path'
 import {createHash} from 'node:crypto'
 import {gzipSync} from 'node:zlib'
+import {spawnSync} from 'node:child_process'
+
+function git(...args) {
+    const result = spawnSync('git',args,{encoding:'utf8',timeout:5000})
+    return result.status === 0 ? result.stdout.trim() : undefined
+}
+
+function appBuild() {
+    if (git('rev-parse','--show-prefix') !== '') return {}
+    const revision = git('rev-parse','HEAD')
+    if (!revision) return {}
+    for (const remote of ['upstream','origin']) {
+        const url = git('remote','get-url',remote) ?? ''
+        if (/^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)CPJiNan\/FduNav-Mobile(?:\.git)?$/i.test(url)) {
+            return {revision,base:git('merge-base','HEAD',`refs/remotes/${remote}/main`)}
+        }
+    }
+    return {revision}
+}
 
 const output = resolve('build')
 rmSync(output,{recursive:true,force:true})
@@ -15,7 +34,7 @@ await shell.close()
 await build({root:'src/renderer',configFile:false,plugins:[react(),themeFallback],build:{
     outDir:join(output,'renderer'),emptyOutDir:true,target:'es2022',chunkSizeWarningLimit:1600
 }})
-const server = await rolldown({input:'src/main/index.ts',platform:'node',external:id => !id.startsWith('.') && !id.startsWith('/') && !id.includes(':\\')})
+const server = await rolldown({input:'src/main/index.ts',platform:'node',transform:{define:{__FDUNAV_BUILD__:JSON.stringify(appBuild())}},external:id => !id.startsWith('.') && !id.startsWith('/') && !id.includes(':\\')})
 await server.write({file:join(output,'server.cjs'),format:'cjs',codeSplitting:false})
 await server.close()
 const files = []
