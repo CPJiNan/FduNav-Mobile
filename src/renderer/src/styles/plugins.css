@@ -415,6 +415,11 @@
     color: var(--color-text-primary);
 }
 
+.plugin-update-status {
+    color: var(--color-text-primary);
+    font-size: var(--font-size-sm);
+}
+
 .plugin-repo-button .icon {
     width: 1rem;
     height: 1rem;
@@ -517,6 +522,33 @@
     height: 100%;
 }
 
+.plugin-host-settings {
+    position: fixed;
+    inset: 0;
+    background: var(--color-bg-canvas);
+}
+
+.plugin-host-settings .app-shell {
+    margin-top: var(--size-titlebar);
+    height: calc(100dvh - var(--size-titlebar));
+    grid-template-columns: minmax(0, 1fr);
+    --dock-clearance: 0px;
+}
+
+.plugin-host-settings .plugin-return-app {
+    position: absolute;
+    top: 0;
+    left: var(--shell-inset);
+    min-height: var(--size-titlebar);
+    padding: 0 var(--space-3);
+    border: 0;
+    -webkit-app-region: no-drag;
+}
+
+.plugin-return-settings {
+    margin-bottom: var(--space-4);
+}
+
 .plugin-host-operations {
     display: none;
 }
@@ -550,6 +582,16 @@
     z-index: var(--z-toast);
     overflow: hidden;
     background: var(--color-bg-surface);
+}
+
+.plugin-settings-layer {
+    overflow: auto;
+    contain: paint;
+    -webkit-app-region: no-drag;
+}
+
+.plugin-settings-layer .plugin-host-view {
+    min-height: 0;
 }
 
 .plugin-drag-region {
@@ -663,6 +705,25 @@
     color: var(--color-warning);
     font-size: var(--font-size-sm);
     line-height: var(--line-height-normal);
+}
+
+.plugins-failures {
+    max-height: 32vh;
+    overflow: auto;
+    overflow-wrap: anywhere;
+}
+
+.plugins-failure {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-block: var(--space-2);
+    border-top: var(--border-width) solid var(--color-border-subtle);
+}
+
+.plugins-failure button {
+    flex-shrink: 0;
 }
 
 .confirm-dialog.has-details {

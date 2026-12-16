@@ -8,6 +8,11 @@ async function post(path:string,body:unknown = {}) {
     const response = await fetch('/'+path,{method:'POST',headers:{Authorization:'Bearer '+key,
         'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'})
     if (!response.ok) throw new Error('请求来源无效或组件已锁定。')
+    const type = response.headers.get('X-FduNav-File-Type')
+    if (type) {
+        const bytes = new Uint8Array(await response.arrayBuffer())
+        return {result:{ok:true,data:{type,bytes}},bases:{}}
+    }
     return response.json()
 }
 

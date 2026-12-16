@@ -12,7 +12,7 @@ import type {PluginTasksAPI} from '../shared/plugin-tasks'
 import type {TodosAPI} from '../shared/todos'
 import type {GeneralSettingsAPI, SidebarItem} from '../shared/general-settings'
 import type {NotificationSettingsAPI} from '../shared/notification-settings'
-import type {AppInfoAPI} from '../shared/app-info'
+import type {AppInfoAPI, AppUpdatesAPI} from '../shared/app-info'
 import type {MemoryAPI} from '../shared/memory'
 import type {ChatAPI, ChatPushState} from '../shared/chat'
 import type {CampusCardAPI} from '../shared/campus-card'
@@ -28,6 +28,7 @@ import type {
     PluginSecretsBridge,
     PluginServices,
     PluginStorageBridge,
+    PluginUpdatesAPI,
     WindowControlsAPI
 } from '../shared/plugins'
 
@@ -345,6 +346,13 @@ const pluginWidgets: PluginWidgetBridge = {
 }
 contextBridge.exposeInMainWorld('pluginWidgets', pluginWidgets)
 
+if (!widgetRenderer) {
+    contextBridge.exposeInMainWorld('appUpdates', {
+        check: () => ipcRenderer.invoke('app:check-update'),
+        openBuilds: () => ipcRenderer.invoke('app:open-builds')
+    } satisfies AppUpdatesAPI)
+}
+
 const pluginLlm: PluginLlmBridge = {
     invoke: (pluginId, action, input) => ipcRenderer.invoke('plugins:llm-generate', {pluginId, action, input}),
     onDelta: callback => {
@@ -376,6 +384,13 @@ if (widgetPermissions.has('tasks')) widgetServices.tasks = {
     get: input => tasks.get(input),
     cancel: input => tasks.cancel(input)
 } satisfies Pick<PluginTasksAPI, 'start' | 'list' | 'get' | 'cancel'>
+if (!widgetRenderer) {
+    const pluginUpdates: PluginUpdatesAPI = {
+        checkUpdates: force => ipcRenderer.invoke('plugins:check-updates', force === true),
+        updatePlugin: (id, version) => ipcRenderer.invoke('plugins:update', {id, version})
+    }
+    contextBridge.exposeInMainWorld('pluginUpdates', pluginUpdates)
+}
 contextBridge.exposeInMainWorld('fdunavServices', widgetRenderer ? widgetServices : services)
 
 const pluginAccess: PluginAccessBridge = {

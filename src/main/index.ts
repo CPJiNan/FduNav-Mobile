@@ -23,6 +23,7 @@ import {registerGeneralSettingsHandlers} from './general-settings'
 import {registerAppInfoHandlers} from './app-info'
 import {registerResearchHandlers} from './research'
 import {registerPluginHandlers} from './plugins'
+import {builtinSettingLabels, isPluginSettingRoute} from '../shared/plugins'
 import {createBusinessHandlers} from './business-handlers'
 
 async function start() {
@@ -42,7 +43,14 @@ async function start() {
     let trayRevision = 0
     let tray: MenuItemConstructorOptions[] = []
     function publishTray() {
-        tray = [{label: '管理插件',click: () => plugins?.openManager(mainWindow,{host:true})},
+        tray = [{
+            label: '原生设置',
+            submenu: Object.entries(builtinSettingLabels).flatMap(([id, label]) => {
+                const route = `settings.${id}`
+                if (!isPluginSettingRoute(route)) return []
+                return [{label, click: () => plugins?.navigateMain(route, '')}]
+            })
+        }, {label: '管理插件',click: () => plugins?.openManager(mainWindow,{host:true})},
             ...plugins?.widgets.trayItems() ?? []]
         send('widgets',{items:tray,revision:++trayRevision})
     }

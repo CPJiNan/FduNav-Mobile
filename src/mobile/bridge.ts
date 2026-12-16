@@ -4,7 +4,7 @@ import {readFileSync, unlinkSync} from 'node:fs'
 
 const configFile = process.argv[2]
 export const config = JSON.parse(readFileSync(configFile, 'utf8')) as {
-    home: string, key: string, ready: string, width: number, height: number, version: string
+    home: string, key: string, ready: string, width: number, height: number, version: string, platform: 'android' | 'ios'
 }
 unlinkSync(configFile)
 export function token() { return randomBytes(32).toString('hex') }

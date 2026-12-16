@@ -127,6 +127,13 @@ export async function startServer(call:Command) {
             const bases:Record<string,string> = Object.create(null)
             if (result && typeof result === 'object' && 'data' in result && result.data) {
                 const data = result.data as {installed?:{manifest:{id:string}}[],manifest?:{id:string}}
+                if (input.channel === 'plugins:access' && 'bytes' in data && data.bytes instanceof Uint8Array &&
+                    'type' in data && typeof data.type === 'string') {
+                    res.setHeader('Content-Type','application/octet-stream')
+                    res.setHeader('X-FduNav-File-Type',data.type)
+                    res.end(data.bytes)
+                    return
+                }
                 const ids = input.channel === 'plugins:get' ? data.installed?.map(p => p.manifest.id) :
                     input.channel === 'plugins:widget-context' && data.manifest ? [data.manifest.id] : []
                 for (const id of ids ?? []) bases[id] = await pluginBase(id)

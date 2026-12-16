@@ -155,7 +155,7 @@ export async function registerPluginHandlers(register: RegisterBusinessHandler, 
         }
     })
 
-    const access = createPluginAccess(accounts, forum, id => {
+    const access = createPluginAccess(accounts, forum, options.db, id => {
         if (safeMode) throw new Error('安全模式已启用')
         return requirePlugin(store, id).manifest
     })
@@ -355,6 +355,15 @@ export async function registerPluginHandlers(register: RegisterBusinessHandler, 
     })
     handle('market', input => registry.list(input === true))
     handle('stars', input => typeof input === 'string' ? registry.stars(input) : null)
+    handle('check-updates', force => registry.checkUpdates(force === true), 'renderer')
+    handle('update', (input, event) => {
+        if (!input || typeof input !== 'object' || !('id' in input) || !('version' in input)) throw new Error('更新参数无效。')
+        const {id, version} = input
+        if (!isPluginId(id) || typeof version !== 'string' || !version || version.length > 80) throw new Error('更新参数无效。')
+        return remoteInstall(event, signal => registry.update(id, version, signal, progress => {
+            sendProgress(event, progress)
+        }))
+    }, 'renderer')
     handle('install-market', async (input, event) => {
         const value = input && typeof input === 'object' && !Array.isArray(input)
             ? input as Record<string, unknown> : null
@@ -477,9 +486,15 @@ export async function registerPluginHandlers(register: RegisterBusinessHandler, 
         await store.selectApplication(id)
         return changed(event)
     })
-    handle('remove', async (id, event) => {
-        if (!isPluginId(id)) throw new Error('插件 ID 无效。')
-        await store.remove(id)
+    handle('remove', async (key, event) => {
+        let id: string | undefined
+        if (isPluginId(key)) {
+            id = key
+            await store.remove(id)
+        } else if (typeof key === 'string' && key.startsWith('failed:')) {
+            id = await store.removeFailed(key)
+        } else throw new Error('插件 ID 无效。')
+        if (!id) return changed(event)
         generation.cancelPlugin(id)
         widgets.closePlugin(id, true)
         closePluginTasks(id, '插件已卸载。', true)
@@ -488,9 +503,7 @@ export async function registerPluginHandlers(register: RegisterBusinessHandler, 
     handle('open-manager', (input, event) => {
         openManager(event.window, input, event.source === 'cli')
     })
-    handle('enter-safe-mode', (_input, event) => {
-        enterSafeMode(event.window);
-    })
+    handle('enter-safe-mode', (_input, event) => enterSafeMode(event.window))
     handle('exit-safe-mode', (_input, event) => {
         safeMode = false
         void widgets.restore().catch(error => {
@@ -546,6 +559,7 @@ export async function registerPluginHandlers(register: RegisterBusinessHandler, 
 
     return {
         widgets,
+        navigateMain,
         pageIds(): string[] {
             return store.snapshot(safeMode).installed
                 .filter(item => item.enabled)
@@ -579,7 +593,7 @@ export async function registerPluginHandlers(register: RegisterBusinessHandler, 
                 if (input.type === 'keyDown' && !input.isAutoRepeat && (input.control || input.meta) && input.shift &&
                     !input.alt && input.key.toLowerCase() === 'p') {
                     event.preventDefault()
-                    enterSafeMode(window)
+                    void enterSafeMode(window)
                 }
             })
         }

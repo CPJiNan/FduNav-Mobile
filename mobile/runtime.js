@@ -73,7 +73,7 @@ async function connect() {
         await SecureStore.setItemAsync(name,key,{keychainAccessible:SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY})
     }
     const {width,height} = Dimensions.get('window')
-    const settings = {key,width:Math.round(width),height:Math.round(height),version:app.expo.version}
+    const settings = {key,platform:Platform.OS,width:Math.round(width),height:Math.round(height),version:app.expo.version}
     const result = JSON.parse(await engine.start(JSON.stringify(settings)))
     if (result.failure) throw Object.assign(Error(),{code:result.failure})
     if (!result.origin || !result.secret || !result.renderer) throw Object.assign(Error(),{code:'ERR_FDUNAV_READY'})
@@ -108,7 +108,7 @@ function localPath(uri) {
     if (!uri.startsWith('file://')) throw Error('请提供插件包的绝对路径。')
     return decodeURIComponent(uri.slice(7))
 }
-async function pick(directory) {
+async function pick({directory,multiple}) {
     if (directory) {
         const source = await Directory.pickDirectoryAsync().catch(()=>null)
         if (!source) return null
@@ -116,8 +116,8 @@ async function pick(directory) {
         source.copy(root)
         return localPath(root.uri)
     }
-    const result = await DocumentPicker.getDocumentAsync({copyToCacheDirectory:true})
-    return result.canceled ? null : localPath(result.assets[0].uri)
+    const result = await DocumentPicker.getDocumentAsync({copyToCacheDirectory:true,multiple})
+    return result.canceled ? null : result.assets.map(asset=>({path:localPath(asset.uri),name:asset.name}))
 }
 async function permission() {
     if (Platform.OS === 'android') await Notifications.setNotificationChannelAsync('fdunav',{
@@ -152,7 +152,8 @@ async function handle(type,data) {
         case 'open': return Linking.openURL(data)
         case 'pick': return pick(data)
         case 'share': return Sharing.shareAsync('file://'+data.split('/').map(encodeURIComponent).join('/'))
-        case 'confirm': return new Promise(resolve => Alert.alert(data.title,data.message,
+        case 'confirm': return new Promise(resolve => Alert.alert(data.title ?? data.message,
+            data.title ? data.message : data.detail,
             data.buttons.map((text,index)=>({text,onPress:()=>resolve(index)})),{cancelable:false}))
         case 'agenda':
             pendingAgenda = pendingAgenda.catch(()=>{}).then(()=>agenda(data))
