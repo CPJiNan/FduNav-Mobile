@@ -118,6 +118,7 @@ export async function startServer(call:Command) {
         if (!window) throw new Error()
         const sender = window.webContents
         if (path === '/init') {
+            sender.queue.resetReader()
             json(window.args)
         } else if (path === '/poll') {
             json(await sender.queue.poll(window.args.length ? 350 : 12000))
