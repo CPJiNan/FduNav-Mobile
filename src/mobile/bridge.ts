@@ -1,6 +1,7 @@
 import {randomBytes, randomUUID} from 'node:crypto'
-import {EventEmitter, once} from 'node:events'
+import {EventEmitter} from 'node:events'
 import {readFileSync, unlinkSync} from 'node:fs'
+import {Queue} from './queue'
 
 const configFile = process.argv[2]
 export const config = JSON.parse(readFileSync(configFile, 'utf8')) as {
@@ -19,24 +20,6 @@ export function token() {
 }
 
 export const events = new EventEmitter()
-
-export class Queue {
-    private pending: unknown[] = []
-    private wake = new EventEmitter()
-
-    send(value: unknown) {
-        this.pending.push(value)
-        this.wake.emit('ready')
-    }
-
-    async poll(ms: number) {
-        if (!this.pending.length) {
-            await once(this.wake, 'ready', {signal: AbortSignal.timeout(ms)}).catch(() => undefined)
-        }
-        return this.pending.splice(0)
-    }
-}
-
 export const nativeQueue = new Queue()
 const calls = new Map<string, (reply: { value: unknown, error?: string }) => void>()
 
