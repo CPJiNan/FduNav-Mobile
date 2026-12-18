@@ -362,7 +362,8 @@ export function AppWithSetup({
                                                 aria-label="设置" onClick={() => {
                                             setSettingsDetail(false);
                                         }}><Icon name="arrow"/></button>
-                                        <strong className="settings-mobile-title">{tab === 'plugins' ? '插件' : builtinSettingLabels[tab]}</strong>
+                                        <strong
+                                            className="settings-mobile-title">{tab === 'plugins' ? '插件' : builtinSettingLabels[tab]}</strong>
                                     </header>
                                     {showSettings && (tab === 'plugins'
                                         ? <PluginPanel startupError={pluginStartupError} initialTab={pluginTab}

@@ -10,15 +10,25 @@
       "bundleIdentifier": "top.cpjinan.fdunav",
       "supportsTablet": true,
       "infoPlist": {
-        "NSAppTransportSecurity": {"NSAllowsLocalNetworking": true}
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true
+        }
       }
     },
     "android": {
       "package": "top.cpjinan.fdunav",
       "allowBackup": false,
       "softwareKeyboardLayoutMode": "resize",
-      "permissions": ["android.permission.INTERNET", "android.permission.POST_NOTIFICATIONS"]
+      "permissions": [
+        "android.permission.INTERNET",
+        "android.permission.POST_NOTIFICATIONS"
+      ]
     },
-    "plugins": ["expo-secure-store", "expo-notifications", "expo-background-task", "./scripts/localhost.cjs"]
+    "plugins": [
+      "expo-secure-store",
+      "expo-notifications",
+      "expo-background-task",
+      "./scripts/localhost.cjs"
+    ]
   }
 }

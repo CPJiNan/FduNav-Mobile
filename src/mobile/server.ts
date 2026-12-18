@@ -1,5 +1,5 @@
 import {createServer, type IncomingMessage, type ServerResponse} from 'node:http'
-import {readFile, writeFile, rename} from 'node:fs/promises'
+import {readFile, rename, writeFile} from 'node:fs/promises'
 import {extname, join} from 'node:path'
 import {Readable} from 'node:stream'
 import {pipeline} from 'node:stream/promises'
@@ -9,108 +9,118 @@ import {isPluginId} from '../main/plugin-manifest'
 
 const host = '127.0.0.1'
 const secret = token()
-const origins = new Map<string,Promise<string>>()
-let resource: (request:Request) => Promise<Response>
+const origins = new Map<string, Promise<string>>()
+let resource: (request: Request) => Promise<Response>
 export const protocol = {
-    origin:'',
-    handle(_scheme:string, handler:typeof resource) { resource = handler }
+    origin: '',
+    handle(_scheme: string, handler: typeof resource) {
+        resource = handler
+    }
 }
 
-function listen(handler:(req:IncomingMessage, res:ServerResponse) => Promise<void>) {
-    return new Promise<string>((resolve,reject) => {
-        const server = createServer((req,res) => {
-            res.setHeader('X-Content-Type-Options','nosniff')
-            res.setHeader('Cache-Control','no-store')
-            res.setHeader('Referrer-Policy','no-referrer')
+function listen(handler: (req: IncomingMessage, res: ServerResponse) => Promise<void>) {
+    return new Promise<string>((resolve, reject) => {
+        const server = createServer((req, res) => {
+            res.setHeader('X-Content-Type-Options', 'nosniff')
+            res.setHeader('Cache-Control', 'no-store')
+            res.setHeader('Referrer-Policy', 'no-referrer')
             if (req.headers.host !== host + ':' + req.socket.localPort) {
                 res.writeHead(403).end()
                 return
             }
-            void handler(req,res).catch(() => {
+            void handler(req, res).catch(() => {
                 if (!res.headersSent) res.writeHead(500)
                 res.end()
             })
         })
-        server.once('error',reject)
-        server.listen(0,host,() => {
+        server.once('error', reject)
+        server.listen(0, host, () => {
             const address = server.address()
             if (address && typeof address === 'object') resolve('http://' + host + ':' + address.port)
         })
     })
 }
 
-function pluginBase(id:string) {
+function pluginBase(id: string) {
     if (!isPluginId(id)) throw new Error('插件标识无效。')
     const existing = origins.get(id)
     if (existing) return existing
     const prefix = '/' + token()
-    const pending = listen(async (req,res) => {
+    const pending = listen(async (req, res) => {
         const path = req.url ?? ''
-        if (!path.startsWith(prefix+'/') || !['HEAD','GET'].includes(req.method ?? '')) {
+        if (!path.startsWith(prefix + '/') || !['HEAD', 'GET'].includes(req.method ?? '')) {
             res.writeHead(404).end()
             return
         }
         const headers = new Headers()
-        if (req.headers.range) headers.set('range',req.headers.range)
+        if (req.headers.range) headers.set('range', req.headers.range)
         const result = await resource(new Request('fdunav-plugin://' + id + path.slice(prefix.length),
-            {method:req.method, headers}))
+            {method: req.method, headers}))
         const type = result.headers.get('Content-Type')
         if (result.ok && result.body && type?.includes('javascript')) {
             const origin = 'http://' + req.headers.host
             const code = (await result.text())
                 .replace(/window\.location\.protocol\s*!==?\s*([`'"])fdunav-plugin:\1/g,
                     'window.location.origin!==' + JSON.stringify(origin))
-                .replace(/window\.location\.hostname(?=\s*!==?\s*[\w$]+\.pluginId)/g,JSON.stringify(id))
+                .replace(/window\.location\.hostname(?=\s*!==?\s*[\w$]+\.pluginId)/g, JSON.stringify(id))
             result.headers.delete('content-length')
-            res.writeHead(result.status,Object.fromEntries(result.headers)).end(code)
+            res.writeHead(result.status, Object.fromEntries(result.headers)).end(code)
             return
         }
-        res.writeHead(result.status,Object.fromEntries(result.headers))
-        if (result.body) await pipeline(Readable.fromWeb(result.body),res)
+        res.writeHead(result.status, Object.fromEntries(result.headers))
+        if (result.body) await pipeline(Readable.fromWeb(result.body), res)
         else res.end()
-    }).then(origin => origin+prefix)
-    origins.set(id,pending)
+    }).then(origin => origin + prefix)
+    origins.set(id, pending)
     return pending
 }
 
-async function requestBody(req:IncomingMessage) {
+async function requestBody(req: IncomingMessage) {
     let size = 0
-    const chunks:Buffer[] = []
+    const chunks: Buffer[] = []
     for await (const chunk of req) {
         size += chunk.length
-        if (size > 64*1024*1024) throw new Error()
+        if (size > 64 * 1024 * 1024) throw new Error()
         chunks.push(chunk)
     }
     return JSON.parse(Buffer.concat(chunks).toString())
 }
-const mime:Record<string,string> = {'.js':'text/javascript','.html':'text/html; charset=utf-8','.css':'text/css','.png':'image/png','.mjs':'text/javascript'}
-type Command = (name:string, input:unknown) => Promise<unknown>
-let command:Command
-export async function startServer(call:Command) {
+
+const mime: Record<string, string> = {
+    '.js': 'text/javascript',
+    '.html': 'text/html; charset=utf-8',
+    '.css': 'text/css',
+    '.png': 'image/png',
+    '.mjs': 'text/javascript'
+}
+type Command = (name: string, input: unknown) => Promise<unknown>
+let command: Command
+
+export async function startServer(call: Command) {
     command = call
-    protocol.origin = await listen(async (req,res) => {
+    protocol.origin = await listen(async (req, res) => {
         const path = req.url === '/' ? '/index.html' : req.url ?? ''
         if (req.method === 'GET' && /^\/(?:assets\/)?[\w.-]+$/.test(path) && mime[extname(path)]) {
-            res.setHeader('X-Frame-Options','DENY')
-            res.setHeader('Content-Type',mime[extname(path)])
-            res.end(await readFile(join(__dirname,'renderer',path)))
+            res.setHeader('X-Frame-Options', 'DENY')
+            res.setHeader('Content-Type', mime[extname(path)])
+            res.end(await readFile(join(__dirname, 'renderer', path)))
             return
         }
-        const key = req.headers.authorization?.replace(/^Bearer /,'') ?? ''
+        const key = req.headers.authorization?.replace(/^Bearer /, '') ?? ''
         const window = windows.get(key)
         if (req.method !== 'POST' || (req.headers.origin && req.headers.origin !== protocol.origin) ||
             (key !== secret && (!window || window.reader))) {
             res.writeHead(403).end()
             return
         }
-        res.setHeader('Content-Type','application/json')
-        const json = (data:unknown) => res.end(JSON.stringify(data))
+        res.setHeader('Content-Type', 'application/json')
+        const json = (data: unknown) => res.end(JSON.stringify(data))
         const input = await requestBody(req)
         if (key === secret) {
             if (path === '/poll') json(await nativeQueue.poll(15000))
-            else if (path === '/command') json(await command(input.channel,input.input))
+            else if (path === '/command') json(await command(input.channel, input.input))
             else if (path === '/native') {
-                dispatch(input.type,input.data)
+                dispatch(input.type, input.data)
                 json(true)
             } else res.writeHead(404).end()
             return
@@ -123,14 +133,14 @@ export async function startServer(call:Command) {
             json(await sender.queue.poll(window.args.length ? 350 : 12000))
         } else if (path === '/invoke') {
             const handler = handlers.get(input.channel)
-            const result = await handler?.({sender,senderFrame:sender.mainFrame},input.input)
-            const bases:Record<string,string> = Object.create(null)
+            const result = await handler?.({sender, senderFrame: sender.mainFrame}, input.input)
+            const bases: Record<string, string> = Object.create(null)
             if (result && typeof result === 'object' && 'data' in result && result.data) {
-                const data = result.data as {installed?:{manifest:{id:string}}[],manifest?:{id:string}}
+                const data = result.data as { installed?: { manifest: { id: string } }[], manifest?: { id: string } }
                 if (input.channel === 'plugins:access' && 'bytes' in data && data.bytes instanceof Uint8Array &&
                     'type' in data && typeof data.type === 'string') {
-                    res.setHeader('Content-Type','application/octet-stream')
-                    res.setHeader('X-FduNav-File-Type',data.type)
+                    res.setHeader('Content-Type', 'application/octet-stream')
+                    res.setHeader('X-FduNav-File-Type', data.type)
                     res.end(data.bytes)
                     return
                 }
@@ -138,13 +148,13 @@ export async function startServer(call:Command) {
                     input.channel === 'plugins:widget-context' && data.manifest ? [data.manifest.id] : []
                 for (const id of ids ?? []) bases[id] = await pluginBase(id)
             }
-            json({result,bases})
+            json({result, bases})
         } else res.writeHead(404).end()
     })
 }
 
-export async function ready(main:BrowserWindow) {
-    const data = JSON.stringify({origin:protocol.origin, secret, renderer:main.id})
-    await writeFile(config.ready+'.tmp',data,{mode:0o600})
-    await rename(config.ready+'.tmp',config.ready)
+export async function ready(main: BrowserWindow) {
+    const data = JSON.stringify({origin: protocol.origin, secret, renderer: main.id})
+    await writeFile(config.ready + '.tmp', data, {mode: 0o600})
+    await rename(config.ready + '.tmp', config.ready)
 }

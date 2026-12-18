@@ -16,11 +16,12 @@ export interface Cookie {
     expirationDate?: number
     sameSite?: string
 }
-export type CookiesSetDetails = Cookie & {url:string}
+
+export type CookiesSetDetails = Cookie & { url: string }
 const partitions = new Map<string, Session>()
+
 export class Session {
     private values = new Map<string, CookiesSetDetails>()
-    constructor(private id: string) {}
     cookies = {
         set: async (value: CookiesSetDetails) => {
             const url = new URL(validateUrl(value.url))
@@ -28,96 +29,136 @@ export class Session {
             const host = domain.replace(/^\./, '')
             if (url.hostname !== host && !url.hostname.endsWith('.' + host)) return
             this.values.set(JSON.stringify([domain, value.path ?? '/', value.name]), {
-                ...value, domain, hostOnly:value.hostOnly ?? !value.domain
+                ...value, domain, hostOnly: value.hostOnly ?? !value.domain
             })
         },
-        get: async ({name,url}: {name?:string,url?:string}) => {
+        get: async ({name, url}: { name?: string, url?: string }) => {
             return [...this.values.values()].filter(c => (!name || c.name === name) &&
                 (!url || new URL(c.url).hostname === new URL(url).hostname))
         }
     }
+
+    constructor(private id: string) {
+    }
+
     async fetch(url: string, init: RequestInit) {
         const jar = await browserCookieJar(await this.cookies.get({}))
         const headers = new Headers(init.headers)
         headers.set('Cookie', await jar.getCookieString(validateUrl(url)))
-        const response = await fetch(url, {...init,headers,redirect:init.redirect ?? 'manual'})
-        for (const cookie of response.headers.getSetCookie()) await jar.setCookie(cookie,url,{ignoreError:true})
+        const response = await fetch(url, {...init, headers, redirect: init.redirect ?? 'manual'})
+        for (const cookie of response.headers.getSetCookie()) await jar.setCookie(cookie, url, {ignoreError: true})
         for (const value of browserCookies(jar)) await this.cookies.set(value)
         return response
     }
+
     async clearStorageData(_options?: unknown) {
         this.values.clear()
         partitions.delete(this.id)
     }
 }
+
 export const session = {
     fromPartition(id: string, _options?: unknown) {
-        if (!partitions.has(id)) partitions.set(id,new Session(id))
+        if (!partitions.has(id)) partitions.set(id, new Session(id))
         return partitions.get(id)!
     }
 }
-const workArea = {x:0, y:0, width:config.width,height:config.height}
+const workArea = {x: 0, y: 0, width: config.width, height: config.height}
 export const screen = {
     getPrimaryDisplay: () => ({workArea}),
     getDisplayMatching: (_bounds: WidgetBounds) => ({workArea})
 }
 export const windows = new Map<string, BrowserWindow>()
+
 export class WebContents extends EventEmitter {
     readonly mainFrame = {}
     readonly queue = new Queue()
     url = ''
     loading = false
-    constructor(readonly owner: BrowserWindow) { super() }
-    send(channel:string, value?:unknown) { this.queue.send({channel,value}) }
+
+    constructor(readonly owner: BrowserWindow) {
+        super()
+    }
+
+    send(channel: string, value?: unknown) {
+        this.queue.send({channel, value})
+    }
+
     reload() {
-        this.emit('did-start-navigation',{isMainFrame:true,isSameDocument:false})
+        this.emit('did-start-navigation', {isMainFrame: true, isSameDocument: false})
         this.send('mobile:reload')
     }
-    isDestroyed() { return this.owner.isDestroyed() }
-    getURL() { return this.url }
-    isLoading() { return this.loading }
+
+    isDestroyed() {
+        return this.owner.isDestroyed()
+    }
+
+    getURL() {
+        return this.url
+    }
+
+    isLoading() {
+        return this.loading
+    }
+
     executeJavaScript(code: string) {
         validateUrl(this.url)
-        return native<unknown>('evaluate',{id:this.owner.id,code,url:this.url})
+        return native<unknown>('evaluate', {id: this.owner.id, code, url: this.url})
     }
 }
+
 type Options = Partial<WidgetBounds> & {
-    show?: boolean, title?: string, webPreferences?: {session?: Session, additionalArguments?: string[], [key:string]:unknown},
-    [key:string]:unknown
+    show?: boolean,
+    title?: string,
+    webPreferences?: { session?: Session, additionalArguments?: string[], [key: string]: unknown },
+    [key: string]: unknown
 }
+
 export class BrowserWindow extends EventEmitter {
-    static fromWebContents(sender:WebContents) { return sender.owner }
     readonly id = token()
     readonly webContents = new WebContents(this)
     readonly args: string[]
     readonly reader?: Session
     readonly title?: string
+    regions: PluginDragRegion[] = []
     private visible: boolean
     private bounds: WidgetBounds
     private ignore = false
     private top = false
-    regions: PluginDragRegion[] = []
     private ready = false
+
     constructor(options: Options = {}) {
         super()
         this.visible = options.show !== false
         this.reader = options.webPreferences?.session
         this.args = options.webPreferences?.additionalArguments ?? []
         this.title = options.title
-        const {x=0,y=0,width=workArea.width,height=workArea.height} = options
-        this.bounds = {x,y,width,height}
-        windows.set(this.id,this)
+        const {x = 0, y = 0, width = workArea.width, height = workArea.height} = options
+        this.bounds = {x, y, width, height}
+        windows.set(this.id, this)
     }
-    isDestroyed() { return !windows.has(this.id) }
-    isVisible() { return this.visible }
+
+    static fromWebContents(sender: WebContents) {
+        return sender.owner
+    }
+
+    isDestroyed() {
+        return !windows.has(this.id)
+    }
+
+    isVisible() {
+        return this.visible
+    }
+
     destroy() {
         if (!windows.delete(this.id)) return
-        send('remove',this.id)
+        send('remove', this.id)
         this.webContents.emit('destroyed')
         this.emit('closed')
         this.removeAllListeners()
     }
-    async loadURL(value:string) {
+
+    async loadURL(value: string) {
         const url = validateUrl(value)
         if (!this.reader || this.isDestroyed()) throw new Error('窗口已关闭')
         this.webContents.loading = true
@@ -125,56 +166,89 @@ export class BrowserWindow extends EventEmitter {
         const cookies = await this.reader.cookies.get({})
         if (this.isDestroyed()) throw new Error('窗口已关闭')
         try {
-            await native('browser',{id:this.id,url,cookies,title:this.title,visible:this.visible})
+            await native('browser', {id: this.id, url, cookies, title: this.title, visible: this.visible})
         } catch (error) {
-            this.webContents.emit('did-fail-load',{},-2,'',url,true)
+            this.webContents.emit('did-fail-load', {}, -2, '', url, true)
             throw error
         }
     }
+
     async loadWidget() {
         this.ready = true
         this.sync()
     }
+
     sync() {
-        if (this.ready && !this.isDestroyed()) send('window',{id:this.id,widget:!this.reader,visible:this.visible,
-            bounds:this.bounds,ignore:this.ignore,top:this.top,regions:this.regions})
+        if (this.ready && !this.isDestroyed()) send('window', {
+            id: this.id, widget: !this.reader, visible: this.visible,
+            bounds: this.bounds, ignore: this.ignore, top: this.top, regions: this.regions
+        })
     }
-    setBounds(bounds:WidgetBounds) {
-        const width = Math.min(workArea.width,bounds.width), height = Math.min(workArea.height,bounds.height)
-        this.bounds = {x:Math.max(0,Math.min(workArea.width-width,bounds.x)),
-            y:Math.max(0,Math.min(workArea.height-height,bounds.y)),width,height}
+
+    setBounds(bounds: WidgetBounds) {
+        const width = Math.min(workArea.width, bounds.width), height = Math.min(workArea.height, bounds.height)
+        this.bounds = {
+            x: Math.max(0, Math.min(workArea.width - width, bounds.x)),
+            y: Math.max(0, Math.min(workArea.height - height, bounds.y)), width, height
+        }
         this.sync()
         this.emit('move')
     }
-    getBounds() { return {...this.bounds} }
-    setIgnoreMouseEvents(ignore:boolean, _options?: unknown) { this.ignore = ignore; this.sync() }
-    setAlwaysOnTop(top:boolean) { this.top = top; this.sync() }
-    show() { this.visible = true; this.sync() }
-    showInactive() { this.show() }
-    hide() { this.visible = false; this.sync() }
-    focus() { send('focus',this.id) }
+
+    getBounds() {
+        return {...this.bounds}
+    }
+
+    setIgnoreMouseEvents(ignore: boolean, _options?: unknown) {
+        this.ignore = ignore;
+        this.sync()
+    }
+
+    setAlwaysOnTop(top: boolean) {
+        this.top = top;
+        this.sync()
+    }
+
+    show() {
+        this.visible = true;
+        this.sync()
+    }
+
+    showInactive() {
+        this.show()
+    }
+
+    hide() {
+        this.visible = false;
+        this.sync()
+    }
+
+    focus() {
+        send('focus', this.id)
+    }
 }
-events.on('attach',()=> {
+
+events.on('attach', () => {
     for (const win of windows.values()) if (win.args.length) win.sync()
 })
-events.on('layout',({width,height}) => {
-    Object.assign(workArea,{width,height})
+events.on('layout', ({width, height}) => {
+    Object.assign(workArea, {width, height})
     for (const win of windows.values()) if (win.args.length) win.setBounds(win.getBounds())
 })
-events.on('move',({id,x,y}) => {
+events.on('move', ({id, x, y}) => {
     const win = windows.get(id)
-    if (win?.args.length) win.setBounds({...win.getBounds(),x,y})
+    if (win?.args.length) win.setBounds({...win.getBounds(), x, y})
 })
-events.on('browser',async ({id,action,url,cookies}) => {
+events.on('browser', async ({id, action, url, cookies}) => {
     const win = windows.get(id)
     if (!win?.reader) return
     if (action === 'close') return win.destroy()
     const contents = win.webContents
-    if (action === 'failed') return contents.emit('did-fail-load',{},-2,'',url,true)
+    if (action === 'failed') return contents.emit('did-fail-load', {}, -2, '', url, true)
     try {
-        const event = {url:validateUrl(url),isMainFrame:true,preventDefault:() => win.destroy()}
-        contents.emit('will-frame-navigate',event)
-        contents.emit('will-navigate',event,url)
+        const event = {url: validateUrl(url), isMainFrame: true, preventDefault: () => win.destroy()}
+        contents.emit('will-frame-navigate', event)
+        contents.emit('will-navigate', event, url)
         if (win.isDestroyed()) return
         contents.url = url
         contents.loading = action === 'loading'
@@ -182,7 +256,7 @@ events.on('browser',async ({id,action,url,cookies}) => {
         for (const cookie of cookies ?? []) {
             if (cookie.domain) await win.reader.cookies.set(cookie)
             else {
-                const seeded = await win.reader.cookies.get({name:cookie.name, url:cookie.url})
+                const seeded = await win.reader.cookies.get({name: cookie.name, url: cookie.url})
                 const match = seeded.find(c => c.value === cookie.value)
                 if (!match) await win.reader.cookies.set({...seeded[0], ...cookie})
             }
@@ -191,5 +265,7 @@ events.on('browser',async ({id,action,url,cookies}) => {
         contents.emit('dom-ready')
         contents.emit('did-stop-loading')
         win.emit('ready-to-show')
-    } catch { win.destroy() }
+    } catch {
+        win.destroy()
+    }
 })

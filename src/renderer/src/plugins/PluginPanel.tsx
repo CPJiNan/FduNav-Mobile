@@ -572,7 +572,8 @@ export function PluginPanel({startupError, initialTab = 'local', managerSequence
                                     <p className="plugin-card-detail">
                                         <span>版本</span>v{manifest.version}
                                     </p>
-                                    {info && <p className="plugin-card-detail plugin-update-status"><span>更新</span>{updateLabel(info)}</p>}
+                                    {info && <p className="plugin-card-detail plugin-update-status">
+                                        <span>更新</span>{updateLabel(info)}</p>}
                                     {capabilities && <p className="plugin-card-detail">
                                         <span>能力</span>{capabilities}
                                     </p>}

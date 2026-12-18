@@ -4,18 +4,31 @@ import {readFileSync, unlinkSync} from 'node:fs'
 
 const configFile = process.argv[2]
 export const config = JSON.parse(readFileSync(configFile, 'utf8')) as {
-    home: string, key: string, ready: string, width: number, height: number, version: string, platform: 'android' | 'ios'
+    home: string,
+    key: string,
+    ready: string,
+    width: number,
+    height: number,
+    version: string,
+    platform: 'android' | 'ios'
 }
 unlinkSync(configFile)
-export function token() { return randomBytes(32).toString('hex') }
+
+export function token() {
+    return randomBytes(32).toString('hex')
+}
+
 export const events = new EventEmitter()
+
 export class Queue {
     private pending: unknown[] = []
     private wake = new EventEmitter()
+
     send(value: unknown) {
         this.pending.push(value)
         this.wake.emit('ready')
     }
+
     async poll(ms: number) {
         if (!this.pending.length) {
             await once(this.wake, 'ready', {signal: AbortSignal.timeout(ms)}).catch(() => undefined)
@@ -25,15 +38,18 @@ export class Queue {
 }
 
 export const nativeQueue = new Queue()
-const calls = new Map<string, (reply: {value: unknown, error?: string}) => void>()
+const calls = new Map<string, (reply: { value: unknown, error?: string }) => void>()
+
 export function dispatch(type: string, data: Record<string, unknown>) {
     if (type === 'reply') {
         calls.get(String(data.id))?.({value: data.value, error: data.error as string | undefined})
     } else events.emit(type, data)
 }
+
 export function send(type: string, data: unknown) {
     nativeQueue.send({type, data})
 }
+
 export function native<T>(type: string, data: unknown): Promise<T> {
     return new Promise((resolve, reject) => {
         const id = randomUUID()

@@ -178,9 +178,9 @@ export function MailConnectionDialog({account, campusUsername, onClose, onSaved}
     return <>
         <dialog ref={dialog} className="calendar-dialog mail-connection-dialog" aria-labelledby="mail-account-title"
                 onCancel={event => {
-            event.preventDefault()
-            requestClose()
-        }} onClick={event => {
+                    event.preventDefault()
+                    requestClose()
+                }} onClick={event => {
             if (busy || event.target !== dialog.current) return
             const bounds = event.currentTarget.getBoundingClientRect()
             if (event.clientX < bounds.left || event.clientX > bounds.right ||

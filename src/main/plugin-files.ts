@@ -49,7 +49,8 @@ export async function selectFiles(parent: BrowserWindow, options: {
         files.push(await readAttachment(path, name, options.extensions))
     }
     const decision = await dialog.showMessageBox(parent, {
-        message: options.title, detail: [...files.map(file => file.name), '提交可能占用一次机会，请核对内容。'].join('\n'),
+        message: options.title,
+        detail: [...files.map(file => file.name), '提交可能占用一次机会，请核对内容。'].join('\n'),
         buttons: ['取消', options.buttonLabel]
     })
     check()
