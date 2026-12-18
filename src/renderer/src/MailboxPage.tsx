@@ -549,7 +549,8 @@ export function MailboxPage({initialMail = null, onInitialMailOpened, onSettings
                         setRefresh(value => value + 1);
                         setDraftReload(value => value + 1)
                     }}/>
-                </div></header>
+                </div>
+            </header>
             <div className="mailbox-search"><Icon name="search"/><label className="sr-only"
                                                                         htmlFor="mailbox-search">搜索邮件</label><input
                 ref={searchInput} id="mailbox-search" type="search" value={search} maxLength={200}

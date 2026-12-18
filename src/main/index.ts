@@ -2,7 +2,7 @@ import {join} from 'node:path'
 import {mkdirSync} from 'node:fs'
 import {app, BrowserWindow, type MenuItemConstructorOptions} from '../mobile/platform'
 import {events, send} from '../mobile/bridge'
-import {startServer, ready} from '../mobile/server'
+import {ready, startServer} from '../mobile/server'
 import {registerMobileServices} from '../mobile/services'
 import {scheduleAgenda} from '../mobile/agenda'
 import {AppDatabase} from './database'
@@ -30,8 +30,8 @@ async function start() {
     const mainWindow = new BrowserWindow()
     const showMainWindow = () => mainWindow.focus()
     let plugins: Awaited<ReturnType<typeof registerPluginHandlers>> | undefined
-    const business = createBusinessHandlers((event,channel,input) =>
-        event.sender === mainWindow.webContents || plugins?.widgets.authorize(event,channel,input) === true,
+    const business = createBusinessHandlers((event, channel, input) =>
+            event.sender === mainWindow.webContents || plugins?.widgets.authorize(event, channel, input) === true,
         () => mainWindow)
     await startServer(business.call)
     mkdirSync(app.getPath('userData'), {recursive: true})
@@ -42,6 +42,7 @@ async function start() {
     registerGeneralSettingsHandlers(database, register, () => plugins?.pageIds() ?? [])
     let trayRevision = 0
     let tray: MenuItemConstructorOptions[] = []
+
     function publishTray() {
         tray = [{
             label: '原生设置',
@@ -50,13 +51,14 @@ async function start() {
                 if (!isPluginSettingRoute(route)) return []
                 return [{label, click: () => plugins?.navigateMain(route, '')}]
             })
-        }, {label: '管理插件',click: () => plugins?.openManager(mainWindow,{host:true})},
+        }, {label: '管理插件', click: () => plugins?.openManager(mainWindow, {host: true})},
             ...plugins?.widgets.trayItems() ?? []]
-        send('widgets',{items:tray,revision:++trayRevision})
+        send('widgets', {items: tray, revision: ++trayRevision})
     }
-    events.on('tray', ({revision,path}) => {
+
+    events.on('tray', ({revision, path}) => {
         if (revision !== trayRevision || !Array.isArray(path)) return
-        let item:MenuItemConstructorOptions | undefined
+        let item: MenuItemConstructorOptions | undefined
         let items = tray
         for (const index of path) {
             if (!Number.isInteger(index) || !items[index] || items[index].enabled === false) return
@@ -85,10 +87,10 @@ async function start() {
             plugins?.widgets.broadcast('daily:changed')
         })
     }
-    registerTimetableHandlers(database, accounts, register)
-    registerCampusCardHandlers(accounts, register)
-    registerLibraryHandlers(register)
-    registerWeatherHandlers(register)
+    const timetable = registerTimetableHandlers(database, accounts, register)
+    const card = registerCampusCardHandlers(accounts, register)
+    const library = registerLibraryHandlers(register)
+    const weather = registerWeatherHandlers(register)
     const calendar = registerCalendarHandlers(database, accounts, register, showMainWindow)
     const todos = registerTodoHandlers(database, accounts, register, showMainWindow)
     const llm = registerLlmHandlers(database, register)
@@ -96,10 +98,12 @@ async function start() {
     plugins = await registerPluginHandlers(register, accounts, research.campus, () => {
         showMainWindow()
         return mainWindow && !mainWindow.isDestroyed() ? mainWindow : null
-    }, {db: database, llm, mainWindow: () => mainWindow, prepareTray: showMainWindow, changed:publishTray})
+    }, {db: database, llm, mainWindow: () => mainWindow, prepareTray: showMainWindow, changed: publishTray})
     const notices = registerNoticeHandlers(database, accounts, llm, register, showMainWindow)
     const mail = registerMailHandlers(database, accounts, register)
-    registerDailyReport(database, accounts, llm, mail, business.call, register, calendar.save, todos.save)
+    registerDailyReport(database, accounts, llm, register, {
+        timetable, calendar, todos, notices, mail, weather, card, library, plugins
+    })
     registerChatHandlers(database, accounts, llm, notices, calendar, todos, mail, research, register)
     registerMessagePreferenceHandlers(database, register)
     plugins.attach(mainWindow)
@@ -109,13 +113,16 @@ async function start() {
     events.on('background', async ({id}) => {
         try {
             if (database.getNoticeRefreshInterval()) await notices.autoRefresh()
-        } finally { send('completed',id) }
+        } finally {
+            send('completed', id)
+        }
     })
     scheduleAgenda(database)
     await ready(mainWindow)
     await plugins.widgets.restore()
 }
+
 void start().catch(error => {
     process.emit('fdunavStartupFailure', error)
-    console.error('FduNav 启动失败',error)
+    console.error('FduNav 启动失败', error)
 })

@@ -8,3 +8,4 @@ modules/fdunav/vendor/
 modules/fdunav/assets/
 *.tsbuildinfo
 *.log
+.idea

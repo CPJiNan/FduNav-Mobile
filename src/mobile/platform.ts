@@ -4,14 +4,20 @@ import {basename, extname, join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {fileURLToPath} from 'node:url'
 import {createReadStream} from 'node:fs'
-import {stat, mkdtemp, rm, writeFile} from 'node:fs/promises'
+import {mkdtemp, rm, stat, writeFile} from 'node:fs/promises'
 import {Readable} from 'node:stream'
 import {reminderId} from './agenda'
 import {config, events, native, send} from './bridge'
 import {BrowserWindow, type WebContents} from './windows'
+
 export * from './windows'
-export type IpcMainInvokeEvent = {sender: WebContents, senderFrame: object}
-export type MenuItemConstructorOptions = {label: string, enabled?: boolean, click?: () => void, submenu?: MenuItemConstructorOptions[]}
+export type IpcMainInvokeEvent = { sender: WebContents, senderFrame: object }
+export type MenuItemConstructorOptions = {
+    label: string,
+    enabled?: boolean,
+    click?: () => void,
+    submenu?: MenuItemConstructorOptions[]
+}
 export const handlers = new Map<string, (event: IpcMainInvokeEvent, input: unknown) => unknown>()
 export const ipcMain = {
     handle(channel: string, handler: (event: IpcMainInvokeEvent, input: unknown) => unknown) {
@@ -21,7 +27,7 @@ export const ipcMain = {
 }
 export const app = Object.assign(new EventEmitter(), {
     getVersion: () => config.version,
-    getPath: (_name:string) => config.home,
+    getPath: (_name: string) => config.home,
     isPackaged: true
 })
 export const powerMonitor = events
@@ -48,9 +54,9 @@ export const safeStorage = {
     }
 }
 const formats: Record<string, string> = {
-    '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.gif':'image/gif', '.avif':'image/avif',
-    '.webp':'image/webp', '.ico':'image/x-icon', '.mp4':'video/mp4', '.webm':'video/webm', '.mp3':'audio/mpeg',
-    '.ogg':'audio/ogg', '.wav':'audio/wav', '.ttf':'font/ttf', '.otf':'font/otf'
+    '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.avif': 'image/avif',
+    '.webp': 'image/webp', '.ico': 'image/x-icon', '.mp4': 'video/mp4', '.webm': 'video/webm', '.mp3': 'audio/mpeg',
+    '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.ttf': 'font/ttf', '.otf': 'font/otf'
 }
 export const net = {
     async fetch(url: string, init: RequestInit = {}) {
@@ -61,19 +67,21 @@ export const net = {
         const parts = range?.match(/^bytes=(\d*)-(\d*)$/)
         const start = parts ? (parts[1] ? Number(parts[1]) : Math.max(0, size - Number(parts[2]))) : 0
         const end = parts?.[1] && parts[2] ? Math.min(size - 1, Number(parts[2])) : size - 1
-        if (parts && (start > end || start >= size)) return new Response(null, {status:416})
-        const headers = new Headers({'Content-Type':formats[extname(path).toLowerCase()] ?? 'application/octet-stream',
-            'Accept-Ranges':'bytes', 'Content-Length':String(end - start + 1)})
+        if (parts && (start > end || start >= size)) return new Response(null, {status: 416})
+        const headers = new Headers({
+            'Content-Type': formats[extname(path).toLowerCase()] ?? 'application/octet-stream',
+            'Accept-Ranges': 'bytes', 'Content-Length': String(end - start + 1)
+        })
         if (parts) headers.set('Content-Range', 'bytes ' + start + '-' + end + '/' + size)
         const stream = init.method === 'HEAD' || !size ? null : Readable.toWeb(createReadStream(path, {start, end}))
-        return new Response(stream as ConstructorParameters<typeof Response>[0], {headers, status:parts ? 206 : 200})
+        return new Response(stream as ConstructorParameters<typeof Response>[0], {headers, status: parts ? 206 : 200})
     }
 }
 export const dialog = {
     async showOpenDialog(_window: BrowserWindow, options: {
         properties: string[], title: string, filters?: unknown, buttonLabel?: string
     }) {
-        const files = await native<string | {path: string, name: string}[] | null>('pick', {
+        const files = await native<string | { path: string, name: string }[] | null>('pick', {
             directory: options.properties.includes('openDirectory'),
             multiple: options.properties.includes('multiSelections')
         })
@@ -91,30 +99,40 @@ export async function shareFile(filename: string, content: string | Uint8Array) 
     const directory = await mkdtemp(join(tmpdir(), 'fdunav-export-'))
     try {
         const path = join(directory, name)
-        await writeFile(path, content, {mode:0o600, flag:'wx'})
+        await writeFile(path, content, {mode: 0o600, flag: 'wx'})
         await native('share', path)
     } finally {
-        await rm(directory, {recursive:true, force:true})
+        await rm(directory, {recursive: true, force: true})
     }
 }
 
 const notifications = new Map<string, Notification>()
 events.on('notification', ({id}) => notifications.get(id)?.emit('click'))
+
 export class Notification extends EventEmitter {
     private id: string
-    constructor(private content: {title:string, body:string, time?:number}, owner?: {username:string,key:string}) {
+
+    constructor(private content: { title: string, body: string, time?: number }, owner?: {
+        username: string,
+        key: string
+    }) {
         super()
         this.id = owner && content.time
-            ? reminderId(owner.username,owner.key,content.time,content.title,content.body) : randomUUID()
+            ? reminderId(owner.username, owner.key, content.time, content.title, content.body) : randomUUID()
     }
-    static isSupported() { return true }
+
+    static isSupported() {
+        return true
+    }
+
     show() {
         notifications.set(this.id, this)
-        void native('notify', {id:this.id, ...this.content}).catch(error => {
+        void native('notify', {id: this.id, ...this.content}).catch(error => {
             notifications.delete(this.id)
             this.emit('failed', null, error)
         })
     }
+
     close() {
         notifications.delete(this.id)
         send('dismiss', this.id)

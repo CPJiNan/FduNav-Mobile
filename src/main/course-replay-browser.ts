@@ -63,7 +63,7 @@ export async function resolveCourseReplay(course: TimetableCourse, startDate: st
         })
         window = loginWindow
         loginWindow.once('closed', cancel)
-        const guard = (event: {preventDefault():void}, url: string) => {
+        const guard = (event: { preventDefault(): void }, url: string) => {
             try {
                 validateUrl(url)
             } catch {

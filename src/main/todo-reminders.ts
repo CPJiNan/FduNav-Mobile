@@ -64,7 +64,7 @@ export class TodoReminderService {
             time: remindAt,
             title: todo.title,
             body: `截止时间：${todo.dueDate} ${todo.dueTime}`,
-        }, {username, key:'todo:'+todo.id})
+        }, {username, key: 'todo:' + todo.id})
         this.db.markTodoReminderDelivered(username, todo.id, remindAt)
         this.active.set(notification, {username, id: todo.id})
         notification.once('click', () => {

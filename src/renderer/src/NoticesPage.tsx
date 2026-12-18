@@ -379,7 +379,8 @@ export function NoticesPage({onLogin, noticeToOpen, onNoticeOpened}: {
                 {detail.attachmentError && <p className="account-error" role="alert">{detail.attachmentError}</p>}
                 {!!detail.attachments.length && <ul className="notice-attachments" aria-label="通知附件">
                     {detail.attachments.map(attachment => <li key={attachment.url}>
-                        <button type="button" className="text-button" onClick={() => void openAttachment(attachment.url)}>
+                        <button type="button" className="text-button"
+                                onClick={() => void openAttachment(attachment.url)}>
                             {attachment.name}<Icon name="external"/>
                         </button>
                     </li>)}

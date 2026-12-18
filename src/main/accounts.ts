@@ -353,7 +353,7 @@ export async function registerAccountHandlers(db: AppDatabase, register: Registe
     handle('preferences:set-theme', theme => {
         if (theme !== 'light' && theme !== 'dark' && theme !== 'auto') throw new AuthError('主题选项无效。')
         db.setTheme(theme)
-        send('theme',theme)
+        send('theme', theme)
         return theme
     })
     return service

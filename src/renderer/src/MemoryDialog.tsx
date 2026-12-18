@@ -80,7 +80,8 @@ export function MemoryDialog({item, onClose, onSaved}: {
                 <option value="preference">偏好</option>
                 <option value="event">事项</option>
             </select></label>
-            <label>可信度<input type="number" inputMode="decimal" min={0} max={1} step={0.1} value={draft.confidence} disabled={busy}
+            <label>可信度<input type="number" inputMode="decimal" min={0} max={1} step={0.1} value={draft.confidence}
+                                disabled={busy}
                                 onChange={event => {
                                     change('confidence', Number(event.target.value));
                                 }}/></label>

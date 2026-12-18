@@ -1,4 +1,4 @@
-import {contextBridge, ipcRenderer, argv, type IpcRendererEvent} from './mobile'
+import {argv, contextBridge, ipcRenderer, type IpcRendererEvent} from './mobile'
 import type {AccountAPI} from '../shared/accounts'
 import type {NoticesAPI, SummaryTask} from '../shared/notices'
 import type {MessagePreferences, MessagePreferencesAPI} from '../shared/message-preferences'

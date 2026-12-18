@@ -64,7 +64,7 @@ export class CalendarReminderService {
             time: remindAt,
             title: event.title,
             body: `${event.startDate} ${event.allDay ? '全天' : event.startTime}${event.location ? ` · ${event.location}` : ''}`,
-        }, {username, key:'calendar:'+event.id})
+        }, {username, key: 'calendar:' + event.id})
         this.db.markCalendarReminderDelivered(username, event.id, remindAt)
         this.active.set(notification, {username, id: event.id})
         notification.once('click', () => {

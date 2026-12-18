@@ -192,7 +192,8 @@ export function SourcesPanel({active}: { active: boolean }) {
                                 }}><Icon name="chevron"/></button>
                     </div>
                     <label className="source-enabled"><input type="checkbox" checked={source.enabled}
-                                                             aria-label={`启用来源 ${source.name}`} disabled={busy || !api}
+                                                             aria-label={`启用来源 ${source.name}`}
+                                                             disabled={busy || !api}
                                                              onChange={event => void toggle(source, event.target.checked)}/>启用</label>
                 </div>
             </li>)}

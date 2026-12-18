@@ -26,7 +26,7 @@ type WidgetId = keyof typeof widgetNames
 const defaultLayout: WidgetId[] = ['agenda', 'todos', 'news', 'mail', 'card', 'library', 'weather']
 const saved = argv.length ? null : await ipcRenderer.invoke('mobile:dashboard').catch(() => null)
 let currentLayout: WidgetId[] = Array.isArray(saved?.data) &&
-    saved.data.every((id: WidgetId) => defaultLayout.includes(id)) && new Set(saved.data).size === saved.data.length
+saved.data.every((id: WidgetId) => defaultLayout.includes(id)) && new Set(saved.data).size === saved.data.length
     ? saved.data : defaultLayout
 let saving = Promise.resolve()
 
