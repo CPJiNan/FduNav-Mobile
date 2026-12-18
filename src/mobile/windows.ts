@@ -1,6 +1,5 @@
 import {EventEmitter} from 'node:events'
-import {config, events, native, send, token} from './bridge'
-import {Queue} from './queue'
+import {config, events, native, Queue, send, token} from './bridge'
 import type {PluginDragRegion} from '../shared/plugins'
 import type {WidgetBounds} from '../shared/plugin-widgets'
 import {validateUrl} from '../main/fudan-auth'

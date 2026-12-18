@@ -15,7 +15,6 @@ import {
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context'
 import {WebView} from 'react-native-webview'
 import themes from './theme.json'
-import {authViewport, browserContentMode} from './authViewport'
 import {attach, copyStartupFailure, engine, event, schoolUrl, showTray, start, startupFailureCode} from './runtime'
 
 const web = {
@@ -252,8 +251,6 @@ function Shell() {
                     </Pressable>
                 </View>
                 <WebView {...web} key={page.id + ':' + page.revision} ref={browser} source={{uri: page.url}}
-                         contentMode={browserContentMode(page.url)}
-                         injectedJavaScriptBeforeContentLoaded={authViewport} injectedJavaScript={authViewport}
                          cacheEnabled={false} onShouldStartLoadWithRequest={req => schoolUrl(req.url)}
                          onLoadStart={e => void pageEvent('loading', e.nativeEvent.url)}
                          onLoad={e => void pageEvent('loaded', e.nativeEvent.url)}
