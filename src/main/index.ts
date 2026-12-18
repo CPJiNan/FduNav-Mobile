@@ -85,10 +85,10 @@ async function start() {
             plugins?.widgets.broadcast('daily:changed')
         })
     }
-    registerTimetableHandlers(database, accounts, register)
-    registerCampusCardHandlers(accounts, register)
-    registerLibraryHandlers(register)
-    registerWeatherHandlers(register)
+    const timetable = registerTimetableHandlers(database, accounts, register)
+    const card = registerCampusCardHandlers(accounts, register)
+    const library = registerLibraryHandlers(register)
+    const weather = registerWeatherHandlers(register)
     const calendar = registerCalendarHandlers(database, accounts, register, showMainWindow)
     const todos = registerTodoHandlers(database, accounts, register, showMainWindow)
     const llm = registerLlmHandlers(database, register)
@@ -99,7 +99,9 @@ async function start() {
     }, {db: database, llm, mainWindow: () => mainWindow, prepareTray: showMainWindow, changed:publishTray})
     const notices = registerNoticeHandlers(database, accounts, llm, register, showMainWindow)
     const mail = registerMailHandlers(database, accounts, register)
-    registerDailyReport(database, accounts, llm, mail, business.call, register, calendar.save, todos.save)
+    registerDailyReport(database, accounts, llm, register, {
+        timetable, calendar, todos, notices, mail, weather, card, library, plugins
+    })
     registerChatHandlers(database, accounts, llm, notices, calendar, todos, mail, research, register)
     registerMessagePreferenceHandlers(database, register)
     plugins.attach(mainWindow)
