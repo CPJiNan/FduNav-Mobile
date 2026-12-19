@@ -415,9 +415,15 @@
     color: var(--color-text-primary);
 }
 
-.plugin-update-status {
-    color: var(--color-text-primary);
-    font-size: var(--font-size-sm);
+.plugin-card-version {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    overflow: visible;
+}
+
+.plugin-card-version .update-pill {
+    margin-left: var(--space-2);
 }
 
 .plugin-repo-button .icon {
