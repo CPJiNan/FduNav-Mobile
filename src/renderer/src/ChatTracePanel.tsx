@@ -1,11 +1,10 @@
 import {useEffect, useRef, useState} from 'react'
 import type {ChatTurn} from '../../shared/chat'
 import type {ChatTraceEvent} from '../../shared/agent'
-import {downloadJson, TracePayload} from './TracePayload'
+import {JsonDownloadButton, TracePayload} from './TracePayload'
 import {Icon} from './Icon'
 
 const statusLabels = {running: '进行中', completed: '完成', failed: '失败', cancelled: '已停止'}
-export {downloadJson}
 
 export function ChatTracePanel({turn, onClose}: { turn: ChatTurn; onClose: () => void }) {
     const [events, setEvents] = useState<ChatTraceEvent[]>([])
@@ -63,16 +62,9 @@ export function ChatTracePanel({turn, onClose}: { turn: ChatTurn; onClose: () =>
                 <option value="tool">工具调用</option>
                 <option value="failed">失败与停止</option>
             </select>
-            <button type="button" className="secondary-button" disabled={loading || !!error || !events.length}
-                    onClick={() => {
-                        downloadJson({
-                            version: 1,
-                            turnId: turn.id,
-                            user: turn.user,
-                            events
-                        }, `fdunav-trace-${turn.id}.json`);
-                    }}>导出 JSON
-            </button>
+            <JsonDownloadButton key={turn.id} disabled={loading || !!error || !events.length} label="导出 JSON"
+                                value={{version: 1, turnId: turn.id, user: turn.user, events}}
+                                filename={`fdunav-trace-${turn.id}.json`}/>
         </div>
         {error && <div role="alert"><p className="chat-error">{error}</p>
             <button type="button" className="secondary-button" onClick={() => {
