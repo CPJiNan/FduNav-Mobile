@@ -1,5 +1,5 @@
 import {accessLabels} from '../../../shared/plugin-access'
-import {type FormEvent, useEffect, useMemo, useState} from 'react'
+import {type FormEvent, useEffect, useMemo, useRef, useState} from 'react'
 import type {Result} from '../../../shared/accounts'
 import {
     type InstalledPlugin,
@@ -145,6 +145,7 @@ export function PluginPanel({startupError, initialTab = 'local', managerSequence
     const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
     const [installer, setInstaller] = useState<'menu' | 'url' | null>(null)
     const [url, setUrl] = useState('')
+    const marketRequested = useRef(false)
     const [market, setMarket] = useState<MarketState | null>(null)
     const [marketError, setMarketError] = useState('')
     const [marketLoading, setMarketLoading] = useState(!!api)
@@ -361,8 +362,10 @@ export function PluginPanel({startupError, initialTab = 'local', managerSequence
     }
 
     useEffect(() => {
+        if (tab !== 'market' || marketRequested.current) return
+        marketRequested.current = true
         void loadMarket(true)
-    }, [])
+    }, [tab])
 
     function installMarket(id: string) {
         if (!api) return
