@@ -436,6 +436,12 @@ export class PluginWidgetManager {
         contents.on('destroyed', () => {
             this.cancelRequests(contents, window)
         })
+        contents.on('did-start-navigation', navigation => {
+            if (!navigation.isMainFrame || navigation.isSameDocument) return
+            this.cancelRequests(contents, window)
+            window.regions = []
+            window.setIgnoreMouseEvents(entry.preferences.locked)
+        })
         window.on('move', () => {
             if (entry.window !== window || window.isDestroyed()) return
             const {x, y} = window.getBounds()
