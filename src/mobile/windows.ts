@@ -192,7 +192,6 @@ export class BrowserWindow extends EventEmitter {
             y: Math.max(0, Math.min(workArea.height - height, bounds.y)), width, height
         }
         this.sync()
-        this.emit('move')
     }
 
     getBounds() {
@@ -232,12 +231,15 @@ events.on('attach', () => {
     for (const win of windows.values()) if (win.args.length) win.sync()
 })
 events.on('layout', ({width, height}) => {
+    if (!(width > 0 && height > 0) || (width === workArea.width && height === workArea.height)) return
     Object.assign(workArea, {width, height})
-    for (const win of windows.values()) if (win.args.length) win.setBounds(win.getBounds())
+    for (const win of windows.values()) if (win.args.length) win.emit('resize')
 })
 events.on('move', ({id, x, y}) => {
     const win = windows.get(id)
-    if (win?.args.length) win.setBounds({...win.getBounds(), x, y})
+    if (!win?.args.length) return
+    win.setBounds({...win.getBounds(), x, y})
+    win.emit('move')
 })
 events.on('browser', async ({id, action, url, cookies}) => {
     const win = windows.get(id)
