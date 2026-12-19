@@ -169,9 +169,9 @@ export function MailConnectionDialog({account, campusUsername, onClose, onSaved}
         ? '密码首尾有空格或含不可见字符，请核对。'
         : draft.address.includes('@') && !draft.address.trim().toLowerCase().endsWith('@' + fudanStudentMail.domain)
             ? `复旦学生邮箱地址以 @${fudanStudentMail.domain} 结尾，请核对邮箱服务。`
-            : '请填写完整邮箱地址和云邮箱密码。开启安全登录后，请使用客户端专用密码。'
+            : null
     const described = (field: string) => [
-        studentMail && (field === 'address' || field === 'password') ? 'mail-student-help' : '',
+        studentMail && studentHint && (field === 'address' || field === 'password') ? 'mail-student-help' : '',
         field === 'password' && preset === 'gmail' ? 'mail-gmail-help' : '',
         fieldError === field ? 'mail-account-error' : '',
     ].filter(Boolean).join(' ') || undefined
@@ -257,7 +257,7 @@ export function MailConnectionDialog({account, campusUsername, onClose, onSaved}
                         }}><Icon
                             name={revealed ? 'eye-off' : 'eye'}/></button>
                     </div>
-                    {studentMail && <p id="mail-student-help" className="mail-field-message">{studentHint}</p>}
+                    {studentMail && studentHint && <p id="mail-student-help" className="mail-field-message">{studentHint}</p>}
                     {preset === 'gmail' && <div className="mail-provider-help">
                         <p id="mail-gmail-help" className="mail-field-message">先开启 Google
                             两步验证，再生成应用专用密码。</p>
