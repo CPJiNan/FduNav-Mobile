@@ -130,13 +130,10 @@ export function AppWithSetup({
     }, [navigateRequest])
 
     useEffect(() => {
-        if (needsLogin) {
-            setTab(current => current === 'plugins' ? current : 'account')
-            setSettingsDetail(true)
-        } else if (needsPreferences) {
-            setTab(current => current === 'plugins' ? current : 'messages')
-            setSettingsDetail(true)
-        }
+        if (!needsLogin && !needsPreferences) return
+        const required = needsLogin ? 'account' : 'messages'
+        setTab(current => current === 'plugins' || current === 'about' ? current : required)
+        setSettingsDetail(true)
     }, [needsLogin, needsPreferences, account?.username])
 
     const wasSettingPreferences = useRef(false)
