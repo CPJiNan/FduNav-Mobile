@@ -42,6 +42,7 @@ export const ipcRenderer = {
         if (channel === 'window:close' || channel === 'window:minimize') history.back()
     },
     on(channel: string, listener: Listener) {
+        if (!listeners.size) void poll()
         if (!listeners.has(channel)) listeners.set(channel, new Set())
         listeners.get(channel)!.add(listener)
     },
@@ -53,7 +54,9 @@ export const ipcRenderer = {
 async function poll() {
     while (true) {
         try {
-            for (const {channel, value} of await post('poll')) {
+            const messages = await post('poll', {reader})
+            if (!messages) return
+            for (const {channel, value} of messages) {
                 if (channel === 'mobile:reload') return location.reload()
                 for (const listener of listeners.get(channel) ?? []) listener({}, value as never)
             }
@@ -63,5 +66,5 @@ async function poll() {
     }
 }
 
-export const argv: string[] = await post('init')
-void poll()
+const {args, reader} = await post('init')
+export const argv: string[] = args

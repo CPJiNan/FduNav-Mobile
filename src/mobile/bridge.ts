@@ -23,17 +23,26 @@ export const events = new EventEmitter()
 export class Queue {
     private pending: unknown[] = []
     private wake = new EventEmitter()
+    private reader = 0
+
+    nextReader() {
+        this.reader++
+        this.wake.emit('ready')
+        return this.reader
+    }
 
     send(value: unknown) {
         this.pending.push(value)
         this.wake.emit('ready')
     }
 
-    async poll(ms: number) {
-        if (!this.pending.length) {
-            await once(this.wake, 'ready', {signal: AbortSignal.timeout(ms)}).catch(() => undefined)
+    async poll(ms: number, closed: AbortSignal, reader = 0) {
+        if (!this.pending.length && reader === this.reader && !closed.aborted) {
+            const signal = AbortSignal.any([closed, AbortSignal.timeout(ms)])
+            await once(this.wake, 'ready', {signal}).catch(() => undefined)
         }
-        return this.pending.splice(0)
+        if (reader !== this.reader) return null
+        return closed.aborted ? [] : this.pending.splice(0)
     }
 }
 

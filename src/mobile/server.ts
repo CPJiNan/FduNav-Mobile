@@ -116,9 +116,19 @@ export async function startServer(call: Command) {
         res.setHeader('Content-Type', 'application/json')
         const json = (data: unknown) => res.end(JSON.stringify(data))
         const input = await requestBody(req)
+        if (path === '/poll') {
+            if (res.destroyed) return
+            const controller = new AbortController()
+            res.once('close', () => controller.abort())
+            if (key === secret) json(await nativeQueue.poll(15000, controller.signal))
+            else if (window) {
+                const timeout = window.args.length && windows.size > 3 ? 350 : 12000
+                json(await window.webContents.queue.poll(timeout, controller.signal, input.reader))
+            }
+            return
+        }
         if (key === secret) {
-            if (path === '/poll') json(await nativeQueue.poll(15000))
-            else if (path === '/command') json(await command(input.channel, input.input))
+            if (path === '/command') json(await command(input.channel, input.input))
             else if (path === '/native') {
                 dispatch(input.type, input.data)
                 json(true)
@@ -128,9 +138,9 @@ export async function startServer(call: Command) {
         if (!window) throw new Error()
         const sender = window.webContents
         if (path === '/init') {
-            json(window.args)
-        } else if (path === '/poll') {
-            json(await sender.queue.poll(window.args.length ? 350 : 12000))
+            const reader = sender.queue.nextReader()
+            if (reader > 1) sender.emit('did-start-navigation', {isMainFrame: true, isSameDocument: false})
+            json({args: window.args, reader})
         } else if (path === '/invoke') {
             const handler = handlers.get(input.channel)
             const result = await handler?.({sender, senderFrame: sender.mainFrame}, input.input)
