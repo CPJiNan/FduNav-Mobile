@@ -26,6 +26,18 @@ const web = {
     automaticallyAdjustContentInsets: false, mixedContentMode: 'never', webviewDebuggingEnabled: false
 }
 
+const authPage = /^https:\/\/(?:id|uis)\.fudan\.edu\.cn(?::443)?(?:[/?#]|$)/i
+const authViewport = String.raw`
+(() => {
+    if (window !== window.top || !${authPage}.test(location.origin) || !document.head) return
+    const meta = document.head.querySelector('meta[name="viewport" i]') || document.createElement('meta')
+    if (/\bwidth\s*=\s*device-width\b/i.test(meta.content)) return
+    meta.name = 'viewport'
+    meta.content = 'width=device-width'
+    if (!meta.isConnected) document.head.appendChild(meta)
+})();
+true;`
+
 const surfaceWeb = Platform.OS === 'ios'
     ? {...web, dataDetectorTypes: ['none'], pullToRefreshEnabled: false, bounces: false}
     : web
@@ -251,6 +263,8 @@ function Shell() {
                     </Pressable>
                 </View>
                 <WebView {...web} key={page.id + ':' + page.revision} ref={browser} source={{uri: page.url}}
+                         contentMode={authPage.test(page.url) ? 'mobile' : 'recommended'}
+                         injectedJavaScript={authViewport}
                          cacheEnabled={false} onShouldStartLoadWithRequest={req => schoolUrl(req.url)}
                          onLoadStart={e => void pageEvent('loading', e.nativeEvent.url)}
                          onLoad={e => void pageEvent('loaded', e.nativeEvent.url)}
