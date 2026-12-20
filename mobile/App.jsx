@@ -46,6 +46,7 @@ const Surface = React.memo(function Surface({origin, id, widget = false}) {
     const [generation, reset] = useState(0)
     const source = useMemo(() => ({uri: origin + '/#' + id}), [origin, id])
     return <WebView {...surfaceWeb} key={generation} source={source} style={styles.web}
+                    allowsInlineMediaPlayback allowsFullscreenVideo
                     containerStyle={styles.web}
                     onRenderProcessGone={() => reset(n => n + 1)} onContentProcessDidTerminate={() => reset(n => n + 1)}
                     onShouldStartLoadWithRequest={request => {

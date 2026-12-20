@@ -225,7 +225,9 @@ export class BrowserWindow extends EventEmitter {
     }
 
     hide() {
+        if (!this.visible) return
         this.visible = false;
+        this.emit('hide')
         this.sync()
     }
 

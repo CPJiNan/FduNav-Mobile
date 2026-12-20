@@ -43,6 +43,20 @@ public class FduNavModule: Module {
             }
             return try String(contentsOf: ready,encoding:.utf8)
         }
+        AsyncFunction("saveFile") { (data: [String:String]) throws -> Bool in
+            guard let path = data["path"], let name = data["name"], let uri = data["folder"],
+                  let folder = URL(string: uri), folder.isFileURL else {
+                throw CocoaError(.fileWriteInvalidFileName)
+            }
+            let access = folder.startAccessingSecurityScopedResource()
+            defer { if access { folder.stopAccessingSecurityScopedResource() } }
+            do {
+                try FileManager.default.copyItem(at: URL(fileURLWithPath: path), to: folder.appendingPathComponent(name))
+                return true
+            } catch CocoaError.fileWriteFileExists {
+                return false
+            }
+        }
         AsyncFunction("seed") { (list: [[String:String]], promise: Promise) in
             DispatchQueue.main.async {
                 let store = WKWebsiteDataStore.default().httpCookieStore

@@ -41,7 +41,7 @@ function listen(handler: (req: IncomingMessage, res: ServerResponse) => Promise<
     })
 }
 
-function pluginBase(id: string) {
+export function pluginBase(id: string) {
     if (!isPluginId(id)) throw new Error('插件标识无效。')
     const existing = origins.get(id)
     if (existing) return existing
@@ -54,8 +54,10 @@ function pluginBase(id: string) {
         }
         const headers = new Headers()
         if (req.headers.range) headers.set('range', req.headers.range)
+        const controller = new AbortController()
+        res.once('close', () => controller.abort())
         const result = await resource(new Request('fdunav-plugin://' + id + path.slice(prefix.length),
-            {method: req.method, headers}))
+            {method: req.method, headers, signal: controller.signal}))
         const type = result.headers.get('Content-Type')
         if (result.ok && result.body && type?.includes('javascript')) {
             const origin = 'http://' + req.headers.host
@@ -76,14 +78,23 @@ function pluginBase(id: string) {
 }
 
 async function requestBody(req: IncomingMessage) {
+    const save = req.headers['x-fdunav-save']
+    const limit = save ? 32 * 1024 * 1024 : 64 * 1024 * 1024
     let size = 0
     const chunks: Buffer[] = []
     for await (const chunk of req) {
         size += chunk.length
-        if (size > 64 * 1024 * 1024) throw new Error()
+        if (size > limit) throw new Error()
         chunks.push(chunk)
     }
-    return JSON.parse(Buffer.concat(chunks).toString())
+    if (typeof save === 'string' && save && req.url === '/invoke') {
+        const {pluginId, requestId, suggestedName, type} = JSON.parse(decodeURIComponent(save))
+        const bytes = Buffer.concat(chunks, size)
+        return {channel: 'plugins:access', input: {
+            pluginId, action: 'transfer.save', input: {requestId, suggestedName, content: {type, bytes}}
+        }}
+    }
+    return JSON.parse(Buffer.concat(chunks, size).toString())
 }
 
 const mime: Record<string, string> = {

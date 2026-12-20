@@ -1,15 +1,31 @@
+import {validFileSaveRequest} from '../shared/plugin-access'
+
 export type IpcRendererEvent = object
 type Listener = (event: IpcRendererEvent, value: never) => void
 const listeners = new Map<string, Set<Listener>>()
 const key = location.hash.slice(1)
 const bases = new Map<string, string>()
 
+function requestData(body: unknown): {headers: Record<string, string>, body: BodyInit} {
+    if (body && typeof body === 'object' && 'channel' in body && body.channel === 'plugins:access' && 'input' in body) {
+        const value = body.input as {pluginId: string, action: string, input: unknown}
+        if (value?.action === 'transfer.save' && validFileSaveRequest(value.input)) {
+            const {requestId, suggestedName, content: {type, bytes}} = value.input
+            const metadata = JSON.stringify({pluginId: value.pluginId, requestId, suggestedName, type})
+            return {
+                headers: {'Content-Type': 'application/octet-stream', 'X-FduNav-Save': encodeURIComponent(metadata)},
+                body: bytes as Uint8Array<ArrayBuffer>
+            }
+        }
+    }
+    return {headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}
+}
+
 async function post(path: string, body: unknown = {}) {
+    const data = requestData(body)
     const response = await fetch('/' + path, {
-        method: 'POST', headers: {
-            Authorization: 'Bearer ' + key,
-            'Content-Type': 'application/json'
-        }, body: JSON.stringify(body), cache: 'no-store'
+        method: 'POST', headers: {Authorization: 'Bearer ' + key, ...data.headers},
+        body: data.body, cache: 'no-store'
     })
     if (!response.ok) throw new Error('请求来源无效或组件已锁定。')
     const type = response.headers.get('X-FduNav-File-Type')

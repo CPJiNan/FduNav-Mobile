@@ -190,6 +190,16 @@ async function handle(type, data) {
             return Linking.openURL(data)
         case 'pick':
             return pick(data)
+        case 'saveName':
+            if (Platform.OS === 'android') return engine.saveName(data)
+            return new Promise(resolve => Alert.prompt(data.title, data.message, [
+                {text: '取消', style: 'cancel', onPress: () => resolve(null)},
+                {text: data.buttonLabel, onPress: value => resolve(value ?? '')}
+            ], 'plain-text', data.suggestedName))
+        case 'saveDirectory':
+            return Directory.pickDirectoryAsync().then(folder => folder.uri).catch(() => null)
+        case 'saveFile':
+            return engine.saveFile(data)
         case 'share':
             return Sharing.shareAsync('file://' + data.split('/').map(encodeURIComponent).join('/'))
         case 'confirm':
