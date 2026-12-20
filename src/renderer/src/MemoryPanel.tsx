@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState} from 'react'
 import type {Memory, MemoryState} from '../../shared/memory'
 import type {Result} from '../../shared/accounts'
-import {downloadJson} from './ChatTracePanel'
+import {downloadJson} from './TracePayload'
 import {MemoryListDialog} from './MemoryListDialog'
 import {MemoryDialog} from './MemoryDialog'
 import {ConfirmDialog} from './ConfirmDialog'
@@ -105,12 +105,14 @@ export function MemoryPanel({active}: { active: boolean }) {
                     onClick={() => {
                         setError('');
                         setNotice('')
-                        void window.memory?.exportJson().then(result => {
-                            if (result.ok) downloadJson(JSON.parse(result.data), 'fdunav-memories.json')
-                            else setError(result.error)
+                        if (!window.memory) return
+                        setBusy(true)
+                        void window.memory.exportJson().then(result => {
+                            if (result.ok) return downloadJson(JSON.parse(result.data), 'fdunav-memories.json')
+                            setError(result.error)
                         }).catch(() => {
                             setError('导出记忆失败。');
-                        })
+                        }).finally(() => setBusy(false))
                     }}>导出 JSON
             </button>
             <button type="button" className="secondary-button" disabled={busy || !loaded}

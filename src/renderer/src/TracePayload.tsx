@@ -3,8 +3,20 @@ import {useState} from 'react'
 
 const previewChars = 20000
 
-export function downloadJson(value: unknown, filename: string) {
-    void ipcRenderer.invoke('mobile:export', {filename, value}).catch(() => undefined)
+export async function downloadJson(value: unknown, filename: string) {
+    const result = await ipcRenderer.invoke('mobile:export', {filename, value})
+    if (!result.ok) throw new Error('导出失败。')
+}
+
+export function JsonDownloadButton({value, filename, disabled, label}: {
+    value: unknown, filename: string, disabled?: boolean, label: string
+}) {
+    const [status, setStatus] = useState<'idle' | 'busy' | 'failed'>('idle')
+    return <button type="button" className="secondary-button" disabled={disabled || status === 'busy'}
+                   onClick={() => {
+                       setStatus('busy')
+                       void downloadJson(value, filename).then(() => setStatus('idle'), () => setStatus('failed'))
+                   }}>{status === 'failed' ? '重试导出' : label}</button>
 }
 
 export function TracePayload({value, filename}: { value: unknown; filename: string }) {
@@ -19,10 +31,7 @@ export function TracePayload({value, filename}: { value: unknown; filename: stri
                                   onClick={() => {
                                       setExpanded(value => !value);
                                   }}>{expanded ? '收起' : '展开'}</button>}
-            <button type="button" className="secondary-button" onClick={() => {
-                downloadJson(value, filename);
-            }}>下载 JSON
-            </button>
+            <JsonDownloadButton value={value} filename={filename} label="下载 JSON"/>
         </div>
     </>
 }
