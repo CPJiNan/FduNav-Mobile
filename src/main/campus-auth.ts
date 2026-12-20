@@ -1,6 +1,7 @@
 import {setTimeout as delay} from 'node:timers/promises'
 import type {AppDatabase} from './database'
 import type {SecretStorage} from './llm-settings'
+import {awaitWithAbort} from './abortable'
 import {ResearchError} from './research-error'
 import {forumPath} from './plugin-resources'
 import {type CampusAuthStatus, type CampusState, readCampusTokens} from '../shared/research'
@@ -61,8 +62,7 @@ export class CampusAuthService {
         }
         if (!response.ok) throw new ResearchError('campus_login_failed', '树洞登录暂时不可用，请稍后重试。', 502)
         const tokens = await this.parseTokens(response)
-        await this.persist(username, {...tokens, email}, generation)
-        this.invalidAccess.delete(username)
+        await this.persist(username, {...tokens, email}, generation, 'login')
         return {status: 'configured', loggedIn: true, email}
     }
 
@@ -170,25 +170,23 @@ export class CampusAuthService {
     }
 
     private async refresh(username: string, failedAccess: string, generation: number, signal?: AbortSignal): Promise<void> {
+        signal?.throwIfAborted()
+        this.assertCurrent(username, generation)
         const current = this.tokens.get(username)
         if (!current || current.access !== failedAccess) return
-        const running = this.refreshing.get(username)
-        if (running) {
-            await running
-            return
+        let task = this.refreshing.get(username)
+        if (!task) {
+            task = this.refreshLocked(username, current, generation).finally(() => {
+                if (this.refreshing.get(username) === task) this.refreshing.delete(username)
+            })
+            this.refreshing.set(username, task)
         }
-        const task = this.refreshLocked(username, failedAccess, generation, signal).finally(() => {
-            if (this.refreshing.get(username) === task) this.refreshing.delete(username)
-        })
-        this.refreshing.set(username, task)
-        await task
+        return signal ? awaitWithAbort(task, signal) : task
     }
 
-    private async refreshLocked(username: string, failedAccess: string, generation: number, signal?: AbortSignal): Promise<void> {
-        const current = this.tokens.get(username)
-        if (!current || current.access !== failedAccess) return
+    private async refreshLocked(username: string, current: Tokens, generation: number): Promise<void> {
         const response = await this.fetchOnce(`${AUTH_BASE}/refresh`, {
-            method: 'POST', headers: {Authorization: `Bearer ${current.refresh}`}, signal
+            method: 'POST', headers: {Authorization: `Bearer ${current.refresh}`}
         }, 15_000)
         this.assertCurrent(username, generation)
         if (response.status === 401 || response.status === 403) {
@@ -198,7 +196,7 @@ export class CampusAuthService {
         }
         if (!response.ok) throw new ResearchError('campus_upstream_error', '旦挞服务返回异常状态。', 502)
         const tokens = await this.parseTokens(response)
-        await this.persist(username, {...tokens, email: current.email}, generation)
+        await this.persist(username, {...tokens, email: current.email}, generation, 'refresh')
     }
 
     private async parseTokens(response: Response): Promise<Tokens> {
@@ -207,11 +205,15 @@ export class CampusAuthService {
         return tokens
     }
 
-    private async persist(username: string, tokens: Tokens, generation: number): Promise<void> {
+    private async persist(username: string, tokens: Tokens, generation: number, source: 'login' | 'refresh'): Promise<void> {
         if (!await this.secrets.available()) throw new ResearchError('campus_credentials_write_failed', '系统安全存储不可用，无法保存树洞凭据。', 503)
         const encrypted = await this.secrets.encrypt(JSON.stringify(tokens))
         this.assertCurrent(username, generation)
         this.db.saveCampusTokens(username, encrypted)
+        if (source === 'login') {
+            this.begin(username)
+            this.invalidAccess.delete(username)
+        }
         this.tokens.set(username, tokens)
         this.statuses.set(username, 'configured')
     }
