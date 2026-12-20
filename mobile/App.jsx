@@ -63,6 +63,7 @@ function Widget({origin, item}) {
     const draggable = useRef(false)
     const moving = useRef(false)
     const [delta, setDelta] = useState(null)
+
     function cancel() {
         moving.current = false
         setDelta(null)

@@ -1,8 +1,4 @@
-import type {
-    AccessPermission,
-    ExternalRequest,
-    MediaOpenOptions
-} from '../shared/plugin-access'
+import type {AccessPermission, ExternalRequest, MediaOpenOptions} from '../shared/plugin-access'
 import {validFileSaveRequest} from '../shared/plugin-access'
 import {savePluginFile} from './plugin-file-save'
 import {resolveService} from './plugin-services'

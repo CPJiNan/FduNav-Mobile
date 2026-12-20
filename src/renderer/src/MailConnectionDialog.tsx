@@ -257,7 +257,8 @@ export function MailConnectionDialog({account, campusUsername, onClose, onSaved}
                         }}><Icon
                             name={revealed ? 'eye-off' : 'eye'}/></button>
                     </div>
-                    {studentMail && studentHint && <p id="mail-student-help" className="mail-field-message">{studentHint}</p>}
+                    {studentMail && studentHint &&
+                        <p id="mail-student-help" className="mail-field-message">{studentHint}</p>}
                     {preset === 'gmail' && <div className="mail-provider-help">
                         <p id="mail-gmail-help" className="mail-field-message">先开启 Google
                             两步验证，再生成应用专用密码。</p>

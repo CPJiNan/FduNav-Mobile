@@ -6,9 +6,9 @@ const listeners = new Map<string, Set<Listener>>()
 const key = location.hash.slice(1)
 const bases = new Map<string, string>()
 
-function requestData(body: unknown): {headers: Record<string, string>, body: BodyInit} {
+function requestData(body: unknown): { headers: Record<string, string>, body: BodyInit } {
     if (body && typeof body === 'object' && 'channel' in body && body.channel === 'plugins:access' && 'input' in body) {
-        const value = body.input as {pluginId: string, action: string, input: unknown}
+        const value = body.input as { pluginId: string, action: string, input: unknown }
         if (value?.action === 'transfer.save' && validFileSaveRequest(value.input)) {
             const {requestId, suggestedName, content: {type, bytes}} = value.input
             const metadata = JSON.stringify({pluginId: value.pluginId, requestId, suggestedName, type})

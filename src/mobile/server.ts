@@ -90,9 +90,11 @@ async function requestBody(req: IncomingMessage) {
     if (typeof save === 'string' && save && req.url === '/invoke') {
         const {pluginId, requestId, suggestedName, type} = JSON.parse(decodeURIComponent(save))
         const bytes = Buffer.concat(chunks, size)
-        return {channel: 'plugins:access', input: {
-            pluginId, action: 'transfer.save', input: {requestId, suggestedName, content: {type, bytes}}
-        }}
+        return {
+            channel: 'plugins:access', input: {
+                pluginId, action: 'transfer.save', input: {requestId, suggestedName, content: {type, bytes}}
+            }
+        }
     }
     return JSON.parse(Buffer.concat(chunks, size).toString())
 }
