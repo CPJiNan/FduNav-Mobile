@@ -166,11 +166,9 @@ export class PluginWidgetManager {
         if (action === 'close') return this.close(entry)
         if (action === 'setBounds') {
             if (!validWidgetBounds(value.bounds)) throw new Error('窗口位置或尺寸无效。')
-            entry.preferences.bounds = this.clamp(value.bounds)
-            if (entry.window && !entry.window.isDestroyed()) {
-                entry.window.setBounds(entry.preferences.bounds)
-                entry.preferences.bounds = entry.window.getBounds()
-            }
+            const {x, y, width, height} = value.bounds
+            entry.preferences.bounds = {x, y, width, height}
+            if (entry.window && !entry.window.isDestroyed()) entry.window.setBounds(entry.preferences.bounds)
             this.persist(entry)
             return this.publish(entry)
         }
@@ -322,16 +320,16 @@ export class PluginWidgetManager {
         const current = this.entries.get(key)
         if (current) return current
         const {workArea: area} = screen.getPrimaryDisplay()
-        const width = Math.min(widget.width, area.width), height = Math.min(widget.height, area.height)
+        const {width, height} = widget
         const preferences = this.db.getPluginWidgetPreferences(pluginId, widget.id) ?? {
             visible: false, locked: false, alwaysOnTop: false,
-            bounds: {x: area.x + area.width - width - 20, y: area.y + 32, width, height}
+            bounds: {x: area.x + Math.max(0, area.width - width - 20), y: area.y + 32, width, height}
         }
         const entry: Entry = {
             pluginId,
             widget,
             permissionSignature: permissionSignature(manifest),
-            preferences: {...preferences, bounds: this.clamp(preferences.bounds)},
+            preferences,
             window: null,
             revision: 0
         }
@@ -349,7 +347,7 @@ export class PluginWidgetManager {
             visible: window?.isVisible() ?? false,
             locked: entry.preferences.locked,
             alwaysOnTop: entry.preferences.alwaysOnTop,
-            bounds: window ? window.getBounds() : {...entry.preferences.bounds}
+            bounds: window ? window.getBounds() : this.clamp(entry.preferences.bounds)
         }
     }
 
@@ -370,15 +368,6 @@ export class PluginWidgetManager {
         }
         this.changed()
         return state
-    }
-
-    private saveBounds(entry: Entry) {
-        clearTimeout(entry.timer)
-        entry.timer = undefined
-        if (entry.window && !entry.window.isDestroyed()) {
-            entry.preferences.bounds = entry.window.getBounds()
-            this.persist(entry)
-        }
     }
 
     private apply(entry: Entry) {
@@ -447,17 +436,31 @@ export class PluginWidgetManager {
         contents.on('destroyed', () => {
             this.cancelRequests(contents, window)
         })
-        const moved = () => {
+        contents.on('did-start-navigation', navigation => {
+            if (!navigation.isMainFrame || navigation.isSameDocument) return
+            this.cancelRequests(contents, window)
+            window.regions = []
+            window.setIgnoreMouseEvents(entry.preferences.locked)
+        })
+        window.on('move', () => {
             if (entry.window !== window || window.isDestroyed()) return
+            const {x, y} = window.getBounds()
+            Object.assign(entry.preferences.bounds, {x, y})
             clearTimeout(entry.timer)
             entry.timer = setTimeout(() => {
                 if (entry.window !== window || window.isDestroyed()) return
-                this.saveBounds(entry)
+                this.persist(entry)
                 this.publish(entry)
             }, 250)
-        }
-        window.on('move', moved)
-        window.on('resize', moved)
+        })
+        window.on('resize', () => {
+            if (entry.window !== window || window.isDestroyed()) return
+            const next = this.clamp(entry.preferences.bounds)
+            const {x, y, width, height} = window.getBounds()
+            if (x === next.x && y === next.y && width === next.width && height === next.height) return
+            window.setBounds(next)
+            this.publish(entry)
+        })
         this.apply(entry)
         entry.loading = window.loadWidget()
             .finally(() => {
@@ -495,7 +498,7 @@ export class PluginWidgetManager {
         entry.preferences.visible = false
         if (entry.window && !entry.window.isDestroyed()) {
             this.cancelRequests(entry.window.webContents, entry.window)
-            this.saveBounds(entry)
+            clearTimeout(entry.timer)
             entry.window.hide()
         }
         this.persist(entry)
@@ -505,7 +508,7 @@ export class PluginWidgetManager {
     private close(entry: Entry, preserve = false) {
         const window = entry.window
         entry.revision++
-        this.saveBounds(entry)
+        clearTimeout(entry.timer)
         entry.window = null
         entry.loading = undefined
         if (window && !window.isDestroyed()) {

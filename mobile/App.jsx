@@ -1,4 +1,4 @@
-import React, {useEffect, useMemo, useRef, useState} from 'react'
+import React, {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react'
 import {
     AppState,
     BackHandler,
@@ -26,6 +26,18 @@ const web = {
     automaticallyAdjustContentInsets: false, mixedContentMode: 'never', webviewDebuggingEnabled: false
 }
 
+const authPage = /^https:\/\/(?:id|uis)\.fudan\.edu\.cn(?::443)?(?:[/?#]|$)/i
+const authViewport = String.raw`
+(() => {
+    if (window !== window.top || !${authPage}.test(location.origin) || !document.head) return
+    const meta = document.head.querySelector('meta[name="viewport" i]') || document.createElement('meta')
+    if (/\bwidth\s*=\s*device-width\b/i.test(meta.content)) return
+    meta.name = 'viewport'
+    meta.content = 'width=device-width'
+    if (!meta.isConnected) document.head.appendChild(meta)
+})();
+true;`
+
 const surfaceWeb = Platform.OS === 'ios'
     ? {...web, dataDetectorTypes: ['none'], pullToRefreshEnabled: false, bounces: false}
     : web
@@ -48,25 +60,38 @@ const Surface = React.memo(function Surface({origin, id, widget = false}) {
 function Widget({origin, item}) {
     const {x, y, width, height} = item.bounds
     const draggable = useRef(false)
-    const [delta, setDelta] = useState({x: 0, y: 0})
+    const moving = useRef(false)
+    const [delta, setDelta] = useState(null)
+    function cancel() {
+        moving.current = false
+        setDelta(null)
+    }
+
+    useLayoutEffect(cancel, [x, y, width, height, item.visible, item.ignore])
     const responder = useMemo(() => PanResponder.create({
         onStartShouldSetPanResponderCapture: ({nativeEvent: e}) => {
             draggable.current = item.regions?.length ? item.regions.some(r => e.locationX >= r.x && e.locationY >= r.y &&
                 e.locationX <= r.x + r.width && e.locationY <= r.y + r.height) : e.locationY < 32
             return false
         },
-        onMoveShouldSetPanResponderCapture: (_, g) => !item.ignore && (g.numberActiveTouches === 2 ||
+        onMoveShouldSetPanResponderCapture: (_, g) => item.visible && !item.ignore && (g.numberActiveTouches === 2 ||
             draggable.current) && Math.hypot(g.dx, g.dy) > 5,
-        onPanResponderMove: (_, gesture) => setDelta({x: gesture.dx, y: gesture.dy}),
+        onPanResponderGrant: () => {
+            moving.current = true
+        },
+        onPanResponderMove: (_, gesture) => {
+            if (moving.current) setDelta({x: gesture.dx, y: gesture.dy})
+        },
         onPanResponderRelease: (_, gesture) => {
-            setDelta({x: 0, y: 0})
+            if (!moving.current) return
+            cancel()
             void event('move', {id: item.id, x: Math.round(x + gesture.dx), y: Math.round(y + gesture.dy)})
         },
-        onPanResponderTerminate: () => setDelta({x: 0, y: 0})
-    }), [x, y, item.id, item.ignore, item.regions])
+        onPanResponderTerminate: cancel
+    }), [x, y, item.id, item.visible, item.ignore, item.regions])
     return <View pointerEvents={item.ignore ? 'none' : 'auto'} {...responder.panHandlers}
                  style={{
-                     position: 'absolute', left: x + delta.x, top: y + delta.y, width, height,
+                     position: 'absolute', left: x + (delta?.x ?? 0), top: y + (delta?.y ?? 0), width, height,
                      display: item.visible ? 'flex' : 'none', zIndex: item.top ? 2 : 1
                  }}>
         <Surface origin={origin} id={item.id} widget/>
@@ -125,7 +150,11 @@ function Shell() {
             } else if (type === 'theme') {
                 setTheme(data)
             } else if (type === 'window') {
-                if (data.widget) setWidgets(items => items.filter(item => item.id !== data.id).concat(data))
+                if (data.widget) setWidgets(items => {
+                    if (data.front) return items.filter(item => item.id !== data.id).concat(data)
+                    if (!items.some(item => item.id === data.id)) return items.concat(data)
+                    return items.map(item => item.id === data.id ? data : item)
+                })
                 else if (reading.current?.id === data.id) {
                     reading.current.visible = data.visible
                     setPage(p => p?.id === data.id ? {...p, visible: data.visible} : p)
@@ -251,6 +280,8 @@ function Shell() {
                     </Pressable>
                 </View>
                 <WebView {...web} key={page.id + ':' + page.revision} ref={browser} source={{uri: page.url}}
+                         contentMode={authPage.test(page.url) ? 'mobile' : 'recommended'}
+                         injectedJavaScript={authViewport}
                          cacheEnabled={false} onShouldStartLoadWithRequest={req => schoolUrl(req.url)}
                          onLoadStart={e => void pageEvent('loading', e.nativeEvent.url)}
                          onLoad={e => void pageEvent('loaded', e.nativeEvent.url)}

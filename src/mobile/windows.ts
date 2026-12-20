@@ -178,21 +178,26 @@ export class BrowserWindow extends EventEmitter {
         this.sync()
     }
 
-    sync() {
+    sync(front = false) {
         if (this.ready && !this.isDestroyed()) send('window', {
-            id: this.id, widget: !this.reader, visible: this.visible,
+            id: this.id, widget: !this.reader, visible: this.visible, front,
             bounds: this.bounds, ignore: this.ignore, top: this.top, regions: this.regions
         })
     }
 
-    setBounds(bounds: WidgetBounds) {
+    move(x: number, y: number) {
+        if (!this.args.length || !this.visible || this.ignore || !Number.isSafeInteger(x) || !Number.isSafeInteger(y)) return
+        this.setBounds({...this.bounds, x, y}, true)
+        this.emit('move')
+    }
+
+    setBounds(bounds: WidgetBounds, front = false) {
         const width = Math.min(workArea.width, bounds.width), height = Math.min(workArea.height, bounds.height)
         this.bounds = {
             x: Math.max(0, Math.min(workArea.width - width, bounds.x)),
             y: Math.max(0, Math.min(workArea.height - height, bounds.y)), width, height
         }
-        this.sync()
-        this.emit('move')
+        this.sync(front)
     }
 
     getBounds() {
@@ -211,11 +216,12 @@ export class BrowserWindow extends EventEmitter {
 
     show() {
         this.visible = true;
-        this.sync()
+        this.sync(true)
     }
 
     showInactive() {
-        this.show()
+        this.visible = true;
+        this.sync()
     }
 
     hide() {
@@ -224,7 +230,8 @@ export class BrowserWindow extends EventEmitter {
     }
 
     focus() {
-        send('focus', this.id)
+        if (this.args.length) this.sync(true)
+        else send('focus', this.id)
     }
 }
 
@@ -232,12 +239,12 @@ events.on('attach', () => {
     for (const win of windows.values()) if (win.args.length) win.sync()
 })
 events.on('layout', ({width, height}) => {
+    if (!(width > 0 && height > 0) || (width === workArea.width && height === workArea.height)) return
     Object.assign(workArea, {width, height})
-    for (const win of windows.values()) if (win.args.length) win.setBounds(win.getBounds())
+    for (const win of windows.values()) if (win.args.length) win.emit('resize')
 })
 events.on('move', ({id, x, y}) => {
-    const win = windows.get(id)
-    if (win?.args.length) win.setBounds({...win.getBounds(), x, y})
+    windows.get(id)?.move(x, y)
 })
 events.on('browser', async ({id, action, url, cookies}) => {
     const win = windows.get(id)
