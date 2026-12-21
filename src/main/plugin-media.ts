@@ -19,7 +19,6 @@ const forwarded = ['content-type', 'content-length', 'content-range', 'accept-ra
 interface MediaGrant {
     pluginId: string
     target: URL
-    hosts: string[]
     auth: 'fudan-uis' | undefined
     parent: BrowserWindow
     check: () => void
@@ -73,7 +72,7 @@ function clampRange(value: string | null) {
     return 'bytes=' + start + '-' + Math.min(end, start + rangeLimit - 1)
 }
 
-export async function serveMedia(request: Request, url: URL, accounts: AccountService): Promise<Response> {
+export async function serveMedia(request: Request, url: URL, accounts: AccountService, hosts: string[]): Promise<Response> {
     const grant = grants.get(url.pathname.slice('/__media/'.length))
     if (!grant || grant.pluginId !== url.hostname || grant.expires <= Date.now()) return new Response(null, {status: 404})
     const range = clampRange(request.headers.get('range'))
@@ -104,7 +103,11 @@ export async function serveMedia(request: Request, url: URL, accounts: AccountSe
         const status = response.statusCode ?? 502
         if ([301, 302, 303, 307, 308].includes(status) && response.headers.location) {
             response.destroy()
-            target = redirectTarget(target, response.headers.location, grant.hosts, method)
+            try {
+                target = redirectTarget(target, response.headers.location, hosts, method, Boolean(grant.auth))
+            } catch {
+                return new Response(null, {status: 502})
+            }
             continue
         }
         if (status !== 200 && status !== 206) {

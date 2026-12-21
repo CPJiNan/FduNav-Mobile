@@ -134,7 +134,7 @@ export function createPluginAccess(accounts: AccountService, forum: CampusAuthSe
                 }
                 const base = await pluginBase(id)
                 check()
-                const grant = createMediaGrant({pluginId: id, target, hosts, auth, parent, check, controller})
+                const grant = createMediaGrant({pluginId: id, target, auth, parent, check, controller})
                 return {src: base + '/__media/' + grant.token, expiresAt: grant.expires}
             }
             if (action === 'browser.open' || action === 'browser.capture' || action === 'browser.close') {
