@@ -1,7 +1,7 @@
 import {pluginBase} from '../../../preload/mobile'
 import {type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react'
 import {PluginConnection} from '../../../plugin-sdk/connection'
-import {legacyHandshake, legacyPage, type LegacyHandshake} from '../../../plugin-sdk/legacy-api'
+import {legacyHandshake, type LegacyHandshake, legacyPage} from '../../../plugin-sdk/legacy-api'
 import type {PluginHandshake} from '../../../plugin-sdk'
 import {portTransport} from '../../../plugin-sdk/transport'
 import {paths} from '../../../shared/icons'
@@ -222,7 +222,11 @@ export function PluginFrame(props: Props) {
                 if (widgetSurface && props.state?.widget?.locked) throw new Error('桌面组件已锁定。')
                 const regions = dragRegions(input)
                 if (widgetSurface) {
-                    const result = await bridge.request({pluginId: manifest.id, method: 'widget', args: ['setDragRegions', regions]})
+                    const result = await bridge.request({
+                        pluginId: manifest.id,
+                        method: 'widget',
+                        args: ['setDragRegions', regions]
+                    })
                     if (!result.ok) return result
                 }
                 return ok(setRegions(regions))

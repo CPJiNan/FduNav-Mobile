@@ -148,7 +148,13 @@ export class ResponseCollector {
         return rules
     }
 
-    receive(page: string, response: {url: string; method: string; status: number; headers: Record<string, string>; body: string}) {
+    receive(page: string, response: {
+        url: string;
+        method: string;
+        status: number;
+        headers: Record<string, string>;
+        body: string
+    }) {
         if (this.closed || !this.rules.length || !this.origins.has(new URL(page).origin) ||
             !response || typeof response.url !== 'string' || typeof response.body !== 'string' ||
             !Number.isInteger(response.status) || response.status < 200 || response.status >= 300) return
@@ -159,7 +165,9 @@ export class ResponseCollector {
         this.check()
         this.totalBytes += size
         const hit = {
-            url: response.url, status: response.status, headers: pickResponseHeaders(response.headers ?? {}, this.responseHeaders),
+            url: response.url,
+            status: response.status,
+            headers: pickResponseHeaders(response.headers ?? {}, this.responseHeaders),
             body: parseResponseBody(response.body)
         }
         for (const rule of matches) this.add(rule.name, hit)

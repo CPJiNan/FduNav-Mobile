@@ -23,35 +23,12 @@ export type CookiesSetDetails = Cookie & { url: string }
 const partitions = new Map<string, Session>()
 
 export class Session {
+    capture?: CaptureOptions
     private values = new Map<string, CookiesSetDetails>()
     private jar?: ReturnType<typeof browserCookieJar>
-    cookies = {
-        set: async (value: CookiesSetDetails) => {
-            const url = new URL(this.origins ? value.url : validateUrl(value.url))
-            const domain = value.domain ?? url.hostname
-            const host = domain.replace(/^\./, '')
-            if (this.origins && (url.protocol !== 'https:' || !this.allowedDomain(host))) return
-            if (url.hostname !== host && !url.hostname.endsWith('.' + host)) return
-            this.jar = undefined
-            this.values.set(JSON.stringify([domain, value.path ?? '/', value.name]), {
-                ...value, domain, hostOnly: value.hostOnly ?? !value.domain
-            })
-        },
-        get: async ({name, url}: { name?: string, url?: string }) => {
-            return [...this.values.values()].filter(c => (!name || c.name === name) &&
-                (!url || new URL(c.url).hostname === new URL(url).hostname))
-        }
-    }
 
     constructor(private id: string, readonly origins?: string[]) {
     }
-
-    capture?: CaptureOptions
-
-    private allowedDomain = (domain: string) => !!this.origins?.some(origin => {
-        const host = new URL(origin).hostname
-        return host === domain || host.endsWith('.' + domain)
-    })
 
     validate(url: string) {
         return this.origins ? checkedTarget(url, this.origins).href : validateUrl(url)
@@ -80,6 +57,29 @@ export class Session {
         this.jar = undefined
         this.values.clear()
         partitions.delete(this.id)
+    }
+
+    private allowedDomain = (domain: string) => !!this.origins?.some(origin => {
+        const host = new URL(origin).hostname
+        return host === domain || host.endsWith('.' + domain)
+    })
+
+    cookies = {
+        set: async (value: CookiesSetDetails) => {
+            const url = new URL(this.origins ? value.url : validateUrl(value.url))
+            const domain = value.domain ?? url.hostname
+            const host = domain.replace(/^\./, '')
+            if (this.origins && (url.protocol !== 'https:' || !this.allowedDomain(host))) return
+            if (url.hostname !== host && !url.hostname.endsWith('.' + host)) return
+            this.jar = undefined
+            this.values.set(JSON.stringify([domain, value.path ?? '/', value.name]), {
+                ...value, domain, hostOnly: value.hostOnly ?? !value.domain
+            })
+        },
+        get: async ({name, url}: { name?: string, url?: string }) => {
+            return [...this.values.values()].filter(c => (!name || c.name === name) &&
+                (!url || new URL(c.url).hostname === new URL(url).hostname))
+        }
     }
 }
 
@@ -192,8 +192,10 @@ export class BrowserWindow extends EventEmitter {
         const cookies = await this.reader.browserSeed()
         if (this.isDestroyed()) throw new Error('窗口已关闭')
         try {
-            await native('browser', {id: this.id, url, cookies, title: this.title, visible: this.visible,
-                origins: this.reader.origins, capture: this.reader.capture})
+            await native('browser', {
+                id: this.id, url, cookies, title: this.title, visible: this.visible,
+                origins: this.reader.origins, capture: this.reader.capture
+            })
         } catch (error) {
             this.webContents.emit('did-fail-load', {}, -2, '', url, true)
             throw error

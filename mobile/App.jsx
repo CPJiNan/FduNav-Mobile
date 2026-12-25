@@ -306,7 +306,12 @@ function Shell() {
                                  const data = JSON.parse(e.nativeEvent.data)
                                  if (page.origins) {
                                      if (data.response && reading.current.capture) {
-                                         void event('browser', {id: page.id, action: 'capture', url, response: data.response})
+                                         void event('browser', {
+                                             id: page.id,
+                                             action: 'capture',
+                                             url,
+                                             response: data.response
+                                         })
                                      }
                                      return
                                  }

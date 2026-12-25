@@ -88,7 +88,7 @@ export const dialog = {
         const entries = typeof files === 'string' ? [{path: files, name: basename(files)}] : files ?? []
         return {canceled: !entries.length, filePaths: entries.map(file => file.path), entries}
     },
-    async showSaveDialog(_window: BrowserWindow, {defaultPath}: {defaultPath: string}) {
+    async showSaveDialog(_window: BrowserWindow, {defaultPath}: { defaultPath: string }) {
         const filePath = await native<string | null>('pluginSavePath', basename(defaultPath))
         return {canceled: filePath === null, filePath}
     },

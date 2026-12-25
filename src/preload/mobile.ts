@@ -32,7 +32,7 @@ export const ipcRenderer = {
         if (channel === 'window:is-maximized') return true
         let bytes: Uint8Array<ArrayBuffer> | undefined
         if (channel === 'plugins:request') {
-            const message = input as {method: string, args: unknown[]}
+            const message = input as { method: string, args: unknown[] }
             const [action, request, content] = message.args
             if (message.method === 'session' && action === 'net.fetch' && request && typeof request === 'object' &&
                 'body' in request && request.body instanceof Uint8Array) {
