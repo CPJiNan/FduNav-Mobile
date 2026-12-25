@@ -47,7 +47,7 @@ export function GeneralPanel({runtime}: { runtime: PluginRuntime }) {
     const [sidebar, setSidebar] = useState(readSidebarItems)
     const [dragging, setDragging] = useState<SidebarItemKey | null>(null)
     const [dropTarget, setDropTarget] = useState<{ id: SidebarItemKey; after: boolean } | null>(null)
-    const api = window.generalSettings
+    const api = window.fdunav?.host.generalSettings
 
     useEffect(() => {
         if (!api) return

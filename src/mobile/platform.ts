@@ -79,7 +79,7 @@ export const net = {
 }
 export const dialog = {
     async showOpenDialog(_window: BrowserWindow, options: {
-        properties: string[], title: string, filters?: unknown, buttonLabel?: string
+        properties: string[], title?: string, filters?: unknown, buttonLabel?: string
     }) {
         const files = await native<string | { path: string, name: string }[] | null>('pick', {
             directory: options.properties.includes('openDirectory'),
@@ -87,6 +87,10 @@ export const dialog = {
         })
         const entries = typeof files === 'string' ? [{path: files, name: basename(files)}] : files ?? []
         return {canceled: !entries.length, filePaths: entries.map(file => file.path), entries}
+    },
+    async showSaveDialog(_window: BrowserWindow, {defaultPath}: {defaultPath: string}) {
+        const filePath = await native<string | null>('pluginSavePath', basename(defaultPath))
+        return {canceled: filePath === null, filePath}
     },
     async showMessageBox(...args: unknown[]) {
         return {response: await native<number>('confirm', args.at(-1))}

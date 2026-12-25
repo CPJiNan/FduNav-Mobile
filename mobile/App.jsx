@@ -14,6 +14,7 @@ import {
 } from 'react-native'
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context'
 import {WebView} from 'react-native-webview'
+import {captureScript, pageAllowed} from './browser'
 import themes from './theme.json'
 import {attach, copyStartupFailure, engine, event, schoolUrl, showTray, start, startupFailureCode} from './runtime'
 
@@ -121,9 +122,9 @@ function Shell() {
     const seen = useRef(new Set())
     const writes = useRef(Promise.resolve())
 
-    function seed(cookies) {
+    function seed(cookies, origins = []) {
         writes.current = writes.current.catch(() => {
-        }).then(() => engine.seed(cookies))
+        }).then(() => engine.seed(cookies, origins))
         return writes.current
     }
 
@@ -173,10 +174,16 @@ function Shell() {
                         job.reject()
                     }
                     evaluating.current.clear()
-                    await seed([])
+                    await seed([], old.origins)
                 }
+            } else if (type === 'capture') {
+                const current = reading.current
+                if (current?.id !== data.id || !current.origins) return
+                current.capture = data.capture
+                browser.current?.injectJavaScript(captureScript(data.capture))
+                setPage(p => p?.id === data.id ? {...p, capture: data.capture} : p)
             } else if (type === 'browser') {
-                if (!schoolUrl(data.url)) throw Error()
+                if (!pageAllowed(data.url, data.origins)) throw Error()
                 if (reading.current && reading.current.id !== data.id) {
                     if (reading.current.visible) throw Error()
                     close()
@@ -185,9 +192,9 @@ function Shell() {
                 const current = {...data, revision: (previous?.revision ?? 0) + 1}
                 reading.current = current
                 if (previous?.id !== data.id) {
-                    seen.current = new Set(data.cookies.map(c => c.url).filter(schoolUrl))
+                    seen.current = new Set(data.origins ?? data.cookies.map(c => c.url).filter(schoolUrl))
                     setPage(null)
-                    await seed(data.cookies.filter(c => schoolUrl(c.url)).map(cookieEntry))
+                    await seed(data.cookies.filter(c => data.origins || schoolUrl(c.url)).map(cookieEntry), data.origins)
                 }
                 if (current !== reading.current) throw Error()
                 return new Promise((resolve, reject) => {
@@ -239,13 +246,13 @@ function Shell() {
 
     async function pageEvent(action, url) {
         if (reading.current?.id !== page.id || page.revision !== reading.current.revision) return
-        if (!schoolUrl(url)) action = 'failed'
+        if (!pageAllowed(url, page.origins)) action = 'failed'
         const payload = {id: page.id, action, url}
         if (action === 'loading') seen.current.add(url)
         try {
             if (action === 'loaded') {
                 seen.current.add(url)
-                payload.cookies = await engine.readCookies([...seen.current])
+                payload.cookies = await engine.readCookies(Platform.OS === 'ios' ? page.origins ?? [] : [...seen.current])
                 if (reading.current?.id !== page.id || page.revision !== reading.current.revision) return
             }
             await event('browser', payload)
@@ -283,15 +290,26 @@ function Shell() {
                 </View>
                 <WebView {...web} key={page.id + ':' + page.revision} ref={browser} source={{uri: page.url}}
                          contentMode={authPage.test(page.url) ? 'mobile' : 'recommended'}
-                         injectedJavaScript={authViewport}
-                         cacheEnabled={false} onShouldStartLoadWithRequest={req => schoolUrl(req.url)}
+                         injectedJavaScriptBeforeContentLoaded={page.capture ? captureScript(page.capture) : undefined}
+                         injectedJavaScript={page.capture ? authViewport + captureScript(page.capture) : authViewport}
+                         cacheEnabled={false} onShouldStartLoadWithRequest={req => pageAllowed(req.url, page.origins)}
                          onLoadStart={e => void pageEvent('loading', e.nativeEvent.url)}
                          onLoad={e => void pageEvent('loaded', e.nativeEvent.url)}
+                         onHttpError={e => {
+                             if (page.origins) void pageEvent('failed', e.nativeEvent.url)
+                         }}
                          onError={e => void pageEvent('failed', e.nativeEvent.url)}
                          onMessage={e => {
-                             if (!schoolUrl(e.nativeEvent.url)) return
+                             const url = e.nativeEvent.url
+                             if (reading.current?.id !== page.id || !pageAllowed(url, page.origins)) return
                              try {
                                  const data = JSON.parse(e.nativeEvent.data)
+                                 if (page.origins) {
+                                     if (data.response && reading.current.capture) {
+                                         void event('browser', {id: page.id, action: 'capture', url, response: data.response})
+                                     }
+                                     return
+                                 }
                                  const job = evaluating.current.get(data.key)
                                  if (!job) return
                                  clearTimeout(job.timer)

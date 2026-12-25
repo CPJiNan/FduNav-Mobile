@@ -57,14 +57,23 @@ public class FduNavModule: Module {
                 return false
             }
         }
-        AsyncFunction("seed") { (list: [[String:String]], promise: Promise) in
+        AsyncFunction("seed") { (list: [[String:String]], origins: [String], promise: Promise) in
             DispatchQueue.main.async {
                 let store = WKWebsiteDataStore.default().httpCookieStore
                 store.getAllCookies { cookies in
                     let cleared = DispatchGroup()
-                    for cookie in cookies where Self.school(cookie.domain) {
+                    for cookie in cookies where Self.school(cookie.domain) || Self.matches(cookie.domain, origins) {
                         cleared.enter()
                         store.delete(cookie) { cleared.leave() }
+                    }
+                    if !origins.isEmpty {
+                        cleared.enter()
+                        let data = WKWebsiteDataStore.default()
+                        let types = WKWebsiteDataStore.allWebsiteDataTypes()
+                        data.fetchDataRecords(ofTypes: types) { records in
+                            let targets = records.filter { Self.matches($0.displayName, origins) }
+                            data.removeData(ofTypes: types, for: targets) { cleared.leave() }
+                        }
                     }
                     cleared.notify(queue: .main) {
                         let seeded = DispatchGroup()
@@ -80,10 +89,11 @@ public class FduNavModule: Module {
                 }
             }
         }
-        AsyncFunction("readCookies") { (_: [String], promise: Promise) in
+        AsyncFunction("readCookies") { (origins: [String], promise: Promise) in
             DispatchQueue.main.async {
                 WKWebsiteDataStore.default().httpCookieStore.getAllCookies { cookies in
-                    promise.resolve(cookies.filter { Self.school($0.domain) }.map { cookie -> [String:Any] in
+                    let allowed = cookies.filter { origins.isEmpty ? Self.school($0.domain) : Self.matches($0.domain, origins) }
+                    promise.resolve(allowed.map { cookie -> [String:Any] in
                         let host = cookie.domain.trimmingCharacters(in:CharacterSet(charactersIn:"."))
                         var result: [String:Any] = ["url":"https://"+host+cookie.path,"domain":cookie.domain,"path":cookie.path,
                                 "hostOnly":!cookie.domain.hasPrefix("."),"name":cookie.name,"value":cookie.value,
@@ -98,5 +108,13 @@ public class FduNavModule: Module {
 
     private static func school(_ domain:String) -> Bool {
         domain == "fudan.edu.cn" || domain.hasSuffix(".fudan.edu.cn")
+    }
+
+    private static func matches(_ domain: String, _ urls: [String]) -> Bool {
+        let host = domain.trimmingCharacters(in: CharacterSet(charactersIn: "."))
+        return urls.contains {
+            guard let target = URL(string: $0)?.host else { return false }
+            return target == host || target.hasSuffix("." + host)
+        }
     }
 }

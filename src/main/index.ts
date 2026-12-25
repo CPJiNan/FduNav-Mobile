@@ -1,3 +1,4 @@
+import {hostEvents} from './host-events'
 import {join} from 'node:path'
 import {mkdirSync} from 'node:fs'
 import {app, BrowserWindow, type MenuItemConstructorOptions} from '../mobile/platform'
@@ -79,12 +80,8 @@ async function start() {
         agendaNotification = setImmediate(() => {
             agendaNotification = undefined
             scheduleAgenda(database)
-            if (mainWindow && !mainWindow.isDestroyed()) {
-                mainWindow.webContents.send('daily:changed')
-                mainWindow.webContents.send('agenda:changed')
-            }
-            plugins?.widgets.broadcast('agenda:changed')
-            plugins?.widgets.broadcast('daily:changed')
+            hostEvents.emit('change', 'agenda:changed')
+            hostEvents.emit('change', 'daily:changed')
         })
     }
     const timetable = registerTimetableHandlers(database, accounts, register)
@@ -98,7 +95,14 @@ async function start() {
     plugins = await registerPluginHandlers(register, accounts, research.campus, () => {
         showMainWindow()
         return mainWindow && !mainWindow.isDestroyed() ? mainWindow : null
-    }, {db: database, llm, mainWindow: () => mainWindow, prepareTray: showMainWindow, changed: publishTray})
+    }, {
+        db: database,
+        llm,
+        dispatch: business.dispatch,
+        mainWindow: () => mainWindow,
+        prepareTray: showMainWindow,
+        changed: publishTray
+    })
     const notices = registerNoticeHandlers(database, accounts, llm, register, showMainWindow)
     const mail = registerMailHandlers(database, accounts, register)
     registerDailyReport(database, accounts, llm, register, {
@@ -106,6 +110,8 @@ async function start() {
     })
     registerChatHandlers(database, accounts, llm, notices, calendar, todos, mail, research, register)
     registerMessagePreferenceHandlers(database, register)
+    business.setRuntime(plugins.runtime)
+    await plugins.runtime.sync()
     plugins.attach(mainWindow)
     accounts.sessionEvents.on('change', () => scheduleAgenda(database))
     events.on('safeMode', () => plugins?.enterSafeMode(mainWindow))

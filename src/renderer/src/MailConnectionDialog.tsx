@@ -98,7 +98,7 @@ export function MailConnectionDialog({account, campusUsername, onClose, onSaved}
     }
 
     async function perform(kind: 'test' | 'save') {
-        if (!window.mail || busy) return
+        if (!window.fdunav?.host.mail || busy) return
         const checked = validateMailAccount(draft)
         if (!checked.ok) {
             setError(checked.error);
@@ -117,12 +117,12 @@ export function MailConnectionDialog({account, campusUsername, onClose, onSaved}
         setNotice('')
         try {
             if (kind === 'test') {
-                const result = await window.mail.testAccount(checked.data)
+                const result = await window.fdunav?.host.mail.testAccount(checked.data)
                 if (!mounted.current) return
                 if (result.ok) setNotice(result.data.smtp ? '收信和发信连接验证通过。' : '收信连接验证通过。')
                 else setError(result.error)
             } else {
-                const result = await window.mail.saveAccount(checked.data)
+                const result = await window.fdunav?.host.mail.saveAccount(checked.data)
                 if (!mounted.current) return
                 if (result.ok) {
                     onSaved(result.data);
@@ -142,10 +142,10 @@ export function MailConnectionDialog({account, campusUsername, onClose, onSaved}
     }
 
     async function stop() {
-        if (!window.mail || stopping) return
+        if (!window.fdunav?.host.mail || stopping) return
         setStopping(true)
         try {
-            const result = await window.mail.cancelSetup();
+            const result = await window.fdunav?.host.mail.cancelSetup();
             if (!result.ok) setError(result.error)
         } catch {
             setError('暂时无法取消，请等待连接结束。')
@@ -155,9 +155,9 @@ export function MailConnectionDialog({account, campusUsername, onClose, onSaved}
     }
 
     async function openGmailPasswords() {
-        if (!window.mail) return
+        if (!window.fdunav?.host.mail) return
         try {
-            const result = await window.mail.openLink('https://myaccount.google.com/apppasswords')
+            const result = await window.fdunav?.host.mail.openLink('https://myaccount.google.com/apppasswords')
             if (!result.ok) setError(result.error)
         } catch {
             setError('无法打开 Google 账号设置，请稍后重试。')
@@ -165,16 +165,7 @@ export function MailConnectionDialog({account, campusUsername, onClose, onSaved}
     }
 
     const passwordLabel = preset === 'gmail' ? '应用专用密码' : '密码或授权码'
-    const studentHint = draft.password.trim() !== draft.password || /\p{Cf}/u.test(draft.password)
-        ? '密码首尾有空格或含不可见字符，请核对。'
-        : draft.address.includes('@') && !draft.address.trim().toLowerCase().endsWith('@' + fudanStudentMail.domain)
-            ? `复旦学生邮箱地址以 @${fudanStudentMail.domain} 结尾，请核对邮箱服务。`
-            : null
-    const described = (field: string) => [
-        studentMail && studentHint && (field === 'address' || field === 'password') ? 'mail-student-help' : '',
-        field === 'password' && preset === 'gmail' ? 'mail-gmail-help' : '',
-        fieldError === field ? 'mail-account-error' : '',
-    ].filter(Boolean).join(' ') || undefined
+    const described = (field: string) => fieldError === field ? 'mail-account-error' : undefined
     return <>
         <dialog ref={dialog} className="calendar-dialog mail-connection-dialog" aria-labelledby="mail-account-title"
                 onCancel={event => {
@@ -257,15 +248,8 @@ export function MailConnectionDialog({account, campusUsername, onClose, onSaved}
                         }}><Icon
                             name={revealed ? 'eye-off' : 'eye'}/></button>
                     </div>
-                    {studentMail && studentHint &&
-                        <p id="mail-student-help" className="mail-field-message">{studentHint}</p>}
-                    {preset === 'gmail' && <div className="mail-provider-help">
-                        <p id="mail-gmail-help" className="mail-field-message">先开启 Google
-                            两步验证，再生成应用专用密码。</p>
-                        <button type="button" className="mail-text-button"
-                                onClick={() => void openGmailPasswords()}>获取应用专用密码
-                        </button>
-                    </div>}
+                    {preset === 'gmail' && <button type="button" className="mail-text-button"
+                                                   onClick={() => void openGmailPasswords()}>获取应用专用密码</button>}
                     <label className="mail-agent-consent"><input type="checkbox" checked={!!draft.smtp}
                                                                  onChange={event => {
                                                                      update({

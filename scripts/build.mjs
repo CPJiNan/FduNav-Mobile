@@ -40,12 +40,12 @@ await build({
     }
 })
 const server = await rolldown({
-    input: 'src/main/index.ts',
+    input: {server: 'src/main/index.ts', 'plugin-worker': 'src/main/plugin-worker.ts'},
     platform: 'node',
     transform: {define: {__FDUNAV_BUILD__: JSON.stringify(appBuild())}},
     external: id => !id.startsWith('.') && !id.startsWith('/') && !id.includes(':\\')
 })
-await server.write({file: join(output, 'server.cjs'), format: 'cjs', codeSplitting: false})
+await server.write({dir: output, entryFileNames: '[name].cjs', chunkFileNames: '[name]-[hash].cjs', format: 'cjs'})
 await server.close()
 const files = []
 
@@ -83,7 +83,7 @@ function include(name, from = process.cwd()) {
     for (const sub of Object.keys(pkg.dependencies ?? {})) include(sub, dir)
 }
 
-for (const pkg of ['cheerio', 'imapflow', 'nodemailer', 'pdfjs-dist', 'sanitize-html', 'tough-cookie']) include(pkg)
+for (const pkg of ['cheerio', 'imapflow', 'nodemailer', 'pdfjs-dist', 'sanitize-html', 'semver', 'tough-cookie']) include(pkg)
 const payload = gzipSync(JSON.stringify(files))
 const revision = createHash('sha256').update(payload).digest('hex')
 const root = 'modules/fdunav/assets'

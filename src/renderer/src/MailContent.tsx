@@ -50,7 +50,7 @@ pre{white-space:pre-wrap;overflow-x:auto}blockquote{margin:12px 0;padding-left:1
                 if (!anchor) return
                 event.preventDefault()
                 const href = anchor.getAttribute('href')
-                if (href) void window.mail?.openLink(href).then(result => {
+                if (href) void window.fdunav?.host.mail?.openLink(href).then(result => {
                     if (!result.ok) onError(result.error)
                 }).catch(() => {
                     onError('无法打开链接。');

@@ -3,11 +3,11 @@ import {Cookie, CookieJar} from 'tough-cookie'
 
 const schoolDomain = (domain: string) => domain === 'fudan.edu.cn' || domain.endsWith('.fudan.edu.cn')
 
-export function browserCookies(jar: CookieJar): CookiesSetDetails[] {
+export function browserCookies(jar: CookieJar, allowed = schoolDomain): CookiesSetDetails[] {
     return (jar.serializeSync()?.cookies ?? []).flatMap<CookiesSetDetails>(value => {
         const cookie = Cookie.fromJSON(value)
         const domain = cookie?.domain?.replace(/^\./, '')
-        if (!cookie || !domain || !schoolDomain(domain)) return []
+        if (!cookie || !domain || !allowed(domain)) return []
         const expires = cookie.expiryTime() ?? Infinity
         if (expires <= Date.now()) return []
         return [{
@@ -25,11 +25,11 @@ export function browserCookies(jar: CookieJar): CookiesSetDetails[] {
     })
 }
 
-export async function browserCookieJar(cookies: BrowserCookie[]): Promise<CookieJar> {
+export async function browserCookieJar(cookies: BrowserCookie[], allowed = schoolDomain): Promise<CookieJar> {
     const jar = new CookieJar()
     for (const value of cookies) {
         const domain = value.domain?.replace(/^\./, '')
-        if (!domain || !schoolDomain(domain)) continue
+        if (!domain || !allowed(domain)) continue
         if (value.expirationDate !== undefined && value.expirationDate * 1000 <= Date.now()) continue
         const hostOnly = value.hostOnly ?? !value.domain?.startsWith('.')
         const cookie = new Cookie({

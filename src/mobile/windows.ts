@@ -4,6 +4,8 @@ import type {PluginDragRegion} from '../shared/plugins'
 import type {WidgetBounds} from '../shared/plugin-widgets'
 import {validateUrl} from '../main/fudan-auth'
 import {browserCookieJar, browserCookies} from '../main/auth-cookies'
+import {checkedTarget} from '../main/plugin-hosts'
+import type {CaptureOptions} from '../shared/plugin-access'
 
 export interface Cookie {
     name: string
@@ -22,12 +24,15 @@ const partitions = new Map<string, Session>()
 
 export class Session {
     private values = new Map<string, CookiesSetDetails>()
+    private jar?: ReturnType<typeof browserCookieJar>
     cookies = {
         set: async (value: CookiesSetDetails) => {
-            const url = new URL(validateUrl(value.url))
+            const url = new URL(this.origins ? value.url : validateUrl(value.url))
             const domain = value.domain ?? url.hostname
             const host = domain.replace(/^\./, '')
+            if (this.origins && (url.protocol !== 'https:' || !this.allowedDomain(host))) return
             if (url.hostname !== host && !url.hostname.endsWith('.' + host)) return
+            this.jar = undefined
             this.values.set(JSON.stringify([domain, value.path ?? '/', value.name]), {
                 ...value, domain, hostOnly: value.hostOnly ?? !value.domain
             })
@@ -38,7 +43,27 @@ export class Session {
         }
     }
 
-    constructor(private id: string) {
+    constructor(private id: string, readonly origins?: string[]) {
+    }
+
+    capture?: CaptureOptions
+
+    private allowedDomain = (domain: string) => !!this.origins?.some(origin => {
+        const host = new URL(origin).hostname
+        return host === domain || host.endsWith('.' + domain)
+    })
+
+    validate(url: string) {
+        return this.origins ? checkedTarget(url, this.origins).href : validateUrl(url)
+    }
+
+    cookieJar() {
+        return this.jar ??= browserCookieJar([...this.values.values()], this.origins ? this.allowedDomain : undefined)
+    }
+
+    async browserSeed() {
+        if (!this.jar) return this.cookies.get({})
+        return browserCookies(await this.jar, this.origins ? this.allowedDomain : undefined)
     }
 
     async fetch(url: string, init: RequestInit) {
@@ -52,6 +77,7 @@ export class Session {
     }
 
     async clearStorageData(_options?: unknown) {
+        this.jar = undefined
         this.values.clear()
         partitions.delete(this.id)
     }
@@ -159,14 +185,15 @@ export class BrowserWindow extends EventEmitter {
     }
 
     async loadURL(value: string) {
-        const url = validateUrl(value)
         if (!this.reader || this.isDestroyed()) throw new Error('窗口已关闭')
+        const url = this.reader.validate(value)
         this.webContents.loading = true
         this.ready = true
-        const cookies = await this.reader.cookies.get({})
+        const cookies = await this.reader.browserSeed()
         if (this.isDestroyed()) throw new Error('窗口已关闭')
         try {
-            await native('browser', {id: this.id, url, cookies, title: this.title, visible: this.visible})
+            await native('browser', {id: this.id, url, cookies, title: this.title, visible: this.visible,
+                origins: this.reader.origins, capture: this.reader.capture})
         } catch (error) {
             this.webContents.emit('did-fail-load', {}, -2, '', url, true)
             throw error
@@ -248,20 +275,22 @@ events.on('layout', ({width, height}) => {
 events.on('move', ({id, x, y}) => {
     windows.get(id)?.move(x, y)
 })
-events.on('browser', async ({id, action, url, cookies}) => {
+events.on('browser', async ({id, action, url, cookies, response}) => {
     const win = windows.get(id)
     if (!win?.reader) return
     if (action === 'close') return win.destroy()
     const contents = win.webContents
     if (action === 'failed') return contents.emit('did-fail-load', {}, -2, '', url, true)
     try {
-        const event = {url: validateUrl(url), isMainFrame: true, preventDefault: () => win.destroy()}
+        if (action === 'capture') return contents.emit('capture', win.reader.validate(url), response)
+        const event = {url: win.reader.validate(url), isMainFrame: true, preventDefault: () => win.destroy()}
         contents.emit('will-frame-navigate', event)
         contents.emit('will-navigate', event, url)
         if (win.isDestroyed()) return
         contents.url = url
         contents.loading = action === 'loading'
         if (contents.loading) return
+        if (win.reader.origins) await win.reader.clearStorageData()
         for (const cookie of cookies ?? []) {
             if (cookie.domain) await win.reader.cookies.set(cookie)
             else {

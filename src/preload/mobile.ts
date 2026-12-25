@@ -1,38 +1,18 @@
-import {validFileSaveRequest} from '../shared/plugin-access'
-
 export type IpcRendererEvent = object
 type Listener = (event: IpcRendererEvent, value: never) => void
 const listeners = new Map<string, Set<Listener>>()
 const key = location.hash.slice(1)
 const bases = new Map<string, string>()
 
-function requestData(body: unknown): { headers: Record<string, string>, body: BodyInit } {
-    if (body && typeof body === 'object' && 'channel' in body && body.channel === 'plugins:access' && 'input' in body) {
-        const value = body.input as { pluginId: string, action: string, input: unknown }
-        if (value?.action === 'transfer.save' && validFileSaveRequest(value.input)) {
-            const {requestId, suggestedName, content: {type, bytes}} = value.input
-            const metadata = JSON.stringify({pluginId: value.pluginId, requestId, suggestedName, type})
-            return {
-                headers: {'Content-Type': 'application/octet-stream', 'X-FduNav-Save': encodeURIComponent(metadata)},
-                body: bytes as Uint8Array<ArrayBuffer>
-            }
-        }
-    }
-    return {headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}
-}
-
-async function post(path: string, body: unknown = {}) {
-    const data = requestData(body)
+async function post(path: string, body: unknown = {}, bytes?: Uint8Array<ArrayBuffer>) {
+    const data = JSON.stringify(body)
     const response = await fetch('/' + path, {
-        method: 'POST', headers: {Authorization: 'Bearer ' + key, ...data.headers},
-        body: data.body, cache: 'no-store'
+        method: 'POST', headers: {
+            Authorization: 'Bearer ' + key, 'Content-Type': bytes ? 'application/octet-stream' : 'application/json'
+        },
+        body: bytes ? new Blob([data, '\n', bytes]) : data, cache: 'no-store'
     })
     if (!response.ok) throw new Error('请求来源无效或组件已锁定。')
-    const type = response.headers.get('X-FduNav-File-Type')
-    if (type) {
-        const bytes = new Uint8Array(await response.arrayBuffer())
-        return {result: {ok: true, data: {type, bytes}}, bases: {}}
-    }
     return response.json()
 }
 
@@ -50,7 +30,24 @@ export const contextBridge = {
 export const ipcRenderer = {
     async invoke(channel: string, input?: unknown) {
         if (channel === 'window:is-maximized') return true
-        const {result, bases: urls} = await post('invoke', {channel, input})
+        let bytes: Uint8Array<ArrayBuffer> | undefined
+        if (channel === 'plugins:request') {
+            const message = input as {method: string, args: unknown[]}
+            const [action, request, content] = message.args
+            if (message.method === 'session' && action === 'net.fetch' && request && typeof request === 'object' &&
+                'body' in request && request.body instanceof Uint8Array) {
+                bytes = new Uint8Array(request.body)
+                input = {...message, args: [action, {...request, body: undefined}]}
+            } else if (message.method === 'dialog' && action === 'save') {
+                if (content !== undefined) {
+                    if (!(content instanceof Uint8Array) || !content.byteLength || !(content.buffer instanceof ArrayBuffer) ||
+                        content.buffer.byteLength > 32 * 1024 * 1024) return {ok: false, error: '文件内容无效或过大。'}
+                    bytes = new Uint8Array(content)
+                }
+                input = {...message, args: [action, request]}
+            }
+        }
+        const {result, bases: urls} = await post('invoke', {channel, input}, bytes)
         for (const [id, url] of Object.entries(urls as Record<string, string>)) bases.set(id, url)
         return result
     },

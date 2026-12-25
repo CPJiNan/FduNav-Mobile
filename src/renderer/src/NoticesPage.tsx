@@ -17,7 +17,7 @@ export function NoticesPage({onLogin, noticeToOpen, onNoticeOpened}: {
     onLogin: () => void; noticeToOpen?: Notice | null; onNoticeOpened?: () => void
 }) {
     const [list, setList] = useState<NoticeList>({items: [], updatedAt: null, sources: []})
-    const [loading, setLoading] = useState(!!window.notices)
+    const [loading, setLoading] = useState(!!window.fdunav?.host.notices)
     const [error, setError] = useState('')
     const [readError, setReadError] = useState('')
     const [readCandidates, setReadCandidates] = useState<Notice[] | null>(null)
@@ -50,7 +50,7 @@ export function NoticesPage({onLogin, noticeToOpen, onNoticeOpened}: {
     const listVersion = useRef(0)
     const summaryRequest = useRef(0)
     const detailScroll = useRef<HTMLDivElement>(null)
-    const api = window.notices
+    const api = window.fdunav?.host.notices
 
     useEffect(() => {
         mounted.current = true

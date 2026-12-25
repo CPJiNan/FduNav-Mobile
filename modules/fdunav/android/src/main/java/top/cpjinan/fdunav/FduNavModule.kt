@@ -4,6 +4,7 @@ import android.app.AlertDialog
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.webkit.CookieManager
+import android.webkit.WebStorage
 import android.widget.EditText
 import java.io.File
 import android.os.Handler
@@ -72,8 +73,9 @@ class FduNavModule : Module() {
                 if (!complete) DocumentsContract.deleteDocument(resolver, target)
             }
         }
-        AsyncFunction("seed") { list: List<Map<String,String>>, promise: Promise ->
+        AsyncFunction("seed") { list: List<Map<String,String>>, origins: List<String>, promise: Promise ->
             Handler(Looper.getMainLooper()).post {
+                origins.forEach { WebStorage.getInstance().deleteOrigin(it) }
                 val store = CookieManager.getInstance()
                 store.removeAllCookies {
                     fun next(i: Int) {

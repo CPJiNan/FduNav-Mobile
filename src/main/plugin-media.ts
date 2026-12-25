@@ -20,7 +20,7 @@ interface MediaGrant {
     pluginId: string
     target: URL
     auth: 'fudan-uis' | undefined
-    parent: BrowserWindow
+    parent: BrowserWindow | null
     check: () => void
     controller: AbortController
     expires: number
@@ -39,6 +39,10 @@ export function createMediaGrant(options: Omit<MediaGrant, 'expires'>) {
         grants.delete(token)
     }, {once: true})
     return {token, expires}
+}
+
+export function revokeMediaGrants(pluginId: string) {
+    for (const grant of grants.values()) if (grant.pluginId === pluginId) grant.controller.abort()
 }
 
 export function invalidateMediaGrants(parent?: BrowserWindow) {
@@ -72,7 +76,7 @@ function clampRange(value: string | null) {
     return 'bytes=' + start + '-' + Math.min(end, start + rangeLimit - 1)
 }
 
-export async function serveMedia(request: Request, url: URL, accounts: AccountService, hosts: string[]): Promise<Response> {
+export async function serveMedia(request: Request, url: URL, accounts: AccountService): Promise<Response> {
     const grant = grants.get(url.pathname.slice('/__media/'.length))
     if (!grant || grant.pluginId !== url.hostname || grant.expires <= Date.now()) return new Response(null, {status: 404})
     const range = clampRange(request.headers.get('range'))
@@ -104,7 +108,7 @@ export async function serveMedia(request: Request, url: URL, accounts: AccountSe
         if ([301, 302, 303, 307, 308].includes(status) && response.headers.location) {
             response.destroy()
             try {
-                target = redirectTarget(target, response.headers.location, hosts, method, Boolean(grant.auth))
+                target = redirectTarget(target, response.headers.location, [target.origin], method, Boolean(grant.auth))
             } catch {
                 return new Response(null, {status: 502})
             }

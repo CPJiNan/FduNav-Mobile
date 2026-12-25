@@ -1,4 +1,5 @@
 import {send} from '../mobile/bridge'
+import {hostEvents} from './host-events'
 import {type BusinessContext, type RegisterBusinessHandler, reloadCliWindow} from './business-handlers'
 import {type BrowserWindow, shell} from '../mobile/platform'
 import {browserCookies} from './auth-cookies'
@@ -30,7 +31,7 @@ import {readCampusCardWithBrowser} from './campus-card-browser'
 import {resolveCourseReplay} from './course-replay-browser'
 import {courseReplayLoginUrl, courseReplayUrl} from './course-replay-data'
 import {syncMyFudanPreferences} from './my-fudan-preferences'
-import {publishCliPreferences} from './message-preferences'
+import {publishPreferences} from './message-preferences'
 
 const signedOut = (): AccountState => ({username: null, status: 'signed-out', lastLogin: null, message: ''})
 
@@ -342,7 +343,7 @@ export async function registerAccountHandlers(db: AppDatabase, register: Registe
         try {
             const preferences = await syncMyFudanPreferences(service, db, parent)
             const current = service.getState()
-            if (current.username === owner.username && current.lastLogin === owner.lastLogin) publishCliPreferences(event, preferences)
+            if (current.username === owner.username && current.lastLogin === owner.lastLogin) publishPreferences(preferences)
         } catch {
         }
         return service.getState()
@@ -354,6 +355,7 @@ export async function registerAccountHandlers(db: AppDatabase, register: Registe
         if (theme !== 'light' && theme !== 'dark' && theme !== 'auto') throw new AuthError('主题选项无效。')
         db.setTheme(theme)
         send('theme', theme)
+        hostEvents.emit('change', 'theme:changed', theme)
         return theme
     })
     return service

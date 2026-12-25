@@ -7,6 +7,7 @@ import {createBrotliDecompress, createGunzip, createInflate} from 'node:zlib'
 import type {ExternalRequest} from '../shared/plugin-access'
 import {pickResponseHeaders, responseHeaderNames} from './plugin-headers'
 import {checkedTarget} from './plugin-hosts'
+import type {CookieJar} from 'tough-cookie'
 
 const byteLimit = 8 * 1024 * 1024
 const requestHeaders = new Set(['accept', 'accept-language', 'access-token', 'content-type'])
@@ -77,14 +78,14 @@ function prepareRequest(input: ExternalRequest, method: string, cookie?: string)
         headers[key.toLowerCase()] = value
     }
     const rawBody: unknown = input.body
-    let body: string | undefined
-    if (rawBody === undefined || typeof rawBody === 'string') body = rawBody
+    let body: string | Uint8Array | undefined
+    if (rawBody === undefined || typeof rawBody === 'string' || rawBody instanceof Uint8Array) body = rawBody
     else {
         if (!rawBody || typeof rawBody !== 'object' || Array.isArray(rawBody)) throw new Error('请求体格式无效')
         body = JSON.stringify(rawBody)
         headers['content-type'] ??= 'application/json'
     }
-    if (body !== undefined && (['GET', 'HEAD'].includes(method) || Buffer.byteLength(body) > 262144)) throw new Error('请求体无效或过大')
+    if (body !== undefined && (['GET', 'HEAD'].includes(method) || Buffer.byteLength(body) > 32 * 1024 * 1024)) throw new Error('请求体无效或过大')
     if (cookie) headers.cookie = cookie
     return {format, requestedHeaders, headers, body}
 }
@@ -109,10 +110,12 @@ async function decodeResponse(response: IncomingMessage, status: number, method:
     return {status, ok: status >= 200 && status < 300, headers: responseHeaders, body: result}
 }
 
-export async function network(input: ExternalRequest, hosts: string[], signal: AbortSignal, cookie?: string) {
+export async function network(input: ExternalRequest, hosts: string[], signal: AbortSignal, session?: string | CookieJar) {
     let url = checkedTarget(input.url, hosts)
     const method = input.method ?? 'GET'
     if (!['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD'].includes(method)) throw new Error('请求方法无效')
+    const jar = typeof session === 'object' ? session : undefined
+    const cookie = typeof session === 'string' ? session : await jar?.getCookieString(url.href)
     const options = prepareRequest(input, method, cookie)
     const {headers, body} = options
     for (let hop = 0; hop <= 5; hop++) {
@@ -130,7 +133,14 @@ export async function network(input: ExternalRequest, hosts: string[], signal: A
         })
         try {
             const status = response.statusCode ?? 0
+            if (jar) {
+                for (const value of response.headers['set-cookie'] ?? []) await jar.setCookie(value, url.href, {ignoreError: true})
+            }
             if ([301, 302, 303, 307, 308].includes(status) && response.headers.location) {
+                if (jar) {
+                    const location = redirectTarget(url, response.headers.location, hosts, method).href
+                    return {status, ok: false, headers: {location}, body: ''}
+                }
                 if (cookie || input.auth || !['GET', 'HEAD'].includes(method)) throw new Error('该请求不允许重定向')
                 url = redirectTarget(url, response.headers.location, hosts, method, Object.hasOwn(headers, 'access-token'))
                 continue

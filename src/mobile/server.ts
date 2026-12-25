@@ -62,9 +62,9 @@ export function pluginBase(id: string) {
         if (result.ok && result.body && type?.includes('javascript')) {
             const origin = 'http://' + req.headers.host
             const code = (await result.text())
-                .replace(/window\.location\.protocol\s*!==?\s*([`'"])fdunav-plugin:\1/g,
-                    'window.location.origin!==' + JSON.stringify(origin))
-                .replace(/window\.location\.hostname(?=\s*!==?\s*[\w$]+\.pluginId)/g, JSON.stringify(id))
+                .replace(/window\.location\.protocol(?=\s*[!=]==?\s*(?:[`'"]fdunav-plugin:?[`'"]|[\w$]+\s*\+\s*[`'"]:[`'"]|`\$\{(?:[\w$]+|['"]fdunav-plugin['"])\}:`))/g,
+                    '(window.location.origin===' + JSON.stringify(origin) + '?"fdunav-plugin:":"")')
+                .replace(/window\.location\.hostname(?=\s*[!=]==?\s*(?:\(\s*[\w$]+\.apiVersion\s*===?\s*1\s*\?\s*)?[\w$]+\.(?:pluginId|manifest\??\.id))/g, JSON.stringify(id))
             result.headers.delete('content-length')
             res.writeHead(result.status, Object.fromEntries(result.headers)).end(code)
             return
@@ -78,8 +78,7 @@ export function pluginBase(id: string) {
 }
 
 async function requestBody(req: IncomingMessage) {
-    const save = req.headers['x-fdunav-save']
-    const limit = save ? 32 * 1024 * 1024 : 64 * 1024 * 1024
+    const limit = 64 * 1024 * 1024
     let size = 0
     const chunks: Buffer[] = []
     for await (const chunk of req) {
@@ -87,16 +86,21 @@ async function requestBody(req: IncomingMessage) {
         if (size > limit) throw new Error()
         chunks.push(chunk)
     }
-    if (typeof save === 'string' && save && req.url === '/invoke') {
-        const {pluginId, requestId, suggestedName, type} = JSON.parse(decodeURIComponent(save))
-        const bytes = Buffer.concat(chunks, size)
-        return {
-            channel: 'plugins:access', input: {
-                pluginId, action: 'transfer.save', input: {requestId, suggestedName, content: {type, bytes}}
-            }
-        }
+    const payload = Buffer.concat(chunks, size)
+    if (req.url === '/invoke' && req.headers['content-type'] === 'application/octet-stream') {
+        const offset = payload.indexOf(10)
+        if (offset < 1 || size - offset - 1 > 32 * 1024 * 1024) throw new Error('请求体无效或过大')
+        const message = JSON.parse(payload.toString('utf8', 0, offset))
+        if (message.channel !== 'plugins:request' || !Array.isArray(message.input?.args)) throw new Error('请求体格式无效')
+        const {method, args} = message.input
+        if (method === 'session' && args[0] === 'net.fetch') {
+            args[1].body = payload.subarray(offset + 1)
+        } else if (method === 'dialog' && args[0] === 'save' && args.length === 2) {
+            args.push(new Uint8Array(payload.subarray(offset + 1)))
+        } else throw new Error('请求体格式无效')
+        return message
     }
-    return JSON.parse(Buffer.concat(chunks, size).toString())
+    return JSON.parse(payload.toString())
 }
 
 const mime: Record<string, string> = {
@@ -160,13 +164,6 @@ export async function startServer(call: Command) {
             const bases: Record<string, string> = Object.create(null)
             if (result && typeof result === 'object' && 'data' in result && result.data) {
                 const data = result.data as { installed?: { manifest: { id: string } }[], manifest?: { id: string } }
-                if (input.channel === 'plugins:access' && 'bytes' in data && data.bytes instanceof Uint8Array &&
-                    'type' in data && typeof data.type === 'string') {
-                    res.setHeader('Content-Type', 'application/octet-stream')
-                    res.setHeader('X-FduNav-File-Type', data.type)
-                    res.end(data.bytes)
-                    return
-                }
                 const ids = input.channel === 'plugins:get' ? data.installed?.map(p => p.manifest.id) :
                     input.channel === 'plugins:widget-context' && data.manifest ? [data.manifest.id] : []
                 for (const id of ids ?? []) bases[id] = await pluginBase(id)
