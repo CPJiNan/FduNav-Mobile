@@ -1,3 +1,4 @@
+import {dismissPanel} from './dialog-motion'
 import {useEffect, useRef, useState} from 'react'
 import type {ChatSession} from '../../shared/chat'
 import {Icon} from './Icon'
@@ -17,6 +18,7 @@ export function ChatHistory({sessions, selectedId, disabled, onAction, onClose}:
     const [title, setTitle] = useState('')
     const [error, setError] = useState('')
     const dialog = useRef<HTMLDialogElement>(null)
+    const dismissRename = () => void dismissPanel(dialog.current, () => setAction(null))
     const search = useRef<HTMLInputElement>(null)
     const searchTrigger = useRef<HTMLButtonElement>(null)
     const list = useRef<HTMLElement>(null)
@@ -34,7 +36,8 @@ export function ChatHistory({sessions, selectedId, disabled, onAction, onClose}:
         if (!action || disabled) return
         const ok = await onAction(action.kind === 'delete' ? {kind: 'delete', id: action.session.id}
             : {kind: 'rename', id: action.session.id, title: title.trim()})
-        if (ok) setAction(null)
+        if (ok && action.kind === 'rename') dismissRename()
+        else if (ok) setAction(null)
         else setError('操作未完成，请关闭窗口查看错误详情后重试。')
     }
 
@@ -115,10 +118,9 @@ export function ChatHistory({sessions, selectedId, disabled, onAction, onClose}:
         {action?.kind === 'rename' &&
             <dialog ref={dialog} className="calendar-dialog chat-rename-dialog" aria-label="重命名对话"
                     onCancel={event => {
-                        if (disabled) event.preventDefault(); else setAction(null)
-                    }} onClose={() => {
-                setAction(null);
-            }}>
+                        event.preventDefault()
+                        if (!disabled) dismissRename()
+                    }}>
                 <form onSubmit={event => {
                     event.preventDefault();
                     void perform()
@@ -131,9 +133,7 @@ export function ChatHistory({sessions, selectedId, disabled, onAction, onClose}:
                     {error && <p className="chat-error" role="alert">{error}</p>}
                     <div className="calendar-dialog-actions">
                         <button type="button" className="secondary-button" disabled={disabled}
-                                onClick={() => {
-                                    setAction(null);
-                                }}>取消
+                                onClick={dismissRename}>取消
                         </button>
                         <button type="submit" className="primary-button" disabled={disabled || !title.trim()}>保存名称
                         </button>

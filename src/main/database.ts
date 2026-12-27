@@ -1,3 +1,4 @@
+import type {DashboardLayout} from '../shared/dashboard-layout'
 import type {ChatTraceEvent} from '../shared/agent'
 import type {Memory} from '../shared/memory'
 import {validateMemory} from '../shared/memory'
@@ -942,7 +943,7 @@ export class AppDatabase {
         return row ? JSON.parse(String(row.value)) : null
     }
 
-    saveDashboardLayout(items: string[]) {
+    saveDashboardLayout(items: DashboardLayout) {
         this.db.prepare("INSERT INTO preferences (key, value) VALUES ('dashboard_layout', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
             .run(JSON.stringify(items))
     }

@@ -1,3 +1,4 @@
+import {dismissPanel} from './dialog-motion'
 import {type FormEvent, useEffect, useRef, useState} from 'react'
 import {
     calendarDate,
@@ -30,10 +31,11 @@ export function CalendarEventDialog({
     onClose: () => void;
     initial?: CalendarEventInput;
     confirmDraft?: (draft: CalendarEventInput) => Promise<import('../../shared/accounts').Result<null>>;
-    onSaved: (event: CalendarEvent) => void;
-    onRemoved: (id: string) => void
+    onSaved?: (event: CalendarEvent) => void;
+    onRemoved?: (id: string) => void
 }) {
     const dialog = useRef<HTMLDialogElement>(null)
+    const closing = useRef(false)
     const titleInput = useRef<HTMLInputElement>(null)
     const reminderEdited = useRef(false)
     const [loadingDefaultReminder, setLoadingDefaultReminder] = useState(create && !!window.fdunav?.host.notificationSettings)
@@ -94,9 +96,23 @@ export function CalendarEventDialog({
         setError('')
     }
 
+    async function dismiss(after?: () => void) {
+        const panel = dialog.current
+        if (!panel || closing.current) return
+        closing.current = true
+        await dismissPanel(panel, () => {
+            after?.()
+            onClose()
+        })
+    }
+
+    function requestDismiss() {
+        if (!busy) void dismiss()
+    }
+
     async function save(event: FormEvent) {
         event.preventDefault()
-        if (busy || loadingDefaultReminder) return
+        if (busy || closing.current || loadingDefaultReminder) return
         if (!window.fdunav?.host.calendar) {
             setError('日程服务未加载，请重启应用后再保存。');
             return
@@ -111,15 +127,14 @@ export function CalendarEventDialog({
         try {
             if (confirmDraft) {
                 const result = await confirmDraft(validated.data)
-                if (result.ok) onClose()
+                if (result.ok) await dismiss()
                 else setError(result.error)
                 return
             }
             const result = await window.fdunav?.host.calendar.save(validated.data)
             if (!result.ok) setError(result.error)
             else {
-                onSaved(result.data);
-                onClose()
+                await dismiss(() => onSaved?.(result.data))
             }
         } catch {
             setError('无法保存日程，请重试。')
@@ -157,8 +172,8 @@ export function CalendarEventDialog({
             const result = await window.fdunav?.host.calendar.remove(item.event.id)
             if (!result.ok) setError(result.error)
             else {
-                onRemoved(item.event.id);
-                onClose()
+                const id = item.event.id
+                await dismiss(() => onRemoved?.(id))
             }
         } catch {
             setError('无法删除日程，请重试。')
@@ -167,20 +182,23 @@ export function CalendarEventDialog({
         }
     }
 
-    return <dialog className="calendar-dialog" ref={dialog}
+    return <dialog className="calendar-dialog calendar-event-panel" ref={dialog}
                    aria-label={editing ? (create ? '新建日程' : '编辑日程') : '日程详情'}
                    onCancel={event => {
-                       if (busy) event.preventDefault()
-                   }} onClose={onClose}
+                       event.preventDefault()
+                       requestDismiss()
+                   }} onClose={() => {
+                       if (!closing.current) onClose()
+                   }}
                    onClick={event => {
                        if (busy || event.target !== dialog.current) return
                        const bounds = event.currentTarget.getBoundingClientRect()
                        if (event.clientX < bounds.left || event.clientX > bounds.right ||
-                           event.clientY < bounds.top || event.clientY > bounds.bottom) onClose()
+                           event.clientY < bounds.top || event.clientY > bounds.bottom) requestDismiss()
                    }}>
         <div className="calendar-dialog-header">
             <strong>{editing ? (create ? '新建日程' : '编辑日程') : item?.title}</strong>
-            <button type="button" className="icon-button" aria-label="关闭日程" disabled={busy} onClick={onClose}><Icon
+            <button type="button" className="icon-button" aria-label="关闭日程" disabled={busy} onClick={requestDismiss}><Icon
                 name="close"/></button>
         </div>
         {editing ? <form className="calendar-event-form" onSubmit={event => void save(event)}>
@@ -231,7 +249,7 @@ export function CalendarEventDialog({
                                  }}/></label>
             {error && <p className="account-error" role="alert">{error}</p>}
             <div className="calendar-dialog-actions">
-                <button type="button" className="secondary-button" disabled={busy} onClick={onClose}>取消</button>
+                <button type="button" className="secondary-button" disabled={busy} onClick={requestDismiss}>取消</button>
                 <button type="submit" className="primary-button"
                         disabled={busy || loadingDefaultReminder}>{busy ? '正在保存…' : '保存'}</button>
             </div>

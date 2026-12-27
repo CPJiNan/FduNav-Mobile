@@ -836,7 +836,7 @@
     white-space: pre;
 }
 
-@media (max-width: 680px) {
+@media screen {
     .plugins-heading {
         width: 100%;
     }

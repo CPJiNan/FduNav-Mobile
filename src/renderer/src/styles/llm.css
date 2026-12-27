@@ -57,6 +57,10 @@
     background: var(--color-on-accent);
 }
 
+.llm-panel > .llm-error {
+    padding-top: var(--space-3);
+}
+
 .llm-actions {
     display: flex;
     flex-wrap: wrap;
@@ -142,13 +146,32 @@
     color: var(--color-text-muted);
 }
 
-.llm-prompt-section.is-expanded > .llm-prompt-heading {
-    border-radius: var(--radius-md) var(--radius-md) 0 0;
-    border-bottom: var(--border-width) solid var(--color-border-subtle);
+.llm-prompt-body {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    overflow: hidden;
 }
 
-.llm-prompt-body {
+.llm-prompt-body > div {
+    min-height: 0;
+    overflow: hidden;
+}
+
+.llm-prompt-inner {
+    border-top: var(--border-width) solid var(--color-border-subtle);
     padding: var(--space-4);
+}
+
+.llm-prompt-section.is-expanded .llm-prompt-body {
+    grid-template-rows: 1fr;
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .llm-prompt-body {
+        transition: grid-template-rows 230ms var(--ease-page), opacity 130ms ease;
+    }
 }
 
 .llm-tool-prompts {
