@@ -6,8 +6,13 @@ import {Icon} from './Icon'
 import './styles/calendar.css'
 
 export function TodoDialog({draft, busy, error, onChange, onSave, onClose, onRemove}: {
-    draft: TodoInput; busy: boolean; error: string;
-    onChange: (draft: TodoInput) => void; onSave: () => Promise<boolean>; onClose: () => void; onRemove?: () => Promise<boolean>
+    draft: TodoInput;
+    busy: boolean;
+    error: string;
+    onChange: (draft: TodoInput) => void;
+    onSave: () => Promise<boolean>;
+    onClose: () => void;
+    onRemove?: () => Promise<boolean>
 }) {
     const dialog = useRef<HTMLDialogElement>(null)
     const title = useRef<HTMLInputElement>(null)
@@ -89,7 +94,8 @@ export function TodoDialog({draft, busy, error, onChange, onSave, onClose, onRem
                                 else if (!closing.current && await onRemove()) await dismiss()
                             }}>
                         {confirmRemove ? '确认删除' : '删除'}</button>}
-                <button type="button" className="secondary-button" disabled={busy} onClick={() => void dismiss()}>取消</button>
+                <button type="button" className="secondary-button" disabled={busy} onClick={() => void dismiss()}>取消
+                </button>
                 <button type="submit" className="primary-button" disabled={busy}>{busy ? '正在保存…' : '保存'}</button>
             </div>
         </form>

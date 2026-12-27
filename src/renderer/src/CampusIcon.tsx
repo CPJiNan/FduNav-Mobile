@@ -15,7 +15,7 @@ const shapes: Partial<Record<IconName, string>> = {
     more: 'M2 6Q2 2 6 2H8Q11 2 11 6V8Q11 11 8 11H6Q2 11 2 8ZM14 3L17 1Q18 0 19 1L23 5Q24 6 23 7L19 11Q18 12 17 11L13 7Q12 6 14 3ZM2 16Q2 13 6 13H8Q11 13 11 16V19Q11 22 8 22H6Q2 22 2 19ZM13 16Q13 13 16 13H19Q22 13 22 16V19Q22 22 19 22H16Q13 22 13 19Z'
 }
 
-export function CampusIcon({name}: {name: IconName}) {
+export function CampusIcon({name}: { name: IconName }) {
     const path = shapes[name]
     if (!path) return <Icon name={name}/>
     return <svg className="icon campus-icon" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">

@@ -52,7 +52,9 @@ function PromptSection({id, label, onReset, children}: {
             {onReset && <ResetPromptButton label={label} onReset={onReset}/>}
         </div>
         <div id={`${id}-body`} className="llm-prompt-body" inert={!expanded} aria-hidden={!expanded}>
-            <div><div className="llm-prompt-inner">{children}</div></div>
+            <div>
+                <div className="llm-prompt-inner">{children}</div>
+            </div>
         </div>
     </section>
 }

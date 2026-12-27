@@ -328,7 +328,8 @@ export function NoticesPage({onLogin, noticeToOpen, onNoticeOpened}: {
         <div className="notice-detail-bar">
             <button type="button" className="text-button" aria-label="返回通知列表" onClick={() => navigate(() => {
                 setSelected(null)
-            }, 'back')}><Icon name="arrow"/>返回通知列表</button>
+            }, 'back')}><Icon name="arrow"/>返回通知列表
+            </button>
             <button type="button" className="text-button" onClick={() => void openSource()}>
                 查看原文<Icon name="external"/>
             </button>
@@ -443,7 +444,8 @@ export function NoticesPage({onLogin, noticeToOpen, onNoticeOpened}: {
                             setBatchReadError('')
                             setReadCandidates(unreadItems)
                         }}><Icon name="clean"/></button>
-                <button type="button" className="icon-button" aria-label="AI 摘要" title="AI 摘要" aria-pressed={multiSelect}
+                <button type="button" className="icon-button" aria-label="AI 摘要" title="AI 摘要"
+                        aria-pressed={multiSelect}
                         onClick={() => {
                             setMultiSelect(value => !value);
                             setChecked([])
@@ -530,8 +532,12 @@ export function NoticesPage({onLogin, noticeToOpen, onNoticeOpened}: {
                             onPointerDown={event => {
                                 if (event.isPrimary && event.pointerType === 'touch') event.currentTarget.dataset.pressed = ''
                             }}
-                            onPointerUp={event => { delete event.currentTarget.dataset.pressed }}
-                            onPointerCancel={event => { delete event.currentTarget.dataset.pressed }}>
+                            onPointerUp={event => {
+                                delete event.currentTarget.dataset.pressed
+                            }}
+                            onPointerCancel={event => {
+                                delete event.currentTarget.dataset.pressed
+                            }}>
                     {multiSelect && <label>
                         <input type="checkbox" aria-label={`选择通知：${item.title}`} checked={checked.includes(key)}
                                onChange={event => {

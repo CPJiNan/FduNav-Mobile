@@ -207,9 +207,9 @@ function kindMeta(kind: DailyItem['kind']): { label: string; icon: IconName } {
     return {label: '动态', icon: 'notices'}
 }
 
-function TodayList({filter, children}: {filter: Filter; children: ReactNode}) {
+function TodayList({filter, children}: { filter: Filter; children: ReactNode }) {
     const panel = useRef<HTMLDivElement>(null)
-    const previous = useRef<{filter: Filter; height: number} | null>(null)
+    const previous = useRef<{ filter: Filter; height: number } | null>(null)
     useLayoutEffect(() => {
         const node = panel.current
         const list = node?.firstElementChild
@@ -427,7 +427,8 @@ export function DailyReportPage({onMail}: { onMail: (m: MailItem) => void }) {
                     </span>
                 </div>
                 <div className="daily-meta">
-                    {i.kind !== 'event' && <span className="daily-kind-label"><Icon name={kind.icon}/>{kind.label}</span>}
+                    {i.kind !== 'event' &&
+                        <span className="daily-kind-label"><Icon name={kind.icon}/>{kind.label}</span>}
                     {i.place && <span className="daily-place"><Icon name="map-pin"/>{i.place}</span>}
                     {sources.length > 0 && <span className="daily-sources">
                         {sources.map(label => <span key={label} className="daily-source-tag">{label}</span>)}
@@ -470,9 +471,9 @@ export function DailyReportPage({onMail}: { onMail: (m: MailItem) => void }) {
                         <Icon name="external"/>查看作业
                     </button>}
                     {!history && !pending && i.todo && <button type="button" className="daily-action-btn"
-                                                                            onClick={() => {
-                                                                                edit(i);
-                                                                            }}>
+                                                               onClick={() => {
+                                                                   edit(i);
+                                                               }}>
                         <Icon name="pencil"/>编辑
                     </button>}
                     {!history && pending && <button type="button" className="daily-action-btn is-ghost"
@@ -482,7 +483,7 @@ export function DailyReportPage({onMail}: { onMail: (m: MailItem) => void }) {
                 </div>
             </div>
             {!history && !pending && i.event && <button type="button" className="daily-edit-event"
-                    aria-label={'编辑日程：' + i.title} onClick={() => edit(i)}>
+                                                        aria-label={'编辑日程：' + i.title} onClick={() => edit(i)}>
                 <Icon name="pencil"/>
             </button>}
         </article>

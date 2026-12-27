@@ -11,9 +11,11 @@ const filters = [{value: 'pending', label: '未完成'}, {value: 'completed', la
     label: '全部'
 }] as const
 type Filter = typeof filters[number]['value']
+
 async function waitForAnimation(node: Element | null, name: string) {
     const animation = node?.getAnimations?.().find(item => 'animationName' in item && item.animationName === name)
-    await animation?.finished.catch(() => {})
+    await animation?.finished.catch(() => {
+    })
 }
 
 const emptyTodo = (): TodoInput => ({
@@ -352,14 +354,15 @@ export function TodosPage() {
                                 disabled={busy || editing || syncing}
                                 title={todo.completed ? '标记为待完成' : '标记为已完成'}
                                 aria-label={`${todo.completed ? '标记为待完成' : '标记为已完成'}：${todo.title}${overdue ? '，已逾期' : ''}`}
-                                onClick={event => void toggleCompleted(todo, event.currentTarget.closest('li'))}><Icon name="check"/></button>
+                                onClick={event => void toggleCompleted(todo, event.currentTarget.closest('li'))}><Icon
+                            name="check"/></button>
                         <button className="todo-content" type="button"
                                 disabled={busy || syncing || editing || toggling.size > 0}
                                 aria-label={`${todo.elearning ? '打开作业' : '编辑待办'}：${todo.title}${overdue ? '，已逾期' : ''}`}
                                 onClick={() => {
                                     todo.elearning ? void openAssignment(todo) : openEditor(todo);
                                 }}>
-                        <span className="todo-title"><span className="todo-title-text">{todo.title}</span></span>
+                            <span className="todo-title"><span className="todo-title-text">{todo.title}</span></span>
                             {todo.notes && <span className="todo-notes">{todo.notes}</span>}
                             {todo.dueDate && <span
                                 className={`todo-due${overdue ? ' is-overdue' : ''}`}>

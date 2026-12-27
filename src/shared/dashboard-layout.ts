@@ -1,8 +1,8 @@
 export const defaultLayout = ['agenda', 'todos', 'card', 'library', 'news', 'mail', 'weather'] as const
 export type WidgetId = typeof defaultLayout[number]
 export type SizeTarget = WidgetId | 'banner'
-export type WidgetSize = {columns: 1 | 2; rows: 1 | 2 | 3}
-export type DashboardLayout = {order: WidgetId[]; sizes: Partial<Record<SizeTarget, WidgetSize>>}
+export type WidgetSize = { columns: 1 | 2; rows: 1 | 2 | 3 }
+export type DashboardLayout = { order: WidgetId[]; sizes: Partial<Record<SizeTarget, WidgetSize>> }
 
 const single = {columns: 1, rows: 1} as const
 const wide = {columns: 2, rows: 1} as const
@@ -73,7 +73,7 @@ function nearestStep(value: number, steps: readonly number[]) {
     return steps.reduce((best, step) => Math.abs(step - value) < Math.abs(best - value) ? step : best)
 }
 
-export function readDashboardLayout(input: unknown, grid?: {width: number; gap: number}): DashboardLayout | null {
+export function readDashboardLayout(input: unknown, grid?: { width: number; gap: number }): DashboardLayout | null {
     const value = Array.isArray(input) ? {order: input, sizes: {}} : input
     if (!value || typeof value !== 'object' || !('order' in value) || !('sizes' in value)) return null
     const {order, sizes} = value

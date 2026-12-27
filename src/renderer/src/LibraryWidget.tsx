@@ -5,7 +5,7 @@ import {CampusIcon} from './CampusIcon'
 import {Icon} from './Icon'
 import {DashboardSkeleton} from './DashboardSkeleton'
 
-function LibraryCounts({items, stacked}: {items: LibraryCrowding['items']; stacked: boolean}) {
+function LibraryCounts({items, stacked}: { items: LibraryCrowding['items']; stacked: boolean }) {
     const slot = useRef<HTMLDivElement>(null)
     const list = useRef<HTMLDListElement>(null)
 
@@ -33,11 +33,12 @@ function LibraryCounts({items, stacked}: {items: LibraryCrowding['items']; stack
     return stacked ? table : <div className="library-detail" ref={slot}>{table}</div>
 }
 
-export function LibraryWidget({refreshVersion, stacked}: {refreshVersion: number; stacked: boolean}) {
+export function LibraryWidget({refreshVersion, stacked}: { refreshVersion: number; stacked: boolean }) {
     const [data, setData] = useState<LibraryCrowding | null>(null)
     const [busy, setBusy] = useState(true)
     const [error, setError] = useState('')
     const [bookingError, setBookingError] = useState('')
+
     async function reserve() {
         setBookingError('')
         try {
@@ -47,6 +48,7 @@ export function LibraryWidget({refreshVersion, stacked}: {refreshVersion: number
             setBookingError('无法打开座位预约。')
         }
     }
+
     const mounted = useRef(false)
     const pending = useRef(false)
     const previousVersion = useRef(refreshVersion)
@@ -99,7 +101,8 @@ export function LibraryWidget({refreshVersion, stacked}: {refreshVersion: number
         <div className="campus-metric" aria-busy={busy}>
             <div className="dashboard-widget-heading">
                 <h2><CampusIcon name="book"/>{widgetNames.library}</h2>
-                <button type="button" aria-busy={busy} disabled={busy || !api} onClick={() => void load(true)} aria-label="刷新图书馆人数">
+                <button type="button" aria-busy={busy} disabled={busy || !api} onClick={() => void load(true)}
+                        aria-label="刷新图书馆人数">
                     <Icon name="refresh"/>刷新
                 </button>
             </div>
@@ -109,7 +112,7 @@ export function LibraryWidget({refreshVersion, stacked}: {refreshVersion: number
                     {total === null ? '—' : total.toLocaleString('zh-CN')}<small> 人</small>
                 </div>}
                 {total !== null && total > 0 && <div className="library-share" role="img"
-                        aria-label={data.items.map(item => item.name + ' ' + item.count + ' 人').join('，')}>
+                                                     aria-label={data.items.map(item => item.name + ' ' + item.count + ' 人').join('，')}>
                     {data.items.map(item => <span key={item.id} style={{flexGrow: item.count ?? 0}}/>)}
                 </div>}
                 {!data.items.length && <p className="dashboard-empty">暂无图书馆人数数据</p>}

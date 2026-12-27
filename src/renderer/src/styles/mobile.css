@@ -203,10 +203,14 @@ html {
     }
 }
 
-.queue-label { display: none; }
+.queue-label {
+    display: none;
+}
 
 @media screen {
-    .app-shell { --dock-clearance: calc(4.25rem + env(safe-area-inset-bottom, 0px)); }
+    .app-shell {
+        --dock-clearance: calc(4.25rem + env(safe-area-inset-bottom, 0px));
+    }
 
     .app-rail {
         overflow: visible;
@@ -226,10 +230,23 @@ html {
         color: var(--color-text-secondary);
     }
 
-    .app-rail .rail-button.is-active { color: var(--color-accent); }
-    .app-rail .rail-button.is-active::after { display: none; }
-    .app-rail > .rail-button .icon { width: var(--space-5); height: var(--space-5); }
-    .app-rail > .rail-button.is-active .icon { stroke-width: 2.25; }
+    .app-rail .rail-button.is-active {
+        color: var(--color-accent);
+    }
+
+    .app-rail .rail-button.is-active::after {
+        display: none;
+    }
+
+    .app-rail > .rail-button .icon {
+        width: var(--space-5);
+        height: var(--space-5);
+    }
+
+    .app-rail > .rail-button.is-active .icon {
+        stroke-width: 2.25;
+    }
+
     .dock-label {
         font-size: .6875rem;
         font-weight: var(--font-weight-medium);
@@ -278,8 +295,14 @@ html {
         gap: var(--space-2);
     }
 
-    .more-links .rail-bottom { display: contents; }
-    .more-links .queue-label { display: inline; }
+    .more-links .rail-bottom {
+        display: contents;
+    }
+
+    .more-links .queue-label {
+        display: inline;
+    }
+
     .app-rail .more-links .rail-button {
         display: flex;
         align-items: center;
@@ -292,17 +315,41 @@ html {
         background: var(--color-bg-subtle);
         font-size: var(--font-size-sm);
     }
-    .more-links .dock-label { font-size: inherit; }
-    .more-links .rail-button.is-active { background: var(--color-bg-selected); }
+
+    .more-links .dock-label {
+        font-size: inherit;
+    }
+
+    .more-links .rail-button.is-active {
+        background: var(--color-bg-selected);
+    }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    [data-navigation] .workspace-shell { view-transition-name: workspace; }
-    [data-navigation] .app-rail { view-transition-name: dock; }
-    ::view-transition { pointer-events: none; }
-    ::view-transition-group(root), ::view-transition-group(dock) { animation: none; }
-    ::view-transition-group(dock) { z-index: var(--z-dropdown); }
-    ::view-transition-old(root), ::view-transition-old(dock) { display: none; }
+    [data-navigation] .workspace-shell {
+        view-transition-name: workspace;
+    }
+
+    [data-navigation] .app-rail {
+        view-transition-name: dock;
+    }
+
+    ::view-transition {
+        pointer-events: none;
+    }
+
+    ::view-transition-group(root), ::view-transition-group(dock) {
+        animation: none;
+    }
+
+    ::view-transition-group(dock) {
+        z-index: var(--z-dropdown);
+    }
+
+    ::view-transition-old(root), ::view-transition-old(dock) {
+        display: none;
+    }
+
     ::view-transition-new(root), ::view-transition-new(dock) {
         animation: none;
         mix-blend-mode: normal;
@@ -313,33 +360,93 @@ html {
         animation-timing-function: var(--ease-page);
         overflow: clip;
     }
-    ::view-transition-image-pair(workspace) { isolation: isolate; }
+
+    ::view-transition-image-pair(workspace) {
+        isolation: isolate;
+    }
+
     ::view-transition-old(workspace), ::view-transition-new(workspace) {
         animation: leave-page var(--duration-page) var(--ease-page) both;
         mix-blend-mode: plus-lighter;
     }
-    ::view-transition-new(workspace) { animation-name: enter-page; }
-    [data-navigation=forward]::view-transition-new(workspace) { animation-name: push-page; }
-    [data-navigation=back]::view-transition-old(workspace) { animation-name: pop-page; }
+
+    ::view-transition-new(workspace) {
+        animation-name: enter-page;
+    }
+
+    [data-navigation=forward]::view-transition-new(workspace) {
+        animation-name: push-page;
+    }
+
+    [data-navigation=back]::view-transition-old(workspace) {
+        animation-name: pop-page;
+    }
+
     .app-rail > .rail-button .icon {
         transition: color var(--duration-fast) ease, transform var(--duration-normal) var(--ease-standard);
     }
-    .app-rail > .rail-button.is-active .icon { transform: translateY(-1px) scale(1.06); }
-    .app-rail > .rail-button:active .icon { transform: scale(.9); }
 
-    .calendar-dialog[open] { animation: open-panel var(--duration-normal) var(--ease-standard); }
+    .app-rail > .rail-button.is-active .icon {
+        transform: translateY(-1px) scale(1.06);
+    }
+
+    .app-rail > .rail-button:active .icon {
+        transform: scale(.9);
+    }
+
+    .calendar-dialog[open] {
+        animation: open-panel var(--duration-normal) var(--ease-standard);
+    }
+
     .app-rail button, .dashboard-page button {
         transition: scale var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
     }
-    .app-rail button:enabled:active, .dashboard-page button:not(.dashboard-card-records):enabled:active { scale: .97; }
+
+    .app-rail button:enabled:active, .dashboard-page button:not(.dashboard-card-records):enabled:active {
+        scale: .97;
+    }
 }
 
-@keyframes enter-page { from { opacity: 0; transform: translateY(5px); } }
-@keyframes leave-page { to { opacity: 0; transform: translateY(-3px); } }
-@keyframes push-page { from { opacity: 0; transform: translateX(12%); } }
-@keyframes pop-page { to { opacity: 0; transform: translateX(12%); } }
-@keyframes rise-sheet { from { transform: translateY(100%); } }
-@keyframes open-panel { from { opacity: .65; transform: scale(.97); } }
+@keyframes enter-page {
+    from {
+        opacity: 0;
+        transform: translateY(5px);
+    }
+}
+
+@keyframes leave-page {
+    to {
+        opacity: 0;
+        transform: translateY(-3px);
+    }
+}
+
+@keyframes push-page {
+    from {
+        opacity: 0;
+        transform: translateX(12%);
+    }
+}
+
+@keyframes pop-page {
+    to {
+        opacity: 0;
+        transform: translateX(12%);
+    }
+}
+
+@keyframes rise-sheet {
+    from {
+        transform: translateY(100%);
+    }
+}
+
+@keyframes open-panel {
+    from {
+        opacity: .65;
+        transform: scale(.97);
+    }
+}
 
 [data-motion-copy], [data-motion-copy] * {
     pointer-events: none !important;
@@ -347,16 +454,29 @@ html {
     transition: none !important;
 }
 
-[data-motion-copy] { z-index: 10; }
-dialog[data-motion-copy] { z-index: var(--z-toast); }
+[data-motion-copy] {
+    z-index: 10;
+}
+
+dialog[data-motion-copy] {
+    z-index: var(--z-toast);
+}
 
 @media (prefers-reduced-motion: no-preference) {
     :where(button, a, [role=tab], [role=option], [role=switch], input, select, textarea, summary, .icon) {
         transition: color var(--duration-fast), background-color var(--duration-fast),
-            border-color var(--duration-fast), opacity var(--duration-fast), box-shadow var(--duration-fast);
+        border-color var(--duration-fast), opacity var(--duration-fast), box-shadow var(--duration-fast);
     }
-    dialog[open]::backdrop { animation: backdrop-in var(--duration-normal) ease-out; }
-    @keyframes backdrop-in { from { opacity: 0; } }
+
+    dialog[open]::backdrop {
+        animation: backdrop-in var(--duration-normal) ease-out;
+    }
+
+    @keyframes backdrop-in {
+        from {
+            opacity: 0;
+        }
+    }
 }
 
 .calendar-dialog[data-closing] {
@@ -368,19 +488,30 @@ dialog[data-motion-copy] { z-index: var(--z-toast); }
         --calendar-exit-transform: translateY(8px) scale(.97);
         animation: calendar-event-exit 170ms cubic-bezier(.32, 0, .57, 1) both;
     }
+
     .calendar-dialog[open][data-closing]::backdrop {
         animation: calendar-backdrop-exit 170ms ease-out both;
     }
+
     @media (max-width: 680px) {
         .calendar-dialog[open][data-closing] {
             --calendar-exit-transform: translateY(100%);
         }
     }
 }
+
 @keyframes calendar-event-exit {
-    to { transform: var(--calendar-exit-transform); opacity: 0; }
+    to {
+        transform: var(--calendar-exit-transform);
+        opacity: 0;
+    }
 }
-@keyframes calendar-backdrop-exit { to { opacity: 0; } }
+
+@keyframes calendar-backdrop-exit {
+    to {
+        opacity: 0;
+    }
+}
 
 @media screen {
     body:has(.calendar-dialog:modal) .app-rail {

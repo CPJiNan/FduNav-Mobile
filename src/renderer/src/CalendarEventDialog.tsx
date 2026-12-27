@@ -188,8 +188,8 @@ export function CalendarEventDialog({
                        event.preventDefault()
                        requestDismiss()
                    }} onClose={() => {
-                       if (!closing.current) onClose()
-                   }}
+        if (!closing.current) onClose()
+    }}
                    onClick={event => {
                        if (busy || event.target !== dialog.current) return
                        const bounds = event.currentTarget.getBoundingClientRect()
@@ -198,7 +198,8 @@ export function CalendarEventDialog({
                    }}>
         <div className="calendar-dialog-header">
             <strong>{editing ? (create ? '新建日程' : '编辑日程') : item?.title}</strong>
-            <button type="button" className="icon-button" aria-label="关闭日程" disabled={busy} onClick={requestDismiss}><Icon
+            <button type="button" className="icon-button" aria-label="关闭日程" disabled={busy}
+                    onClick={requestDismiss}><Icon
                 name="close"/></button>
         </div>
         {editing ? <form className="calendar-event-form" onSubmit={event => void save(event)}>
@@ -249,7 +250,8 @@ export function CalendarEventDialog({
                                  }}/></label>
             {error && <p className="account-error" role="alert">{error}</p>}
             <div className="calendar-dialog-actions">
-                <button type="button" className="secondary-button" disabled={busy} onClick={requestDismiss}>取消</button>
+                <button type="button" className="secondary-button" disabled={busy} onClick={requestDismiss}>取消
+                </button>
                 <button type="submit" className="primary-button"
                         disabled={busy || loadingDefaultReminder}>{busy ? '正在保存…' : '保存'}</button>
             </div>

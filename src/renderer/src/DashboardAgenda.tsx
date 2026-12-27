@@ -16,7 +16,8 @@ export function DashboardAgenda({items, minute, loading, error, open}: AgendaPro
     const upcoming = items.find(item => !item.allDay && item.startMinute > minute)
     return <div className="day-agenda">
         <div className="dashboard-widget-heading">
-            <h2>{widgetNames.agenda}{!loading && !error && <span className="dashboard-count">{items.length} 项</span>}</h2>
+            <h2>{widgetNames.agenda}{!loading && !error &&
+                <span className="dashboard-count">{items.length} 项</span>}</h2>
             <button type="button" onClick={open}>日历<Icon name="chevron"/></button>
         </div>
         {error && <p className="dashboard-error" role="alert">{error}</p>}
@@ -37,19 +38,24 @@ export function DashboardAgenda({items, minute, loading, error, open}: AgendaPro
                         <span className="agenda-body">
                             <strong>{item.title}</strong>
                             {(place || teachers) && <span className="agenda-meta">
-                                {place && <span><Icon name="map-pin"/><span className="sr-only">地点：</span>{place}</span>}
-                                {teachers && <span><Icon name="user"/><span className="sr-only">教师：</span>{teachers}</span>}
+                                {place &&
+                                    <span><Icon name="map-pin"/><span className="sr-only">地点：</span>{place}</span>}
+                                {teachers &&
+                                    <span><Icon name="user"/><span className="sr-only">教师：</span>{teachers}</span>}
                             </span>}
                         </span>
                         <span className="agenda-tail">
                             <span className="agenda-time">{item.allDay ? '全天' :
                                 timeLabel(item.startMinute) + ' – ' + timeLabel(item.endMinute)}</span>
                             {status && <span className="agenda-status">
-                                {active && <svg viewBox="0 0 16 16" aria-hidden="true" stroke="currentColor" strokeWidth="2" fill="none">
-                                    <circle cx="8" cy="8" r="6" opacity=".2"/>
-                                    <circle cx="8" cy="8" r="6" pathLength="100" strokeDasharray="100" strokeLinecap="round"
-                                            strokeDashoffset={100 * (item.endMinute - minute) / (item.endMinute - item.startMinute)}/>
-                                </svg>}
+                                {active &&
+                                    <svg viewBox="0 0 16 16" aria-hidden="true" stroke="currentColor" strokeWidth="2"
+                                         fill="none">
+                                        <circle cx="8" cy="8" r="6" opacity=".2"/>
+                                        <circle cx="8" cy="8" r="6" pathLength="100" strokeDasharray="100"
+                                                strokeLinecap="round"
+                                                strokeDashoffset={100 * (item.endMinute - minute) / (item.endMinute - item.startMinute)}/>
+                                    </svg>}
                                 {status}
                             </span>}
                             {past && <span className="sr-only">已结束</span>}

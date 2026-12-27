@@ -21,7 +21,12 @@ function leave(node: HTMLElement, rect: DOMRect, oldText?: string) {
     }
     if (node.isConnected && oldText !== undefined) {
         const source = getComputedStyle(node)
-        Object.assign(copy.style, {font: source.font, color: source.color, textAlign: source.textAlign, letterSpacing: source.letterSpacing})
+        Object.assign(copy.style, {
+            font: source.font,
+            color: source.color,
+            textAlign: source.textAlign,
+            letterSpacing: source.letterSpacing
+        })
     }
     const style = copy.style
     style.setProperty('position', 'fixed', 'important')
@@ -85,6 +90,7 @@ export function installElementMotion() {
     }
 
     let frame = 0
+
     function remember() {
         if (frame) return
         frame = requestAnimationFrame(() => {
@@ -154,7 +160,7 @@ export function installElementMotion() {
         }
 
         const motions = new Map<HTMLElement, Keyframe[]>()
-        const exits = new Map<HTMLElement, {rect: DOMRect; text?: string}>()
+        const exits = new Map<HTMLElement, { rect: DOMRect; text?: string }>()
         const nested = (node: HTMLElement, group: Set<HTMLElement>) => {
             for (let p = node.parentElement; p; p = p.parentElement) if (group.has(p) || running.has(p)) return true
             return false
@@ -209,6 +215,7 @@ export function installElementMotion() {
 
     let scrolling = false
     let scrollTimer = 0
+
     function onScroll() {
         if (reduce.matches) return
         scrolling = true
@@ -228,6 +235,7 @@ export function installElementMotion() {
             attributeFilter: ['data-widget-motion', 'open', 'hidden', 'class', 'aria-current', 'aria-selected', 'aria-expanded', 'aria-pressed', 'aria-checked', 'disabled']
         })
     }
+
     function stop() {
         observer.disconnect()
         intersections.disconnect()
@@ -239,6 +247,7 @@ export function installElementMotion() {
         cancelAnimationFrame(frame)
         frame = 0
     }
+
     const onPreference = () => reduce.matches ? stop() : start()
     reduce.addEventListener('change', onPreference)
     window.addEventListener('resize', remember)

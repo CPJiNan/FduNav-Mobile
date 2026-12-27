@@ -56,7 +56,7 @@ function periodLabel(period: string) {
     return period
 }
 
-function WeatherScene({condition}: {condition: string}) {
+function WeatherScene({condition}: { condition: string }) {
     const scene = useRef<HTMLDivElement>(null)
     useEffect(() => {
         const element = scene.current
@@ -77,14 +77,17 @@ function WeatherScene({condition}: {condition: string}) {
                 <span className="clear-halo"/>
                 <svg viewBox="0 0 120 120" fill="none" className="clear-rays">
                     {Array.from({length: 16}, (_, i) => <path key={i} d={i % 2 ? 'M60 22V15' : 'M60 20V6'}
-                        transform={`rotate(${i * 22.5} 60 60)`} stroke="currentColor" strokeWidth={i % 2 ? 2 : 3.5}
-                        strokeLinecap="round"/>)}
+                                                              transform={`rotate(${i * 22.5} 60 60)`}
+                                                              stroke="currentColor" strokeWidth={i % 2 ? 2 : 3.5}
+                                                              strokeLinecap="round"/>)}
                 </svg>
                 <span className="clear-core"/>
             </div>
             <svg className="clear-clouds" viewBox="0 0 360 70" preserveAspectRatio="none">
-                <path fill="white" opacity=".4" d="M0 38Q27 16 47 36Q64 26 89 52Q129 34 148 59Q165 45 196 53Q205 30 231 37Q247 15 279 36Q293 20 315 28Q330 1 360 9V70H0Z"/>
-                <path fill="white" opacity=".88" d="M0 47Q20 30 34 50Q64 40 79 63Q122 55 158 66Q190 61 222 64Q233 47 256 52Q274 22 310 47Q320 36 332 39Q343 22 360 23V70H0Z"/>
+                <path fill="white" opacity=".4"
+                      d="M0 38Q27 16 47 36Q64 26 89 52Q129 34 148 59Q165 45 196 53Q205 30 231 37Q247 15 279 36Q293 20 315 28Q330 1 360 9V70H0Z"/>
+                <path fill="white" opacity=".88"
+                      d="M0 47Q20 30 34 50Q64 40 79 63Q122 55 158 66Q190 61 222 64Q233 47 256 52Q274 22 310 47Q320 36 332 39Q343 22 360 23V70H0Z"/>
             </svg>
         </>}
         {kind === 'cloudy' && <span className="sky-sun"/>}
@@ -169,7 +172,7 @@ export function useWeather(refreshVersion: number, enabled: boolean) {
     return {data, busy, refreshing, error, load, api}
 }
 
-function ForecastNote({text, warning = false}: {text: string; warning?: boolean}) {
+function ForecastNote({text, warning = false}: { text: string; warning?: boolean }) {
     const [previous, setPrevious] = useState(text)
     useEffect(() => {
         if (text) setPrevious(text)
@@ -183,8 +186,9 @@ function ForecastNote({text, warning = false}: {text: string; warning?: boolean}
                     }
                 }}>
         <div>
-            {(text || previous) && <p key={text || previous} className={warning ? 'forecast-warning' : 'forecast-description'}
-                    role={warning ? 'status' : undefined}>{text || previous}</p>}
+            {(text || previous) &&
+                <p key={text || previous} className={warning ? 'forecast-warning' : 'forecast-description'}
+                   role={warning ? 'status' : undefined}>{text || previous}</p>}
         </div>
     </div>
 }
@@ -195,12 +199,14 @@ function useSelectionSlide(index: number, count: number) {
         const group = ref.current
         const button = group?.children?.[index] as HTMLElement | undefined
         if (!group || !button) return
+
         function update(container: HTMLElement, selected: HTMLElement) {
             container.style.setProperty('--selection-left', selected.offsetLeft + 'px')
             container.style.setProperty('--selection-width', selected.offsetWidth + 'px')
             container.style.setProperty('--selection-top', selected.offsetTop + 'px')
             container.style.setProperty('--selection-height', selected.offsetHeight + 'px')
         }
+
         update(group, button)
         const resize = new ResizeObserver(() => update(group, button))
         resize.observe(group)
@@ -217,7 +223,18 @@ type ForecastProps = ReturnType<typeof useWeather> & {
     onPeriod: (period: number) => void
 }
 
-export function WeatherWidget({data, busy, refreshing, error, load, api, campus, period, onCampus, onPeriod}: ForecastProps) {
+export function WeatherWidget({
+                                  data,
+                                  busy,
+                                  refreshing,
+                                  error,
+                                  load,
+                                  api,
+                                  campus,
+                                  period,
+                                  onCampus,
+                                  onPeriod
+                              }: ForecastProps) {
     const campuses = data?.campuses ?? []
     const days = campus?.days ?? []
     const selected = days[period] ?? days[0]
@@ -227,7 +244,8 @@ export function WeatherWidget({data, busy, refreshing, error, load, api, campus,
     return <div aria-busy={busy}>
         <div className="dashboard-widget-heading">
             <h2>{widgetNames.weather}</h2>
-            <button type="button" aria-busy={refreshing} disabled={busy || !api} onClick={() => void load(true)} aria-label="刷新天气">
+            <button type="button" aria-busy={refreshing} disabled={busy || !api} onClick={() => void load(true)}
+                    aria-label="刷新天气">
                 <Icon name="refresh"/>刷新
             </button>
         </div>
@@ -236,13 +254,16 @@ export function WeatherWidget({data, busy, refreshing, error, load, api, campus,
         {data && !selected && <p className="dashboard-empty">暂无天气数据</p>}
         {campuses.length > 1 && <div ref={campusGroup} className="campus-switch" role="group" aria-label="选择校区">
             {campuses.map(item => <button key={item.id} type="button" aria-pressed={item === campus}
-                    onClick={() => { if (item !== campus) onCampus(item.id) }}>{item.name.replace(/校区$/, '')}</button>)}
+                                          onClick={() => {
+                                              if (item !== campus) onCampus(item.id)
+                                          }}>{item.name.replace(/校区$/, '')}</button>)}
         </div>}
         {campus && selected && <article className="forecast-panel" aria-label={campus.name + '天气'}>
             <div className="forecast-scene" aria-live="polite" aria-atomic="true">
                 <WeatherScene key={selected.condition} condition={selected.condition}/>
                 <div className="forecast-copy" key={campus.id + period}>
-                    <div className="forecast-caption">{campus.name} {periodLabel(selected.period) || '第' + (days.indexOf(selected) + 1) + '时段'}</div>
+                    <div
+                        className="forecast-caption">{campus.name} {periodLabel(selected.period) || '第' + (days.indexOf(selected) + 1) + '时段'}</div>
                     <strong className="forecast-range">{selected.low}°–{selected.high}°</strong>
                     <div className="forecast-condition">{selected.condition}</div>
                     <div className="forecast-facts">
@@ -255,7 +276,7 @@ export function WeatherWidget({data, busy, refreshing, error, load, api, campus,
             <ForecastNote text={selected.description === selected.condition ? '' : selected.description}/>
             {days.length > 1 && <div ref={dayGroup} className="forecast-days" role="group" aria-label="切换预报时段">
                 {days.map((day, index) => <button type="button" key={day.period + index}
-                        aria-pressed={day === selected} onClick={() => onPeriod(index)}>
+                                                  aria-pressed={day === selected} onClick={() => onPeriod(index)}>
                     <span>{periodLabel(day.period) || '时段 ' + (index + 1)}</span>
                     <WeatherGlyph condition={day.condition}/>
                     <span>{day.condition}</span>

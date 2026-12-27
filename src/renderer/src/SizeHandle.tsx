@@ -1,7 +1,14 @@
 import {dismissPanel} from './dialog-motion'
 import {useLayoutEffect, useRef} from 'react'
 import {createPortal, flushSync} from 'react-dom'
-import {bannerHeights, nearestSize, rowMinimum, widgetSizes, type SizeTarget, type WidgetSize} from '../../shared/dashboard-layout'
+import {
+    bannerHeights,
+    nearestSize,
+    rowMinimum,
+    type SizeTarget,
+    type WidgetSize,
+    widgetSizes
+} from '../../shared/dashboard-layout'
 import {widgetNames} from './widgetNames'
 import {Icon} from './Icon'
 import './styles/widget-size.css'
@@ -46,18 +53,22 @@ function settle(node: HTMLElement, commit: () => void) {
         const dx = from.left - to.left, dy = from.top - to.top
         if (!to.width || !to.height || (!dx && !dy && from.width === to.width && from.height === to.height)) return
         item.animate([
-            {transformOrigin: '0 0', transform: `translate(${dx}px, ${dy}px) scale(${from.width / to.width}, ${from.height / to.height})`},
+            {
+                transformOrigin: '0 0',
+                transform: `translate(${dx}px, ${dy}px) scale(${from.width / to.width}, ${from.height / to.height})`
+            },
             {transformOrigin: '0 0', transform: 'none'}
         ], {duration: 320, easing: item === node ? 'cubic-bezier(.2, 1.32, .34, 1)' : 'cubic-bezier(.2, .85, .3, 1)'})
     })
 }
 
-export function SizeHandle({id, size, save}: {id: SizeTarget; size: WidgetSize; save: (size: WidgetSize) => void}) {
+export function SizeHandle({id, size, save}: { id: SizeTarget; size: WidgetSize; save: (size: WidgetSize) => void }) {
     const name = id === 'banner' ? '首页背景' : widgetNames[id]
     const dialog = useRef<HTMLDialogElement>(null)
     const handle = useRef<HTMLButtonElement>(null)
     const drag = useRef<ResizeDrag | null>(null)
-    const dismiss = () => void dismissPanel(dialog.current, () => {})
+    const dismiss = () => void dismissPanel(dialog.current, () => {
+    })
     const skipClick = useRef(false)
     const choices = widgetSizes[id]
 
@@ -108,7 +119,7 @@ export function SizeHandle({id, size, save}: {id: SizeTarget; size: WidgetSize; 
         current.target = target
     }
 
-    function finish(pointer: number, release?: {clientX: number; clientY: number}) {
+    function finish(pointer: number, release?: { clientX: number; clientY: number }) {
         const current = drag.current
         if (!current || current.pointer !== pointer) return
         drag.current = null
@@ -130,9 +141,14 @@ export function SizeHandle({id, size, save}: {id: SizeTarget; size: WidgetSize; 
                     const gap = parseFloat(getComputedStyle(grid).columnGap) || 0
                     skipClick.current = false
                     drag.current = {
-                        node, pointer: event.pointerId, x: event.clientX, y: event.clientY,
+                        node,
+                        pointer: event.pointerId,
+                        x: event.clientX,
+                        y: event.clientY,
                         left: event.currentTarget.hasAttribute('data-left'),
-                        pitch: (grid.getBoundingClientRect().width + gap) / 2, gap, height: node.getBoundingClientRect().height
+                        pitch: (grid.getBoundingClientRect().width + gap) / 2,
+                        gap,
+                        height: node.getBoundingClientRect().height
                     }
                     event.currentTarget.setPointerCapture(event.pointerId)
                 }}
@@ -153,24 +169,24 @@ export function SizeHandle({id, size, save}: {id: SizeTarget; size: WidgetSize; 
             </svg>
         </button>
         {createPortal(<dialog className="size-sheet calendar-dialog" ref={dialog} aria-label={name + '尺寸'}
-                onCancel={event => {
-                    event.preventDefault()
-                    dismiss()
-                }}
-                onClick={event => {
-                    if (event.target !== dialog.current) return
-                    const box = event.currentTarget.getBoundingClientRect()
-                    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom)
-                        dismiss()
-                }}>
+                              onCancel={event => {
+                                  event.preventDefault()
+                                  dismiss()
+                              }}
+                              onClick={event => {
+                                  if (event.target !== dialog.current) return
+                                  const box = event.currentTarget.getBoundingClientRect()
+                                  if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom)
+                                      dismiss()
+                              }}>
             <header><strong>{name}尺寸</strong>
                 <button type="button" className="icon-button" aria-label="关闭尺寸设置"
                         onClick={dismiss}><Icon name="close"/></button>
             </header>
             <div className="size-choices">
                 {choices.map(option => <button key={label(id, option)} type="button"
-                    aria-pressed={size.columns === option.columns && size.rows === option.rows}
-                    onClick={() => void dismissPanel(dialog.current, () => save(option))}>
+                                               aria-pressed={size.columns === option.columns && size.rows === option.rows}
+                                               onClick={() => void dismissPanel(dialog.current, () => save(option))}>
                     <span aria-hidden="true" style={{width: option.columns * 14, height: option.rows * 10}}/>
                     {label(id, option)}
                 </button>)}

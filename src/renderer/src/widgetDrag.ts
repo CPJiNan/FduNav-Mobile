@@ -11,7 +11,10 @@ function settle(item: HTMLElement, before: DOMRect, lifted: boolean) {
     if (Math.abs(x) + Math.abs(y) < .5 && before.width === after.width && before.height === after.height) return
     item.dataset.widgetMotion = lifted ? 'lifted' : 'moving'
     const animation = item.animate([
-        {transformOrigin: '0 0', transform: `translate(${x}px, ${y}px) scale(${before.width / after.width}, ${before.height / after.height})`},
+        {
+            transformOrigin: '0 0',
+            transform: `translate(${x}px, ${y}px) scale(${before.width / after.width}, ${before.height / after.height})`
+        },
         {transformOrigin: '0 0', transform: 'none'}
     ], {
         duration: lifted ? 230 : 190,

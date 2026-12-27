@@ -2,7 +2,7 @@ import {flushSync} from 'react-dom'
 
 type Direction = 'tab' | 'forward' | 'back'
 type NavigationDocument = Document & {
-    startViewTransition?: (update: () => void) => {finished: Promise<void>}
+    startViewTransition?: (update: () => void) => { finished: Promise<void> }
 }
 
 let current: Promise<void> | undefined
@@ -19,7 +19,9 @@ export function navigate(change: () => void, direction: Direction = 'tab') {
         try {
             flushSync(change)
         } finally {
-            queueMicrotask(() => { delete doc.documentElement.dataset.navigation })
+            queueMicrotask(() => {
+                delete doc.documentElement.dataset.navigation
+            })
         }
         const workspace = doc.querySelector<HTMLElement>('.workspace-shell')
         workspace?.getAnimations?.().filter(animation => animation.id === 'page-entry').forEach(animation => animation.cancel())

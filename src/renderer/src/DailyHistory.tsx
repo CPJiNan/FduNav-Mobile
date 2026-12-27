@@ -1,7 +1,7 @@
 import {useEffect, useId, useRef, useState} from 'react'
 import {Icon} from './Icon'
 
-type Props = {dates: string[]; value: string; onChange: (date: string) => void}
+type Props = { dates: string[]; value: string; onChange: (date: string) => void }
 
 export function DailyHistory({dates, value, onChange}: Props) {
     const id = useId()
@@ -14,9 +14,11 @@ export function DailyHistory({dates, value, onChange}: Props) {
     useEffect(() => {
         if (!open) return
         menu.current?.querySelector<HTMLButtonElement>('[aria-checked=true]')?.focus()
+
         function outside(event: PointerEvent) {
             if (!root.current?.contains(event.target as Node)) setOpen(false)
         }
+
         document.addEventListener('pointerdown', outside)
         return () => document.removeEventListener('pointerdown', outside)
     }, [open])
@@ -57,10 +59,10 @@ export function DailyHistory({dates, value, onChange}: Props) {
         <div id={id} className="daily-history-options" role="menu" aria-label="选择历史日报"
              ref={menu} onMouseDown={event => event.preventDefault()} inert={!open} aria-hidden={!open}>
             {options.map(date => <button key={date} type="button" role="menuitemradio"
-                    tabIndex={-1} aria-checked={value === date} onClick={() => {
-                        close()
-                        if (date !== value) onChange(date)
-                    }}>
+                                         tabIndex={-1} aria-checked={value === date} onClick={() => {
+                close()
+                if (date !== value) onChange(date)
+            }}>
                 <span>{date || '当前日报'}</span>
                 {date && <small>{new Date(date + 'T12:00:00').toLocaleDateString('zh-CN', {weekday: 'short'})}</small>}
                 {value === date && <Icon name="check"/>}

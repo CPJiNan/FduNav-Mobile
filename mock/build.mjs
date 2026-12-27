@@ -1,5 +1,5 @@
 import {build} from 'vite'
-import {readFile, mkdir, writeFile} from 'node:fs/promises'
+import {mkdir, readFile, writeFile} from 'node:fs/promises'
 import config from './vite.config.mjs'
 
 const page = await readFile('mock/app.html', 'utf8')
@@ -16,7 +16,7 @@ const js = result.output.find(file => file.isEntry).code
 const css = result.output.find(file => file.fileName.endsWith('.css')).source
 const content = page.replace(entry[0], () =>
     '<style>' + css + '</style><script type="module">' + js.replace(/<\/script/gi, '<\\/script') + '</script>')
-const html = (await readFile('mock/index.html','utf8')).replace('<main>', () =>
+const html = (await readFile('mock/index.html', 'utf8')).replace('<main>', () =>
     '<template id="offline">' + content.replaceAll('&', '&amp;').replaceAll('<', '&lt;') + '</template><main>')
-await mkdir('mock/dist', {recursive:true})
+await mkdir('mock/dist', {recursive: true})
 await writeFile('mock/dist/index.html', html)

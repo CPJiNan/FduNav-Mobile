@@ -306,7 +306,8 @@ export function AppWithSetup({
         sheet.dataset.closing = 'true'
         const exit = sheet.getAnimations?.({subtree: true}).find(animation =>
             'animationName' in animation && animation.animationName === 'hide-tools')
-        if (exit) await exit.finished.catch(() => {})
+        if (exit) await exit.finished.catch(() => {
+        })
         sheet.close()
         delete sheet.dataset.closing
     }
@@ -351,15 +352,15 @@ export function AppWithSetup({
         }}/>
     </div>
     const settingsButton = <button type="button"
-                className={`icon-button rail-button ${showSettings ? 'is-active' : ''}`}
-                aria-label="设置" title="设置" aria-current={showSettings ? 'page' : undefined}
-                onClick={() => chooseTool(() => {
-                    if (showSettings && settingsDetail && !needsSetup) setSettingsDetail(false)
-                    else {
-                        setSettings(true)
-                        if (!needsSetup) setSettingsDetail(false)
-                    }
-                })}><Icon name="settings"/><span>设置</span></button>
+                                   className={`icon-button rail-button ${showSettings ? 'is-active' : ''}`}
+                                   aria-label="设置" title="设置" aria-current={showSettings ? 'page' : undefined}
+                                   onClick={() => chooseTool(() => {
+                                       if (showSettings && settingsDetail && !needsSetup) setSettingsDetail(false)
+                                       else {
+                                           setSettings(true)
+                                           if (!needsSetup) setSettingsDetail(false)
+                                       }
+                                   })}><Icon name="settings"/><span>设置</span></button>
 
     const content = <>
         {!showSettings && page === 'daily' && canShowPage && view('page.daily',
@@ -434,22 +435,25 @@ export function AppWithSetup({
         <div className="app-shell">
             {!onReturnToApplication && <nav className="app-rail" aria-label="应用导航">
                 <div className="campus-tabs">{links.slice(0, 4)}</div>
-                <button type="button" className={moreActive ? 'icon-button rail-button is-active' : 'icon-button rail-button'}
-                        ref={moreButton} aria-expanded={toolsOpen} aria-label="应用导航" title="应用导航" aria-haspopup="dialog" onClick={() => {
-                            setToolsOpen(true)
-                            more.current?.showModal()
-                            more.current?.scrollTo(0, 0)
-                            more.current?.querySelector('.more-content')?.scrollTo(0, 0)
-                        }}>
+                <button type="button"
+                        className={moreActive ? 'icon-button rail-button is-active' : 'icon-button rail-button'}
+                        ref={moreButton} aria-expanded={toolsOpen} aria-label="应用导航" title="应用导航"
+                        aria-haspopup="dialog" onClick={() => {
+                    setToolsOpen(true)
+                    more.current?.showModal()
+                    more.current?.scrollTo(0, 0)
+                    more.current?.querySelector('.more-content')?.scrollTo(0, 0)
+                }}>
                     <span className="rail-notice-icon"><CampusIcon name="more"/>
                         {hasUnread && available.slice(4).some(item => item.id === 'notices') &&
                             <span className="rail-unread-dot" aria-label="有未读消息"/>}
                     </span>
                 </button>
-                <dialog className="more-sheet" ref={more} aria-label="应用导航" onClose={() => setToolsOpen(false)} onCancel={event => {
-                    event.preventDefault()
-                    void closeTools()
-                }} onClick={event => {
+                <dialog className="more-sheet" ref={more} aria-label="应用导航" onClose={() => setToolsOpen(false)}
+                        onCancel={event => {
+                            event.preventDefault()
+                            void closeTools()
+                        }} onClick={event => {
                     if (event.target === more.current || (event.target instanceof HTMLElement &&
                         event.target.classList.contains('tool-footer'))) void closeTools()
                 }}>
@@ -474,7 +478,8 @@ export function AppWithSetup({
                     </div>
                     <footer className="tool-footer">
                         {settingsButton}
-                        <button type="button" className="tool-dismiss" aria-label="关闭" onClick={() => void closeTools()}>
+                        <button type="button" className="tool-dismiss" aria-label="关闭"
+                                onClick={() => void closeTools()}>
                             <CampusIcon name="more"/>
                             <span aria-hidden="true"/>
                         </button>

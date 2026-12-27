@@ -99,10 +99,10 @@ export function MailWidget({refreshVersion, onOpenMail, onOpenMailbox}: {
             <p className="dashboard-error" role="alert">{overview.errors[0].message}</p>}
         {items.length > 0 && <ul>
             {items.map(item => <DashboardMessage key={item.id} sender={senderName(item.from)}
-                                                title={item.subject} date={item.receivedAt ?? ''}
-                                                timestamp={item.receivedAt ? mailTime(item.receivedAt) : ''}
-                                                unread={!item.read} attachment={item.hasAttachments}
-                                                onOpen={() => onOpenMail(item)}/>)}
+                                                 title={item.subject} date={item.receivedAt ?? ''}
+                                                 timestamp={item.receivedAt ? mailTime(item.receivedAt) : ''}
+                                                 unread={!item.read} attachment={item.hasAttachments}
+                                                 onOpen={() => onOpenMail(item)}/>)}
         </ul>}
         {items.length > 0 && failures > 0 &&
             <p className="dashboard-widget-caption">部分邮箱暂时无法读取。</p>}

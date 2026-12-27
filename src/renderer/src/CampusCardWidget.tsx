@@ -22,7 +22,9 @@ export function CampusCardWidget({refreshVersion}: { refreshVersion: number }) {
 
     useEffect(() => {
         const hide = () => setRevealed(false)
-        const visibility = () => { if (document.hidden) hide() }
+        const visibility = () => {
+            if (document.hidden) hide()
+        }
         document.addEventListener('visibilitychange', visibility)
         window.addEventListener('pagehide', hide)
         window.addEventListener('blur', hide)
@@ -119,8 +121,8 @@ export function CampusCardWidget({refreshVersion}: { refreshVersion: number }) {
                         revealed ? '余额 ' + data.balance + ' 元' : '余额已隐藏'}</span>
                 </span>
                 {data && <button type="button" className="icon-button balance-toggle"
-                        aria-label={revealed ? '隐藏余额' : '显示余额'} aria-pressed={revealed}
-                        onClick={() => setRevealed(value => !value)}>
+                                 aria-label={revealed ? '隐藏余额' : '显示余额'} aria-pressed={revealed}
+                                 onClick={() => setRevealed(value => !value)}>
                     <Icon name={revealed ? 'eye' : 'eye-off'}/>
                 </button>}
             </div>}

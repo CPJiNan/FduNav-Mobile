@@ -1,6 +1,13 @@
 import {
-    bannerHeights, dashboardSizes, defaultLayout, readDashboardLayout, rowMinimum,
-    type DashboardLayout, type WidgetSize, type WidgetId, type SizeTarget
+    bannerHeights,
+    type DashboardLayout,
+    dashboardSizes,
+    defaultLayout,
+    readDashboardLayout,
+    rowMinimum,
+    type SizeTarget,
+    type WidgetId,
+    type WidgetSize
 } from '../../shared/dashboard-layout'
 import {SizeHandle} from './SizeHandle'
 import {widgetNames} from './widgetNames'
@@ -12,7 +19,15 @@ import type {Notice, NoticeList} from '../../shared/notices'
 import type {Todo} from '../../shared/todos'
 import {dateAfter, type Timetable} from '../../shared/timetable'
 import type {MailItem} from '../../shared/mail'
-import {type CalendarEvent, calendarOccurrences, type CalendarView, dayDifference, localToday, timeLabel, weekStartDate} from '../../shared/calendar'
+import {
+    type CalendarEvent,
+    calendarOccurrences,
+    type CalendarView,
+    dayDifference,
+    localToday,
+    timeLabel,
+    weekStartDate
+} from '../../shared/calendar'
 import {Icon} from './Icon'
 import {DashboardSkeleton} from './DashboardSkeleton'
 import {dragWidget} from './widgetDrag'
@@ -97,7 +112,8 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
         sheet.dataset.closing = 'true'
         const exit = sheet.getAnimations?.().find(animation =>
             'animationName' in animation && animation.animationName === 'widget-sheet-exit')
-        if (exit) await exit.finished.catch(() => {})
+        if (exit) await exit.finished.catch(() => {
+        })
         sheet.close()
         sheet.style.removeProperty('--pull')
         delete sheet.dataset.closing
@@ -113,12 +129,14 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
 
     useEffect(() => {
         if (!editing) return
+
         function escape(event: KeyboardEvent) {
             if (event.key !== 'Escape' || document.querySelector('dialog:modal') || grid.current?.closest('.dashboard-page')?.querySelector('.is-dragging, [data-resizing]')) return
             event.preventDefault()
             if (preview) setPreview(false)
             else setEditing(false)
         }
+
         window.addEventListener('keydown', escape, true)
         return () => window.removeEventListener('keydown', escape, true)
     }, [editing, preview])
@@ -226,6 +244,7 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
             setSaving(null)
         }
     }
+
     const hour = now.getHours()
     const minute = hour * 60 + now.getMinutes()
     const greeting = hour < 5 ? '夜深了' : hour < 11 ? '早上好' : hour < 14 ? '中午好' : hour < 18 ? '下午好' : '晚上好'
@@ -260,7 +279,7 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
             <div className="dashboard-widget-heading">
                 <h2>
                     {todos.data.length > 0 && <svg className="todo-ring" viewBox="0 0 24 24" role="img"
-                            aria-label={`已完成 ${completed} 项，共 ${todos.data.length} 项`}>
+                                                   aria-label={`已完成 ${completed} 项，共 ${todos.data.length} 项`}>
                         <circle cx="12" cy="12" r="9"/>
                         <circle cx="12" cy="12" r="9" pathLength="100" strokeDasharray="100"
                                 strokeDashoffset={100 - completed * 100 / todos.data.length}/>
@@ -277,7 +296,8 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
             <ul className="dashboard-todo-list">{pending.slice(0, spans.todos.rows === 2 ? 5 : 3).map(todo => {
                 const late = todo.dueDate && todo.dueDate + 'T' + todo.dueTime < today + 'T' + timeLabel(minute)
                 return <li key={todo.id}>
-                    <button className="todo-check" type="button" aria-busy={saving === todo.id} aria-label={'完成' + todo.title}
+                    <button className="todo-check" type="button" aria-busy={saving === todo.id}
+                            aria-label={'完成' + todo.title}
                             disabled={!!saving || !window.fdunav?.host.todos} onClick={() => void complete(todo)}>
                         <span className="dashboard-todo-circle">{saving === todo.id && <Icon name="check"/>}</span>
                     </button>
@@ -325,14 +345,14 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
                 <div className="greeting-line">
                     <h1>{greeting}</h1>
                     {conditions && <button className="day-weather" type="button"
-                            aria-label={forecast?.name + conditions.condition + '，查看天气'}
-                            onClick={() => {
-                                setWeatherPeriod(0)
-                                const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-                                document.querySelector('.dashboard-weather')?.scrollIntoView({
-                                    block: 'center', behavior: reduce ? 'instant' : 'smooth'
-                                })
-                            }}>
+                                           aria-label={forecast?.name + conditions.condition + '，查看天气'}
+                                           onClick={() => {
+                                               setWeatherPeriod(0)
+                                               const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                                               document.querySelector('.dashboard-weather')?.scrollIntoView({
+                                                   block: 'center', behavior: reduce ? 'instant' : 'smooth'
+                                               })
+                                           }}>
                         <WeatherGlyph condition={conditions.condition}/>
                         <span>{conditions.low}–{conditions.high}°</span>
                     </button>}
@@ -344,7 +364,8 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
                         aria-pressed={editing} onClick={toggleEditor}>
                     <Icon name={editing ? 'check' : 'pencil'}/>
                 </button>
-                <button type="button" className="icon-button" title="刷新仪表盘" aria-label="刷新仪表盘" aria-busy={refreshing} disabled={refreshing}
+                <button type="button" className="icon-button" title="刷新仪表盘" aria-label="刷新仪表盘"
+                        aria-busy={refreshing} disabled={refreshing}
                         onClick={() => {
                             setRefresh(value => value + 1);
                             setWidgetRefresh(value => value + 1)
@@ -358,7 +379,8 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
                         onClick={() => {
                             const previous = history.at(-1)
                             if (previous) saveLayout(previous, true)
-                        }}><Icon name="reset"/>撤销</button>
+                        }}><Icon name="reset"/>撤销
+                </button>
                 <button type="button" aria-label="添加小组件与排序" aria-haspopup="dialog"
                         onClick={() => picker.current?.showModal()}>
                     <Icon name="plus"/>小组件
@@ -427,27 +449,34 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
                             <span className="widget-name">{widgetNames[id]}</span>
                             {ordering ? <>
                                 <button type="button" className="dashboard-move-up" disabled={!index}
-                                        aria-label={'上移' + widgetNames[id]} onClick={() => moveWidget(id, layout[index - 1])}>
+                                        aria-label={'上移' + widgetNames[id]}
+                                        onClick={() => moveWidget(id, layout[index - 1])}>
                                     <Icon name="chevron"/>
                                 </button>
-                                <button type="button" className="dashboard-move-down" disabled={index === layout.length - 1}
-                                        aria-label={'下移' + widgetNames[id]} onClick={() => moveWidget(id, layout[index + 1])}>
+                                <button type="button" className="dashboard-move-down"
+                                        disabled={index === layout.length - 1}
+                                        aria-label={'下移' + widgetNames[id]}
+                                        onClick={() => moveWidget(id, layout[index + 1])}>
                                     <Icon name="chevron"/>
                                 </button>
                             </> : <button type="button" className="sheet-grip" aria-label={'排序' + widgetNames[id]}
                                           onPointerDown={event => dragWidget(event, to => flushSync(() => moveWidget(id, layout[to])))}
-                                          onClick={event => { if (!event.detail) setOrdering(true) }}>
+                                          onClick={event => {
+                                              if (!event.detail) setOrdering(true)
+                                          }}>
                                 <Icon name="menu"/>
                             </button>}
                         </li>)}
                     </ul>
-                    {layout.length < defaultLayout.length && <div className="widget-add-list" role="group" aria-label="可添加">
-                        {defaultLayout.filter(id => !layout.includes(id)).map(id =>
-                            <button type="button" key={id} className="widget-add" aria-label={'添加' + widgetNames[id]}
-                                    onClick={() => saveLayout([...layout, id])}>
-                                <Icon name="plus"/>{widgetNames[id]}
-                            </button>)}
-                    </div>}
+                    {layout.length < defaultLayout.length &&
+                        <div className="widget-add-list" role="group" aria-label="可添加">
+                            {defaultLayout.filter(id => !layout.includes(id)).map(id =>
+                                <button type="button" key={id} className="widget-add"
+                                        aria-label={'添加' + widgetNames[id]}
+                                        onClick={() => saveLayout([...layout, id])}>
+                                    <Icon name="plus"/>{widgetNames[id]}
+                                </button>)}
+                        </div>}
                 </div>
             </dialog>
         </>, document.body)}
@@ -458,8 +487,11 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
              className={`dashboard-grid${arranging ? ' is-editing' : ''}`}>
             {layout.map((id, index) => <section key={id} aria-label={widgetNames[id]} data-widget-item={id}
                                                 data-columns={spans[id].columns} data-rows={spans[id].rows}
-                                                style={{gridColumn: 'span ' + spans[id].columns, gridRow: 'span ' + spans[id].rows,
-                                                    order: dragOrder?.indexOf(id)}}
+                                                style={{
+                                                    gridColumn: 'span ' + spans[id].columns,
+                                                    gridRow: 'span ' + spans[id].rows,
+                                                    order: dragOrder?.indexOf(id)
+                                                }}
                                                 className={`dashboard-widget dashboard-${id}`}>
                 {arranging && <div className="dashboard-widget-editor">
                     <button type="button" className="icon-button widget-remove" title={`移除${widgetNames[id]}`}
