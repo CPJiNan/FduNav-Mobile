@@ -1,5 +1,6 @@
 import {type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState} from 'react'
 import {dateAfter, type Timetable} from '../../shared/timetable'
+import {useBack} from './back'
 import {
     calendarDate,
     type CalendarEvent,
@@ -40,6 +41,11 @@ export function CalendarPage({initialView = 'week'}: { initialView?: CalendarVie
         item: CalendarOccurrence | null; create: boolean; date: string; startMinute: number
     } | null>(null)
     const [settingsOpen, setSettingsOpen] = useState(false)
+    useBack(() => {
+        if (!settingsOpen) return false
+        setSettingsOpen(false)
+        return true
+    })
     const requestId = useRef(0)
     const eventRequestId = useRef(0)
     const pending = useRef(false)

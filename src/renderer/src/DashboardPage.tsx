@@ -8,6 +8,7 @@ import {
     type WidgetSize
 } from '../../shared/dashboard-layout'
 import {GuanghuaTowers} from './CampusArtwork'
+import {useBack} from './back'
 import {SizeHandle} from './SizeHandle'
 import {widgetNames} from './widgetNames'
 import {argv, ipcRenderer} from '../../preload/mobile'
@@ -133,14 +134,24 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
         setOrdering(false)
     }
 
+    function leaveEditor() {
+        if (preview) setPreview(false)
+        else setEditing(false)
+    }
+
+    useBack(() => {
+        if (!editing) return false
+        leaveEditor()
+        return true
+    })
+
     useEffect(() => {
         if (!editing) return
 
         function escape(event: KeyboardEvent) {
             if (event.key !== 'Escape' || document.querySelector('dialog:modal') || grid.current?.closest('.dashboard-page')?.querySelector('.is-dragging, [data-resizing]')) return
             event.preventDefault()
-            if (preview) setPreview(false)
-            else setEditing(false)
+            leaveEditor()
         }
 
         window.addEventListener('keydown', escape, true)

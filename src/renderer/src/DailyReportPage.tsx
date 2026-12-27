@@ -1,4 +1,5 @@
 import {DailyHistory} from './DailyHistory'
+import {useBack} from './back'
 import {type ComponentProps, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react'
 import {
     dailyEndDate,
@@ -188,7 +189,7 @@ function matches(i: DailyItem, f: Filter) {
 
 function timeText(i: DailyItem) {
     if (i.allDay) return '全天'
-    if (!i.time) return i.date ? '仅确定日期' : '时间未定'
+    if (!i.time) return i.date ? '仅确定日期' : <>时间<br/>未定</>
     return i.kind === 'todo' ? i.time + ' 前' : [i.time, i.end].filter(Boolean).join('–')
 }
 
@@ -511,6 +512,23 @@ export function DailyReportPage({onMail}: { onMail: (m: MailItem) => void }) {
         }
     }
 
+    function selectReport(date: string) {
+        selectedDate.current = date
+        request.current++
+        setHistory(date)
+        setLoadError('')
+        setView(null)
+        setIgnored(false)
+        setFilter('全部')
+        setError('')
+    }
+
+    useBack(() => {
+        if (!history) return false
+        selectReport('')
+        return true
+    })
+
     return <section className="daily-page" aria-label="日报">
         <header className="daily-header">
             <div className="daily-heading">
@@ -530,20 +548,11 @@ export function DailyReportPage({onMail}: { onMail: (m: MailItem) => void }) {
                 </div>
             </div>
             <div className="daily-toolbar">
-                <DailyHistory value={history} dates={dates} onChange={date => {
-                    selectedDate.current = date
-                    request.current++
-                    setHistory(date)
-                    setLoadError('')
-                    setView(null)
-                    setIgnored(false)
-                    setFilter('全部')
-                    setError('')
-                }}/>
+                <DailyHistory value={history} dates={dates} onChange={selectReport}/>
                 {!history && (report || busy) &&
                     <button type="button" className="primary-button daily-generate-btn" disabled={busy || !view}
                             onClick={() => void generate()}>
-                        <Icon name={report ? 'refresh' : 'sparkles'} className={busy ? 'is-spinning' : ''}/>
+                        <Icon name={report ? 'refresh' : 'sparkles'} className={report && busy ? 'is-spinning' : ''}/>
                         {report ? '重新生成' : '生成日报'}
                     </button>}
             </div>

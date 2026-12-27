@@ -1,4 +1,4 @@
-import React, {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react'
+import React, {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react'
 import {
     AppState,
     BackHandler,
@@ -15,6 +15,7 @@ import {
 import {initialWindowMetrics, SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context'
 import {WebView} from 'react-native-webview'
 import {captureScript, pageAllowed} from './browser'
+import {LaunchLogo} from './LaunchLogo'
 import themes from './theme.json'
 import {attach, copyStartupFailure, engine, event, schoolUrl, showTray, start, startupFailureCode} from './runtime'
 
@@ -43,12 +44,15 @@ const surfaceWeb = Platform.OS === 'ios'
     ? {...web, dataDetectorTypes: ['none'], pullToRefreshEnabled: false, bounces: false}
     : web
 
-const Surface = React.memo(function Surface({origin, id, widget = false}) {
+const Surface = React.memo(function Surface({origin, id, ref, onMessage}) {
     const [generation, reset] = useState(0)
     const source = useMemo(() => ({uri: origin ? origin + '/#' + id : 'about:blank'}), [origin, id])
-    return <WebView {...surfaceWeb} key={generation} source={source} style={styles.web}
+    return <WebView {...surfaceWeb} ref={ref} key={generation} source={source} style={styles.web}
                     allowsInlineMediaPlayback allowsFullscreenVideo
                     containerStyle={styles.web}
+                    onMessage={onMessage && (({nativeEvent: {url, data}}) => {
+                        if (origin && (url === origin || url === origin + '/' || url === source.uri)) onMessage(data)
+                    })}
                     onRenderProcessGone={() => reset(n => n + 1)} onContentProcessDidTerminate={() => reset(n => n + 1)}
                     onShouldStartLoadWithRequest={request => {
                         if (!origin) return request.url === 'about:blank'
@@ -56,7 +60,10 @@ const Surface = React.memo(function Surface({origin, id, widget = false}) {
                             request.url === 'about:blank' || request.url === 'about:srcdoc'
                         return request.url === source.uri || request.url === origin + '/'
                     }} onError={() => {
-        if (origin && !widget) void event('safeMode')
+        if (origin && onMessage) {
+            onMessage('fdunav:ready')
+            void event('safeMode')
+        }
     }}/>
 })
 
@@ -98,7 +105,7 @@ function Widget({origin, item}) {
                      position: 'absolute', left: x + (delta?.x ?? 0), top: y + (delta?.y ?? 0), width, height,
                      display: item.visible ? 'flex' : 'none', zIndex: item.top ? 2 : 1
                  }}>
-        <Surface origin={origin} id={item.id} widget/>
+        <Surface origin={origin} id={item.id}/>
     </View>
 }
 
@@ -114,16 +121,27 @@ function cookieEntry(value) {
 
 function Shell() {
     const [connection, setConnection] = useState()
+    const [ready, setReady] = useState(false)
     const [session, setSession] = useState(0)
     const [layout, setLayout] = useState()
     const [failed, setFailed] = useState(null)
     const [widgets, setWidgets] = useState([])
     const [page, setPage] = useState(null)
+    const renderer = useRef()
+    const pendingBack = useRef(null)
     const browser = useRef()
     const reading = useRef()
     const evaluating = useRef(new Map())
     const seen = useRef(new Set())
     const writes = useRef(Promise.resolve())
+
+    const onRendererMessage = useCallback(data => {
+        if (data === 'fdunav:ready') setReady(true)
+        else if (pendingBack.current && data === pendingBack.current) {
+            pendingBack.current = null
+            if (!reading.current?.visible && AppState.currentState === 'active') BackHandler.exitApp()
+        }
+    }, [])
 
     function seed(cookies, origins = []) {
         writes.current = writes.current.catch(() => {
@@ -135,6 +153,12 @@ function Shell() {
     const system = useColorScheme()
     const dark = theme === 'dark' || ((!theme || theme === 'auto') && system === 'dark')
     const palette = dark ? themes.dark : themes.light
+    useEffect(() => {
+        if (!connection || ready) return
+        const timer = setTimeout(() => setReady(true), 8000)
+        return () => clearTimeout(timer)
+    }, [connection, ready])
+
     const close = () => {
         if (reading.current) void event('browser', {id: reading.current.id, action: 'close'})
     }
@@ -145,6 +169,7 @@ function Shell() {
         let active = true
         const detach = attach(async (type, data) => {
             if (type === 'reconnect' || type === 'startupFailure') {
+                pendingBack.current = null
                 reading.current?.reject?.()
                 reading.current = null
                 for (const job of evaluating.current.values()) {
@@ -241,7 +266,14 @@ function Shell() {
                 close();
                 return true
             }
-            return false
+            if (!renderer.current) return false
+            const token = 'fdunav:back:' + Math.random().toString(36).slice(2)
+            pendingBack.current = token
+            renderer.current.injectJavaScript(`(() => {
+                const back = new Event('fdunav:back', {bubbles: true, cancelable: true})
+                if (document.dispatchEvent(back)) window.ReactNativeWebView.postMessage(${JSON.stringify(token)})
+            })();true;`)
+            return true
         })
         return () => {
             active = false;
@@ -282,8 +314,10 @@ function Shell() {
             }} onLayout={({nativeEvent: {layout: {width, height}}}) => {
                 setLayout({width: Math.round(width), height: Math.round(height)})
             }}>
-                <Surface key={session} origin={connection?.origin} id={connection?.renderer}/>
+                <Surface key={session} ref={renderer} origin={connection?.origin} id={connection?.renderer}
+                         onMessage={onRendererMessage}/>
                 {connection && widgets.map(item => <Widget key={item.id} item={item} origin={connection.origin}/>)}
+                <LaunchLogo palette={palette} ready={ready}/>
             </View>}
             {page && <View pointerEvents={page.visible ? 'auto' : 'none'} style={[StyleSheet.absoluteFill,
                 {backgroundColor: palette.bg, opacity: page.visible ? 1 : 0, zIndex: page.visible ? 3 : -1}]}>

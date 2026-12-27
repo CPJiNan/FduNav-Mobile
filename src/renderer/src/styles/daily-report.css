@@ -693,11 +693,6 @@
     color: var(--color-text-secondary);
 }
 
-.daily-row.is-overdue .daily-time strong,
-.daily-row.is-overdue .daily-time-date {
-    color: var(--color-text-primary);
-}
-
 .daily-row-main {
     display: grid;
     align-content: start;

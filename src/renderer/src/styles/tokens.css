@@ -2,11 +2,11 @@
     color-scheme: light dark;
 
     --color-schedule: light-dark(#ff3b30, #ff6961);
-    --brand-blue: #2563eb;
+    --brand-blue: light-dark(#2563eb, var(--color-accent));
     --brand-ink: light-dark(#1d57c6, #99bfff);
     --brand-soft: light-dark(#eaf2ff, #223858);
     --brand-line: light-dark(#3578ed, #76adff);
-    --brand-on-blue: #ffffff;
+    --brand-on-blue: var(--color-on-accent);
     --campus-alert: #ff941f;
     --color-home-accent: var(--brand-ink);
     --color-home-red: light-dark(#bd4b32, #ffae88);
@@ -19,6 +19,9 @@
     --color-home-surface: light-dark(#ffffff, #2c2d32);
     --color-sun: light-dark(#f49b00, #ffcc00);
     --color-tab: light-dark(#747478, #aaaab0);
+    --color-tab-active-icon: light-dark(#212733, #e3e4e7);
+    --color-tab-active-bg: light-dark(#f8f8f8, #3a3d44);
+    --color-tab-active-border: light-dark(#f1f1f1, #3e4148);
     --color-separator: light-dark(rgb(60 60 67 / 19%), rgb(235 235 245 / 18%));
     --font-size-row: .9375rem;
     --font-size-caption: .8125rem;

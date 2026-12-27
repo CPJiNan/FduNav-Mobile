@@ -1,4 +1,5 @@
 import {type FormEvent, useEffect, useMemo, useRef, useState} from 'react'
+import {useBack} from '../back'
 import type {Result} from '../../../shared/accounts'
 import {
     type InstalledPlugin,
@@ -190,6 +191,12 @@ export function PluginPanel({startupError, initialTab = 'local', managerSequence
         }, Math.max(0, download.expiresAt - Date.now()))
         return () => clearTimeout(timer)
     }, [download])
+
+    useBack(() => {
+        if (!installer) return false
+        if (!busy) setInstaller(null)
+        return true
+    })
 
     useEffect(() => {
         if (!installer) return

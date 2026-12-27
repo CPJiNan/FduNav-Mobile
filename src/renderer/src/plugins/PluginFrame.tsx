@@ -1,4 +1,5 @@
 import {pluginBase} from '../../../preload/mobile'
+import {useBack} from '../back'
 import {type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react'
 import {PluginConnection} from '../../../plugin-sdk/connection'
 import {legacyHandshake, type LegacyHandshake, legacyPage} from '../../../plugin-sdk/legacy-api'
@@ -111,6 +112,15 @@ export function PluginFrame(props: Props) {
     const {manifest, surface} = spec
     const windowAccess = surface === 'app' || surface === 'titlebar'
     const widgetSurface = surface.startsWith('widget.')
+
+    useBack(() => {
+        if (!ready || !(surface === 'app' || surface.startsWith('plugin.') || surface.startsWith('page.') ||
+            surface.startsWith('settings.'))) return false
+        const history = runtime.history(spec)
+        if (!history.current.canGoBack || !visibleFrame(frame.current)) return false
+        history.navigate('back')
+        return true
+    })
 
     useLayoutEffect(() => {
         latest.current = props

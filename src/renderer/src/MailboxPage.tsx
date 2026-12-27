@@ -1,4 +1,5 @@
 import {navigate as transitionPage} from './motion'
+import {useBack} from './back'
 import {type ComponentProps, useCallback, useEffect, useMemo, useRef, useState} from 'react'
 import type {
     MailAccount,
@@ -284,6 +285,20 @@ export function MailboxPage({initialMail = null, onInitialMailOpened, onSettings
             if (sequence === request.current) setMoreLoading(false)
         }
     }
+
+    function closeMessage() {
+        transitionPage(() => {
+            setSelected(null)
+            setMessage(null)
+        }, 'back')
+    }
+
+    useBack(() => {
+        if (mobileFolders) setMobileFolders(false)
+        else if (selected) closeMessage()
+        else return false
+        return true
+    })
 
     function navigate(next: View, path = '') {
         setView(next);
@@ -665,10 +680,7 @@ export function MailboxPage({initialMail = null, onInitialMailOpened, onSettings
                  aria-busy={bodyLoading}>
             <header className="mailbox-reader-toolbar">
                 <div><span className="mailbox-back"><MailAction icon="arrow" label="返回邮件列表"
-                                                                onClick={() => transitionPage(() => {
-                                                                    setSelected(null);
-                                                                    setMessage(null)
-                                                                }, 'back')}/></span>
+                                                                onClick={closeMessage}/></span>
                     {message && !serverDraft && <><MailAction icon="star"
                                                               label={message.starred ? '取消收藏' : '收藏邮件'}
                                                               active={message.starred} disabled={!!busy}

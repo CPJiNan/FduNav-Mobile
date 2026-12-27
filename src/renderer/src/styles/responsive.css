@@ -257,12 +257,7 @@
 
     .app-shell .settings-layout .settings-tab.is-active {
         background: var(--brand-soft);
-        color: var(--brand-ink);
         font-weight: var(--font-weight-semibold);
-    }
-
-    .app-shell .settings-layout .settings-tab.is-active .icon {
-        color: inherit;
     }
 
     .app-shell .settings-layout .settings-tab:not(.is-active):hover {
@@ -422,10 +417,6 @@
 }
 
 @media (max-width: 680px) {
-    .app-shell .settings-layout .settings-tab.is-active {
-        color: var(--brand-ink);
-    }
-
     .settings-tab .settings-tab-chevron {
         color: var(--color-icon-muted);
     }
@@ -450,10 +441,6 @@
 
 .app-shell .daily-page .daily-time strong, .app-shell .daily-page .daily-time-date {
     font-variant-numeric: tabular-nums;
-}
-
-.daily-page .daily-row.is-overdue .daily-time :is(strong, .daily-time-date) {
-    color: var(--color-overdue);
 }
 
 @media (max-width: 380px) {

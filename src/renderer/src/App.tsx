@@ -1,5 +1,6 @@
 import {navigate} from './motion'
-import {type ComponentProps, type KeyboardEvent, type ReactNode, useEffect, useRef, useState} from 'react'
+import {useBack} from './back'
+import {type ComponentProps, type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState} from 'react'
 import {Icon} from './Icon'
 import {CampusIcon} from './CampusIcon'
 import {NoticesPage} from './NoticesPage'
@@ -94,6 +95,7 @@ export function AppWithSetup({
     const [settings, setSettings] = useState(openPlugins || isPluginSettingRoute(navigateRequest?.route))
     const [settingsDetail, setSettingsDetail] = useState(settings)
     const [page, setPage] = useState<BuiltinPage | `plugin.${string}`>(embeddedPage ?? 'dashboard')
+    const previousPages = useRef<(typeof page)[]>([])
     const [sidebarItems, setSidebarItems] = useState(readSidebarItems)
     const [noticeToOpen, setNoticeToOpen] = useState<Notice | null>(null)
     const [mailToOpen, setMailToOpen] = useState<MailItem | null>(null)
@@ -149,7 +151,7 @@ export function AppWithSetup({
         }
     }, [navigateRequest])
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         if (!needsLogin && !needsPreferences) return
         const required = needsLogin ? 'account' : 'messages'
         setTab(current => current === 'plugins' || current === 'about' ? current : required)
@@ -219,7 +221,30 @@ export function AppWithSetup({
         }
     }, [needsSetup, pluginPage, onReturnToApplication])
 
-    function openPage(next: BuiltinPage | `plugin.${string}`, calendarView?: CalendarView) {
+    useBack(() => {
+        if (showSettings) {
+            if (settingsDetail && !window.matchMedia('(min-width: 840px)').matches) {
+                navigate(() => setSettingsDetail(false), 'back')
+            } else if (onReturnToApplication) onReturnToApplication()
+            else if (!needsSetup || pluginPage) navigate(() => setSettings(false), 'back')
+            else return false
+            return true
+        }
+        if (embeddedPage) return false
+        while (previousPages.current.length) {
+            const previous = previousPages.current.pop()!
+            if (previous === page || !available.some(item => item.id === previous)) continue
+            navigate(() => setPage(previous), 'back')
+            return true
+        }
+        return false
+    }, window)
+
+    function openPage(next: typeof page, calendarView?: CalendarView) {
+        if (page !== next && !needsSetup) {
+            previousPages.current = next === 'dashboard' ? [] :
+                [...previousPages.current.filter(id => id !== page && id !== next), page]
+        }
         if (next === 'calendar') {
             setCalendarInitialView(calendarView ?? 'day')
         }
@@ -346,8 +371,7 @@ export function AppWithSetup({
             if (!result.ok) throw new Error(result.error)
             chooseTool(() => {
                 setNoticeToOpen(result.data)
-                setPage('notices')
-                setSettings(false)
+                openPage('notices')
             })
         }}/>
     </div>

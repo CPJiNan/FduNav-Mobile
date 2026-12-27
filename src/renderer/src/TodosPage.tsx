@@ -3,6 +3,7 @@ import {defaultTodoDueTime, type Todo, type TodoInput, validateTodo} from '../..
 import {localToday} from '../../shared/calendar'
 import {Icon} from './Icon'
 import {TodoDialog} from './TodoDialog'
+import {useBack} from './back'
 import './styles/todos.css'
 
 const filters = [{value: 'pending', label: '未完成'}, {value: 'completed', label: '已完成'}, {
@@ -31,6 +32,11 @@ export function TodosPage() {
     const [source, setSource] = useState('all')
     const [query, setQuery] = useState('')
     const [filterOpen, setFilterOpen] = useState(false)
+    useBack(() => {
+        if (!filterOpen) return false
+        setFilterOpen(false)
+        return true
+    })
     const [syncError, setSyncError] = useState('')
     const [syncing, setSyncing] = useState(false)
     const syncPending = useRef(false)

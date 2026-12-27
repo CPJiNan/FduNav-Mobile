@@ -80,7 +80,6 @@
 }
 
 .calendar-view-tabs button {
-    position: relative;
     border: 0;
     background: transparent;
     color: var(--color-text-secondary);
@@ -921,17 +920,6 @@
 
     .calendar-view-tabs button[aria-selected="true"] {
         font-size: var(--font-size-sm);
-    }
-
-    .calendar-view-tabs button[aria-selected="true"]::after {
-        content: "";
-        position: absolute;
-        left: 22%;
-        right: 22%;
-        bottom: 4px;
-        height: 2px;
-        border-radius: var(--radius-full);
-        background: var(--color-accent);
     }
 
     .calendar-teaching-week.is-hidden {

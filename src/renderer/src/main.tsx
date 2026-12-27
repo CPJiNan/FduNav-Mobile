@@ -23,6 +23,10 @@ import {WidgetFrame} from './plugins/WidgetFrame'
 type ManagerRequest = OpenPluginManagerEvent & { seq: number }
 type NavigateRequest = WidgetNavigateEvent & { seq: number }
 
+function revealApp() {
+    window.ReactNativeWebView?.postMessage('fdunav:ready')
+}
+
 function Root({runtime, managerRequest, navigateRequest, navigate, startupError}: {
     runtime: PluginRuntime
     managerRequest: ManagerRequest | null
@@ -37,6 +41,12 @@ function Root({runtime, managerRequest, navigateRequest, navigate, startupError}
     const covered = !!application && (!!hostManager || isPluginSettingRoute(navigateRequest?.route))
     const theme = useRef<HTMLDivElement>(null)
     const previousFocus = useRef<HTMLElement | null>(null)
+
+    useLayoutEffect(() => {
+        if (session.loading) return
+        const frame = requestAnimationFrame(revealApp)
+        return () => cancelAnimationFrame(frame)
+    }, [session.loading])
 
     useLayoutEffect(() => {
         const container = theme.current
@@ -145,4 +155,5 @@ void start().catch(error => {
         root.setAttribute('role', 'alert')
         root.textContent = '应用初始化失败，请重启 FduNav。'
     }
+    revealApp()
 })

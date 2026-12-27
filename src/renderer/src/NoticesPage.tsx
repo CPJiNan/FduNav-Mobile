@@ -10,6 +10,7 @@ import {NoticeBody} from './NoticeBody'
 import {NoticePreview} from './NoticePreview'
 import {NoticeRelevanceMenu} from './NoticeRelevanceMenu'
 import {NoticeReadDialog} from './NoticeReadDialog'
+import {useBack} from './back'
 
 export function NoticesPage({onLogin, noticeToOpen, onNoticeOpened}: {
     onLogin: () => void; noticeToOpen?: Notice | null; onNoticeOpened?: () => void
@@ -317,14 +318,27 @@ export function NoticesPage({onLogin, noticeToOpen, onNoticeOpened}: {
         setSummary(current => current ? {...current, relevance: value} : current)
     }
 
+    function closeNotice() {
+        navigate(() => setSelected(null), 'back')
+    }
+
+    useBack(() => {
+        if (selected) closeNotice()
+        else if (multiSelect) {
+            setMultiSelect(false)
+            setChecked([])
+        } else if (filterOpen) setFilterOpen(false)
+        else return false
+        return true
+    })
+
     const listedNotice = selected && list.items.find(item => item.sourceId === selected.sourceId && item.url === selected.url)
     const selectedRelevance = listedNotice ? listedNotice.relevance : selected?.relevance
     const relevance = selected ? effectiveRelevance(selected, summary ? summary.relevance : selectedRelevance) : null
     if (selected) return <article className="notices-page notice-detail">
         <div className="notice-detail-bar">
-            <button type="button" className="text-button" aria-label="返回通知列表" onClick={() => navigate(() => {
-                setSelected(null)
-            }, 'back')}><Icon name="arrow"/>返回通知列表
+            <button type="button" className="text-button" aria-label="返回通知列表" onClick={closeNotice}>
+                <Icon name="arrow"/>返回通知列表
             </button>
             <button type="button" className="text-button" onClick={() => void openSource()}>
                 查看原文<Icon name="external"/>

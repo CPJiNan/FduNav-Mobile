@@ -278,15 +278,20 @@
     }
 
     .app-rail .campus-tabs .rail-button.is-active {
-        color: var(--brand-ink);
-        background: var(--brand-soft);
-        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-blue) 10%, transparent);
+        color: var(--color-tab-active-icon);
+        background: var(--color-tab-active-bg);
+        box-shadow: inset 0 0 0 1px var(--color-tab-active-border);
     }
 
     .app-shell .app-rail > .rail-button {
         flex: 0 0 3.625rem;
         background: var(--brand-blue);
         color: var(--brand-on-blue);
+    }
+
+    .app-shell .app-rail > .rail-button .rail-unread-dot {
+        background: var(--campus-alert);
+        box-shadow: none;
     }
 
     .app-rail .campus-tabs .icon, .app-rail > .rail-button .campus-icon {
@@ -454,7 +459,7 @@
     }
 
     .app-shell .primary-button:hover:not(:disabled) {
-        background: #194fbe;
+        background: var(--color-accent-hover);
         color: var(--brand-on-blue);
     }
 }
@@ -554,8 +559,12 @@
         font-weight: 550;
     }
 
+    .settings-layout .settings-tab.is-active {
+        color: var(--brand-ink);
+    }
+
     .settings-layout .settings-tab .icon:first-child {
-        color: var(--color-text-primary);
+        color: inherit;
     }
 
     .todos-page .todos-filters button[aria-pressed=true] span {

@@ -25,6 +25,19 @@
       ]
     },
     "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#f2f5fa",
+          "dark": {
+            "backgroundColor": "#242529"
+          },
+          "ios": {
+            "image": "./mobile/transparent.png",
+            "imageWidth": 1
+          }
+        }
+      ],
       "expo-secure-store",
       "expo-notifications",
       "expo-background-task",

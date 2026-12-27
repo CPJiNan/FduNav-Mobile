@@ -1,4 +1,5 @@
 import {type FormEvent, useEffect, useRef, useState} from 'react'
+import {useBack} from './back'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkBreaks from 'remark-breaks'
@@ -431,13 +432,21 @@ export function ChatPage({username, onOpenNotice, onSettings}: {
     const streaming = (id: string) => busy && id === lastTurnId
     const traced = state.turns.find(turn => turn.id === traceTurnId)
     const drawerOpen = historyOpen || !!traced || sessionTrace
+    function closeDrawer() {
+        setHistoryOpen(false)
+        setTraceTurnId(null)
+        setSessionTrace(false)
+    }
+
+    useBack(() => {
+        if (!drawerOpen) return false
+        closeDrawer()
+        return true
+    })
+
     return <section className="chat-workspace" aria-label="聊天">
         {drawerOpen && <button type="button" className="chat-drawer-backdrop" aria-label="关闭" tabIndex={-1}
-                               onClick={() => {
-                                   setHistoryOpen(false)
-                                   setTraceTurnId(null)
-                                   setSessionTrace(false)
-                               }}/>}
+                               onClick={closeDrawer}/>}
         {historyOpen && <ChatHistory sessions={state.sessions} selectedId={state.sessionId}
                                      disabled={loading || sending || decidingRequest} onAction={manageSession}
                                      onClose={() => {
