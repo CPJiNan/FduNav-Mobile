@@ -72,9 +72,23 @@ function WeatherScene({condition}: {condition: string}) {
     const snow = kind === 'snow'
     const count = snow ? (heavy ? 44 : 20) : kind === 'rain' || kind === 'storm' ? (heavy ? 48 : 16) : 0
     return <div ref={scene} className="sky" data-sky={kind} data-heavy={heavy} aria-hidden="true">
-        {(kind === 'clear' || kind === 'cloudy') && <span className="sky-sun"/>}
-        <span className="sky-bank"/>
-        <span className="sky-bank near"/>
+        {kind === 'clear' && <>
+            <div className="clear-sun">
+                <span className="clear-halo"/>
+                <svg viewBox="0 0 120 120" fill="none" className="clear-rays">
+                    {Array.from({length: 16}, (_, i) => <path key={i} d={i % 2 ? 'M60 22V15' : 'M60 20V6'}
+                        transform={`rotate(${i * 22.5} 60 60)`} stroke="currentColor" strokeWidth={i % 2 ? 2 : 3.5}
+                        strokeLinecap="round"/>)}
+                </svg>
+                <span className="clear-core"/>
+            </div>
+            <svg className="clear-clouds" viewBox="0 0 360 70" preserveAspectRatio="none">
+                <path fill="white" opacity=".4" d="M0 38Q27 16 47 36Q64 26 89 52Q129 34 148 59Q165 45 196 53Q205 30 231 37Q247 15 279 36Q293 20 315 28Q330 1 360 9V70H0Z"/>
+                <path fill="white" opacity=".88" d="M0 47Q20 30 34 50Q64 40 79 63Q122 55 158 66Q190 61 222 64Q233 47 256 52Q274 22 310 47Q320 36 332 39Q343 22 360 23V70H0Z"/>
+            </svg>
+        </>}
+        {kind === 'cloudy' && <span className="sky-sun"/>}
+        {kind !== 'clear' && <><span className="sky-bank"/><span className="sky-bank near"/></>}
         {kind === 'storm' && <span className="sky-glow"/>}
         {count > 0 && <div className="sky-fall">
             {Array.from({length: count}, (_, index) => {

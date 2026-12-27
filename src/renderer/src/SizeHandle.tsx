@@ -126,7 +126,7 @@ export function SizeHandle({id, size, save}: {id: SizeTarget; size: WidgetSize; 
 
     return <>
         <button ref={handle} className="widget-size-handle" type="button" aria-label={'调整' + name + '尺寸'}
-                title={id === 'banner' ? '拖动调高，点按选择高度' : '拖动调整宽高，点按选择尺寸'} aria-haspopup="dialog"
+                aria-haspopup="dialog"
                 onPointerDown={event => {
                     if (!event.isPrimary || event.button !== 0) return
                     const node = event.currentTarget.parentElement!

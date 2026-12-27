@@ -40,10 +40,9 @@ function fitColumn(id: SizeTarget, columns: number, rows: number) {
 }
 
 // Defaults follow the available width. Explicit spans stay fixed across rotations.
-export function dashboardSizes({order, sizes}: DashboardLayout, wideScreen: boolean, agendaCount: number) {
+export function dashboardSizes({order, sizes}: DashboardLayout, wideScreen: boolean) {
     const result: Record<SizeTarget, WidgetSize> = {
         ...defaults,
-        agenda: agendaCount > 4 ? large : agendaCount > 1 ? double : wide,
         ...sizes
     }
     const metric = (id: WidgetId) => id === 'card' || id === 'library'
@@ -55,7 +54,8 @@ export function dashboardSizes({order, sizes}: DashboardLayout, wideScreen: bool
         if (!sizes[first] && metric(second) && metric(next) && sizes[next]?.columns !== 2) continue
         if (!sizes[first] && !sizes[second]) {
             const pair = metric(first) && metric(second)
-            if (!pair && (!wideScreen || first === 'weather' || second === 'weather')) continue
+            if (!pair && (!wideScreen || first === 'agenda' || second === 'agenda' ||
+                first === 'weather' || second === 'weather')) continue
             // Keep adjacent automatic cards level so the next pair starts on a fresh row.
             const common = widgetSizes[first].filter(size => size.columns === 1 &&
                 widgetSizes[second].some(other => other.columns === 1 && other.rows === size.rows))

@@ -2,7 +2,6 @@ import {navigate} from './motion'
 import {type ComponentProps, type KeyboardEvent, type ReactNode, useEffect, useRef, useState} from 'react'
 import {Icon} from './Icon'
 import {CampusIcon} from './CampusIcon'
-import {readTheme} from './theme'
 import {NoticesPage} from './NoticesPage'
 import {CalendarPage} from './CalendarPage'
 import {TodosPage} from './TodosPage'
@@ -339,10 +338,6 @@ export function AppWithSetup({
             <span className="dock-label">{config.label}</span>
         </button>
     })
-    const shortcutDetails: Partial<Record<Tab, string>> = {
-        general: {auto: '跟随系统', light: '浅色主题', dark: '深色主题'}[readTheme()],
-        account: account?.status === 'signed-in' ? '已登录' : '未登录'
-    }
     const tools = <div className="rail-bottom">
         <SummaryQueuePanel username={account?.username} onOpenNotice={async ref => {
             const result = await window.fdunav?.host.notices?.getNotice(ref)
@@ -470,7 +465,7 @@ export function AppWithSetup({
                                         <button key={item.id} type="button" className="rail-button tool-preference"
                                                 onClick={() => chooseTool(() => openTab(item.id))}>
                                             <Icon name={item.icon}/><span>{tabLabels[item.id]}</span>
-                                            <span className="tool-value">{shortcutDetails[item.id]}<Icon name="chevron"/></span>
+                                            <span className="tool-chevron"><Icon name="chevron"/></span>
                                         </button>)}
                                     {tools}
                                 </section>

@@ -105,6 +105,7 @@ async def run():
         await p.set_viewport_size({"width": 1100, "height": 890})
         await f.get_by_role("button", name="编辑小组件", exact=True).click()
         handle = f.get_by_role("button", name="调整今日安排尺寸")
+        assert not await f.locator(".widget-size-handle[title]").count()
         agenda = f.locator(".dashboard-agenda")
         await handle.click()
         box = f.locator(".size-sheet[open]")
@@ -119,6 +120,8 @@ async def run():
         half = await f.locator(".dashboard-card").bounding_box()
         assert full["height"] >= 288 and full["width"] > 900, full
         assert await agenda.get_attribute("data-rows") == "2"
+        assert await agenda.evaluate("""card => card.getBoundingClientRect().bottom -
+            card.querySelector('.day-timeline').getBoundingClientRect().bottom <= 10""")
 
         async def check_grid():
             assert await f.locator(".dashboard-widget").evaluate_all("""items => items.every(card => {
@@ -161,7 +164,8 @@ async def run():
         await undo.click()
         assert await agenda.get_attribute("data-columns") == "2"
         await undo.click()
-        assert await agenda.get_attribute("data-columns") == "1"
+        assert await agenda.get_attribute("data-columns") == "2"
+        assert await agenda.get_attribute("data-rows") == "2"
         card = f.locator(".dashboard-card")
         library = f.locator(".dashboard-library")
         grip = card.locator(".dashboard-drag-handle")
@@ -216,11 +220,15 @@ async def run():
             await box.wait_for(state="hidden")
             await counts.wait_for(state="hidden" if size == "1 × 1" else "visible")
             await check_grid()
-        assert await counts.evaluate("""list => {
+        bounds = await counts.evaluate("""async list => {
+            await Promise.allSettled(list.getAnimations().map(animation => animation.finished))
+            const card = list.closest('.dashboard-library')
+            const chart = card.querySelector('.library-share').getBoundingClientRect()
+            const button = card.querySelector('.library-reserve').getBoundingClientRect()
             const rect = list.getBoundingClientRect()
-            return rect.top >= document.querySelector('.library-reserve').getBoundingClientRect().bottom &&
-                rect.bottom <= list.closest('.dashboard-library').getBoundingClientRect().bottom
+            return [rect.top-chart.bottom, button.top-rect.bottom, card.getBoundingClientRect().bottom-button.bottom]
         }""")
+        assert all(gap >= -0.5 for gap in bounds) and bounds[-1] <= 8, bounds
         await f.get_by_role("button", name="撤销上一步").click()
         await counts.wait_for(state="hidden")
         await f.get_by_role("button", name="撤销上一步").click()
@@ -230,6 +238,12 @@ async def run():
         for i, kind in enumerate(["clear", "rain", "rain", "overcast", "snow"]):
             await f.locator(".forecast-days button").nth(i).click()
             await f.locator(".sky[data-sky=" + kind + "]").wait_for()
+            if kind == "clear":
+                await f.locator(".clear-sun .clear-rays").wait_for()
+                await f.locator(".clear-clouds").wait_for()
+                assert await f.locator(".sky").evaluate("""sky => getComputedStyle(sky, '::after').content === 'none'""")
+                assert await f.locator(".sky").evaluate("""sky => ['--zenith', '--horizon'].map(
+                    key => getComputedStyle(sky).getPropertyValue(key).trim())""") == ["#1887ee", "#b2eaff"]
             assert await f.locator(".forecast-copy").evaluate("""copy =>
                 [...copy.children].every(el => getComputedStyle(el).color === 'rgb(255, 255, 255)')""")
         await f.locator(".campus-switch button").nth(1).click()
@@ -245,7 +259,7 @@ async def run():
         await sheet.wait_for()
         assert not await sheet.locator("header").count()
         assert await sheet.locator(".tool-services button").all_inner_texts() == ["邮箱", "日历", "待办"]
-        assert await sheet.locator(".tool-preference > span:first-of-type").all_text_contents() == ["通用", "通知", "账号", "插件"]
+        assert await sheet.locator(".tool-preference").all_text_contents() == ["通用", "通知", "账号", "插件"]
         assert await sheet.locator(".tool-preference").evaluate_all("""rows =>
             ['general', 'notifications', 'account', 'plugins'].every((id, index) =>
                 rows[index].querySelector('svg path').getAttribute('d') ===
@@ -268,13 +282,14 @@ async def run():
         await sheet.wait_for(state="hidden")
         await f.locator(".calendar-page").wait_for()
         f = await open_preview(p, "page.daily")
+        assert await f.locator(".daily-filter > span:first-child").all_text_contents() == ["全部", "日程", "待办", "待确认"]
         assert await f.locator(".daily-filter:not(.is-active)").evaluate_all("""buttons =>
-            buttons.length === 4 && buttons.every(button => {
+            buttons.length === 3 && buttons.every(button => {
                 const style = getComputedStyle(button)
                 return style.backgroundColor === 'rgba(0, 0, 0, 0)' &&
                     style.borderStyle === 'solid' && style.borderColor !== style.backgroundColor
             })""")
-        for name in ["待办", "待确认", "已完成", "日程", "全部"]:
+        for name in ["待办", "待确认", "日程", "全部"]:
             await f.locator(".daily-filter").filter(has_text=name).first.click()
             assert await f.locator(".daily-results .daily-list").count() == 1
         await f.locator(".daily-history-select").click()

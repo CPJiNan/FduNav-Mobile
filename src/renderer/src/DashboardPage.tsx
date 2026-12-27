@@ -231,7 +231,7 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
     const greeting = hour < 5 ? '夜深了' : hour < 11 ? '早上好' : hour < 14 ? '中午好' : hour < 18 ? '下午好' : '晚上好'
     const agenda = calendarOccurrences(timetable.data, events.data, today, today)
     const gridOrder = dragOrder ?? layout
-    const spans = dashboardSizes({order: gridOrder, sizes}, wideScreen, agenda.length)
+    const spans = dashboardSizes({order: gridOrder, sizes}, wideScreen)
     const bannerHeight = sizes.banner && bannerHeights[sizes.banner.rows - 1]
     const pending = todos.data.filter(item => !item.completed).sort((a, b) =>
         (a.dueDate || '9999').localeCompare(b.dueDate || '9999') || a.dueTime.localeCompare(b.dueTime))
@@ -243,7 +243,7 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
     const scheduleError = events.error || timetable.error
 
     const content: Record<WidgetId, ReactNode> = {
-        library: <LibraryWidget refreshVersion={widgetRefresh}/>,
+        library: <LibraryWidget refreshVersion={widgetRefresh} stacked={spans.library.rows === 2}/>,
         card: <CampusCardWidget refreshVersion={widgetRefresh}/>,
         weather: <WeatherWidget {...weather} campus={forecast} period={weatherPeriod} onPeriod={setWeatherPeriod}
                                 onCampus={id => {
@@ -452,7 +452,7 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
             </dialog>
         </>, document.body)}
         {!layout.length &&
-            <p className="dashboard-layout-empty">暂无小组件，点击{editing ? '“小组件”' : '“编辑”'}添加</p>}
+            <p className="dashboard-layout-empty">暂无小组件</p>}
         <div ref={grid} data-local-motion={dragOrder ? true : undefined}
              style={{gridAutoRows: `minmax(${rowMinimum}px, auto)`}}
              className={`dashboard-grid${arranging ? ' is-editing' : ''}`}>

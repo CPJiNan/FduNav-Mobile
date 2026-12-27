@@ -109,7 +109,7 @@
     pointer-events: none;
 }
 
-.sky::after {
+.sky:not([data-sky=clear])::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -154,43 +154,63 @@
     --horizon: #b2eaff;
 }
 
-.sky[data-sky=clear]::after {
-    background: linear-gradient(100deg, #0452a68a, #0954a65e min(37%, 10rem), transparent min(76%, 21rem)),
-                radial-gradient(ellipse 17rem 80% at 4rem 110%, #0652a6cc, transparent);
+.sky[data-sky=clear] + .forecast-copy {
+    text-shadow: 0 1px 2px rgb(14 73 128 / 48%), 0 0 5px rgb(14 73 128 / 28%);
+}
+.dashboard-weather:is([data-rows="2"], [data-columns="1"]) .sky[data-sky=clear] + .forecast-copy {
+    padding-bottom: var(--space-2);
 }
 
-.sky[data-sky=clear] .sky-sun {
-    top: 32%;
-    right: 22%;
-    translate: 50% -50%;
-    width: clamp(10rem, 70cqw, 20rem);
-    background: radial-gradient(closest-side,
-        white 0 9%, #fffff9f5 11%, #fffdebb3 15%, #fffbe65c 26%, #fffdeb2e 42%, transparent);
-    box-shadow: none;
+.clear-sun {
+    position: absolute;
+    width: clamp(6rem, 34cqw, 8.75rem);
+    aspect-ratio: 1;
+    left: 78%;
+    top: 42%;
+    transform: translate(-50%, -50%);
 }
-
-.sky[data-sky=clear] .sky-bank {
-    inset: 0 min(-12%, -5rem) -10% auto;
-    width: min(120%, 45rem);
-    background: url('./cirrus.svg') center / cover;
-    mask-image: radial-gradient(ellipse 48% 44% at 62% 82%, black 10%, transparent 100%);
-    filter: none;
-    opacity: .78;
+.clear-core, .clear-halo, .clear-rays {
+    position: absolute;
+    border-radius: 50%;
 }
-
-.sky[data-sky=clear] .sky-bank.near {
-    inset: 27% -12% -36% auto;
-    width: min(115%, 35rem);
-    mask-image: radial-gradient(ellipse 46% 39% at 33% 61%, black 12%, transparent 100%);
-    opacity: .9;
+.clear-core {
+    inset: 24%;
+    background: radial-gradient(circle at 35% 22%, #fffce4, #ffe373 55%, #ffbd3c);
+    box-shadow: inset 0 0 0 2px #fff6ba, 0 0 18px #ffdf70, 0 0 40px #ffe99899;
+}
+.clear-halo {
+    inset: 11%;
+    background: #fff6b842;
+    box-shadow: 0 0 0 12px #fff8c529, 0 0 0 28px #fff8c51c;
+}
+.clear-rays {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    color: #fff8c2;
+    filter: drop-shadow(0 0 2px #ffbd39);
+}
+.clear-clouds {
+    position: absolute;
+    width: 130%;
+    height: 34%;
+    bottom: -3%;
+    left: -15%;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .clear-rays { animation: sun-orbit 18s linear infinite; }
+    .clear-halo { animation: sun-breathe 2.2s ease-in-out infinite alternate; }
+}
+@keyframes sun-orbit { to { transform: rotate(360deg); } }
+@keyframes sun-breathe {
+    from { transform: scale(.88); opacity: .45; }
+    to { transform: scale(1.15); opacity: 1; }
 }
 
 @container (max-width: 15rem) {
-    .sky[data-sky=clear] .sky-sun { right: 16%; top: 18%; width: 9rem; }
-    .sky[data-sky=clear]::after {
-        background: linear-gradient(110deg, #094c96a6, transparent 85%),
-                    linear-gradient(0deg, #07447ead, transparent 75%);
-    }
+    .clear-sun { width: 3.5rem; top: 27%; left: 80%; }
+    .dashboard-weather .forecast-caption { max-width: 66%; }
+    .clear-clouds { height: 18%; }
 }
 
 .sky-fall, .sky-glow { position: absolute; inset: 0; }
@@ -270,7 +290,7 @@
     .forecast-copy { animation: forecast-in var(--duration-normal) var(--ease-page); }
     .sky { animation: sky-appear .4s ease-out; }
     .sky-sun { animation: sunlight 6s ease-in-out infinite alternate; }
-    .sky-bank { animation: cloud-drift 17s ease-in-out infinite alternate; }
+    .sky-bank, .clear-clouds { animation: cloud-drift 17s ease-in-out infinite alternate; }
     .sky-bank.near { animation-duration: 11s; animation-direction: alternate-reverse; }
     .sky-glow { animation: storm-light 8s ease-in-out infinite; }
     .sky-fall i { animation-name: rainfall; animation-iteration-count: infinite; animation-timing-function: linear; }
@@ -312,6 +332,8 @@
 }
 .dashboard-weather .forecast-scene { flex: 1 0 auto; }
 .dashboard-weather[data-rows="2"] .forecast-scene { padding: var(--space-3) var(--space-4); }
+.dashboard-weather[data-rows="2"] .clear-sun { width: 5rem; top: 44%; }
+.dashboard-weather[data-rows="2"] .clear-clouds { height: 24%; }
 .dashboard-weather[data-rows="2"] .forecast-range {
     display: inline-block;
     font-size: 1.625rem;

@@ -216,5 +216,3 @@
         grid-template-rows: var(--size-touch-target) auto auto auto;
     }
 }
-.dashboard-library[data-rows="2"] .library-detail[data-fits] { align-content: center; }
-.dashboard-library[data-rows="2"] .dashboard-library-counts { gap: var(--space-4); }

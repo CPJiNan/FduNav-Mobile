@@ -933,3 +933,22 @@ body:has(.dashboard-page) {
         align-content: center;
     }
 }
+
+.dashboard-library[data-rows="2"] .campus-metric {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+}
+.dashboard-library[data-rows="2"] .library-total { padding-block: var(--space-1) var(--space-2); }
+.dashboard-library[data-rows="2"] .library-share { width: 100%; }
+.dashboard-library[data-rows="2"] .dashboard-library-counts {
+    flex: 1 0 auto;
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: var(--space-3) var(--space-1);
+    margin-bottom: var(--space-2);
+}
+.dashboard-library[data-rows="2"] .library-reserve {
+    margin-top: auto;
+    align-self: flex-start;
+}

@@ -180,11 +180,10 @@ export function DailySettingsPanel() {
     </div>
 }
 
-const filters = ['全部', '日程', '待办', '待确认', '已完成'] as const
+const filters = ['全部', '日程', '待办', '待确认'] as const
 type Filter = typeof filters[number]
 
 function matches(i: DailyItem, f: Filter) {
-    if (f === '已完成') return !!i.todo?.completed
     return !i.todo?.completed && (f === '全部' || (f === '日程' && i.kind === 'event') || (f === '待办' && i.kind === 'todo') || (f === '待确认' && !!i.candidateIds.length))
 }
 
@@ -714,14 +713,10 @@ export function DailyReportPage({onMail}: { onMail: (m: MailItem) => void }) {
                             {report.advice.map((advice, index) => <article className="daily-advice-card" key={index}>
                                 <p>{advice.text}</p>
                                 <div className="daily-actions">
-                                    {items.some(i => i.id === advice.itemId) &&
+                                    {items.some(i => i.id === advice.itemId && (!todayItems.includes(i) || matches(i, '全部'))) &&
                                         <button type="button" className="daily-action-btn" onClick={() => {
-                                            const item = items.find(i => i.id === advice.itemId)
-                                            if (!item) return
-                                            setFilter(item.todo?.completed ? '已完成' : '全部')
-                                            requestAnimationFrame(() => {
-                                                related(item.id);
-                                            })
+                                            setFilter('全部')
+                                            requestAnimationFrame(() => related(advice.itemId))
                                         }}>
                                             <Icon name="search"/>查看关联事项
                                         </button>}

@@ -5,11 +5,12 @@ import {CampusIcon} from './CampusIcon'
 import {Icon} from './Icon'
 import {DashboardSkeleton} from './DashboardSkeleton'
 
-function LibraryCounts({items}: {items: LibraryCrowding['items']}) {
+function LibraryCounts({items, stacked}: {items: LibraryCrowding['items']; stacked: boolean}) {
     const slot = useRef<HTMLDivElement>(null)
     const list = useRef<HTMLDListElement>(null)
 
     useLayoutEffect(() => {
+        if (stacked) return
         const area = slot.current!
         const counts = list.current!
         // Keep the list measurable even when it cannot fit in the available space.
@@ -19,22 +20,21 @@ function LibraryCounts({items}: {items: LibraryCrowding['items']}) {
         resize.observe(area)
         resize.observe(counts)
         return () => resize.disconnect()
-    }, [])
+    }, [stacked])
 
-    return <div className="library-detail" ref={slot}>
-        <dl className="dashboard-library-counts" ref={list}>
-            {items.map(item => <div key={item.id}>
-                <dt>{item.name}</dt>
-                <dd aria-label={item.count === null ? '人数暂不可用' : `${item.count} 人在馆`}>
-                    <strong>{item.count === null ? '—' : item.count.toLocaleString('zh-CN')}</strong>
-                    {item.count !== null && <span>人</span>}
-                </dd>
-            </div>)}
-        </dl>
-    </div>
+    const table = <dl className="dashboard-library-counts" ref={list}>
+        {items.map(item => <div key={item.id}>
+            <dt>{item.name}</dt>
+            <dd aria-label={item.count === null ? '人数暂不可用' : `${item.count} 人在馆`}>
+                <strong>{item.count === null ? '—' : item.count.toLocaleString('zh-CN')}</strong>
+                {item.count !== null && <span>人</span>}
+            </dd>
+        </div>)}
+    </dl>
+    return stacked ? table : <div className="library-detail" ref={slot}>{table}</div>
 }
 
-export function LibraryWidget({refreshVersion}: { refreshVersion: number }) {
+export function LibraryWidget({refreshVersion, stacked}: {refreshVersion: number; stacked: boolean}) {
     const [data, setData] = useState<LibraryCrowding | null>(null)
     const [busy, setBusy] = useState(true)
     const [error, setError] = useState('')
@@ -94,6 +94,8 @@ export function LibraryWidget({refreshVersion}: { refreshVersion: number }) {
     const total = counts.length && counts.every(value => value !== null)
         ? counts.reduce<number>((sum, value) => sum + (value ?? 0), 0) : null
 
+    const details = data && data.items.length > 0 && <LibraryCounts items={data.items} stacked={stacked}/>
+
     return <>
         <div className="campus-metric" aria-busy={busy}>
             <div className="dashboard-widget-heading">
@@ -113,12 +115,13 @@ export function LibraryWidget({refreshVersion}: { refreshVersion: number }) {
                 </div>}
                 {!data.items.length && <p className="dashboard-empty">暂无图书馆人数数据</p>}
             </>}
+            {stacked && details}
             <button type="button" className="library-reserve" onClick={() => void reserve()}>
                 预约座位<Icon name="chevron"/>
             </button>
             {bookingError && <p className="dashboard-error" role="alert">{bookingError}</p>}
             {error && <p className="dashboard-error" role="alert">{error}</p>}
         </div>
-        {data && data.items.length > 0 && <LibraryCounts items={data.items}/>}
+        {!stacked && details}
     </>
 }

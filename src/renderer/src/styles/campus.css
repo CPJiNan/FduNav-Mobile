@@ -243,17 +243,11 @@
         color: var(--color-text-secondary);
     }
     .tool-section .rail-notice-icon .icon { width: var(--space-5); height: var(--space-5); }
-    .tool-section .tool-value {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--space-1);
+    .tool-section .tool-chevron {
+        display: flex;
         margin-left: auto;
-        font-size: var(--font-size-xs);
-        color: var(--color-text-muted);
-        font-weight: var(--font-weight-regular);
-        white-space: nowrap;
     }
-    .tool-section .tool-value .icon {
+    .tool-section .tool-chevron .icon {
         width: var(--space-4);
         height: var(--space-4);
         color: var(--color-icon-muted);

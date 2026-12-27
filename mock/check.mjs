@@ -56,13 +56,13 @@ for (const [id,choices] of Object.entries(widgetSizes)) {
 }
 const sizes={agenda:{columns:1,rows:2},banner:{columns:2,rows:2}}
 for (const wide of [true,false]) {
-    const automatic=dashboardSizes({order:defaultLayout,sizes:{}},wide,7)
+    const automatic=dashboardSizes({order:defaultLayout,sizes:{}},wide)
     assert.deepEqual(automatic.card,{columns:1,rows:1})
     assert.deepEqual(automatic.library,automatic.card)
-    if(wide)assert.equal(automatic.agenda.rows,automatic.todos.rows)
-    const pinned=dashboardSizes({order:defaultLayout,sizes:{card:automatic.card}},wide,7)
+    assert.deepEqual(automatic.agenda,{columns:2,rows:2})
+    const pinned=dashboardSizes({order:defaultLayout,sizes:{card:automatic.card}},wide)
     assert.deepEqual(pinned,automatic)
-    const grid=dashboardSizes({order:defaultLayout,sizes},wide,7)
+    const grid=dashboardSizes({order:defaultLayout,sizes},wide)
     assert.deepEqual(grid.agenda,sizes.agenda)
     for(const [id,size] of Object.entries(grid))assert.ok(widgetSizes[id].some(s=>s.rows===size.rows&&s.columns===size.columns))
 }
