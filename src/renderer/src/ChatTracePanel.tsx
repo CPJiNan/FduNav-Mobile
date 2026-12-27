@@ -72,13 +72,14 @@ export function ChatTracePanel({turn, onClose}: { turn: ChatTurn; onClose: () =>
             }}>重试
             </button>
         </div>}
-        {!events.length && <p role="status">{loading ? '正在读取…' : '这条历史消息没有执行记录。新消息会自动记录。'}</p>}
+        {loading && !events.length && <p role="status">正在读取…</p>}
+        {!loading && !error && !events.length && <p role="status">暂无执行记录。</p>}
         <ol className="trace-events">{shown.map((item, index) => <li key={item.id} data-status={item.status}>
             <div className="trace-step"><span>{String(index + 1).padStart(2, '0')}</span><strong>{item.label}</strong>
                 <small>{statusLabels[item.status]}</small></div>
             <p className="trace-time">
                 <time dateTime={item.at}>{new Date(item.at).toLocaleTimeString('zh-CN', {hour12: false})}</time>
-                {item.elapsedMs !== undefined && ` · ${(item.elapsedMs / 1000).toFixed(2)} 秒`}</p>
+                {item.elapsedMs !== undefined && ` ${(item.elapsedMs / 1000).toFixed(2)} 秒`}</p>
             {item.details !== undefined && <details>
                 <summary>参数与响应</summary>
                 <TracePayload value={item.details} filename={`fdunav-trace-${turn.id}-${item.id}.json`}/></details>}

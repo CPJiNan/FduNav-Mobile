@@ -1,77 +1,150 @@
 import {dismissPanel} from './dialog-motion'
-import {useRef, useState} from 'react'
-import {createPortal} from 'react-dom'
-import {maxHeight, minHeight, minWidth, maxWidth, type SizeTarget, type WidgetSize} from '../../shared/dashboard-layout'
+import {useLayoutEffect, useRef, useState} from 'react'
+import {createPortal, flushSync} from 'react-dom'
+import {gridWidths, heightSteps, nearestStep, type SizeTarget, type WidgetSize} from '../../shared/dashboard-layout'
 import {widgetNames} from './widgetNames'
 import {Icon} from './Icon'
 import './styles/widget-size.css'
 
+const widthLabels = {half: '一格', full: '两格'}
+const heightLabels = ['紧凑', '标准', '加高']
+
+type ResizeDrag = {
+    node: HTMLElement
+    pointer: number
+    x: number
+    y: number
+    left: boolean
+    width: number
+    height: number
+    widths: readonly number[]
+    heights: readonly number[]
+    target?: WidgetSize
+}
+
+// Ease the edge towards a nearby stop without moving the midpoint between stops.
+function previewLength(value: number, stop: number) {
+    const distance = value - stop
+    const pull = Math.max(0, 1 - Math.abs(distance) / 28)
+    return (value - distance * pull * pull) + 'px'
+}
+
+function clearPreview(node: HTMLElement) {
+    delete node.dataset.resizing
+    node.style.removeProperty('--drag-width')
+    node.style.removeProperty('--drag-height')
+}
+
+function settle(node: HTMLElement, commit: () => void) {
+    const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches
+    const items = animate ? [...node.closest('.dashboard-page')!.querySelectorAll<HTMLElement>('.dashboard-header, .dashboard-widget')] : []
+    const before = items.map(item => item.getBoundingClientRect())
+    clearPreview(node)
+    flushSync(commit)
+    // Animate from the last preview to the real grid cells, including displaced neighbours.
+    items.forEach((item, index) => {
+        const from = before[index]
+        const to = item.getBoundingClientRect()
+        const dx = from.left - to.left, dy = from.top - to.top
+        if (!to.width || !to.height || (!dx && !dy && from.width === to.width && from.height === to.height)) return
+        item.animate([
+            {transformOrigin: '0 0', transform: `translate(${dx}px, ${dy}px) scale(${from.width / to.width}, ${from.height / to.height})`},
+            {transformOrigin: '0 0', transform: 'none'}
+        ], {duration: 320, easing: item === node ? 'cubic-bezier(.2, 1.32, .34, 1)' : 'cubic-bezier(.2, .85, .3, 1)'})
+    })
+}
+
 export function SizeHandle({id, size, save}: {id: SizeTarget; size?: WidgetSize; save: (size: WidgetSize) => void}) {
     const name = id === 'banner' ? '首页背景' : widgetNames[id]
     const dialog = useRef<HTMLDialogElement>(null)
-    const drag = useRef<{start: number; x: number; height: number; width: number; node: HTMLElement;
-        limit: number; value?: number; horizontal?: number} | null>(null)
-    const [height, setHeight] = useState('')
-    const [width, setWidth] = useState(size?.width)
-    const [measured, setMeasured] = useState(0)
-    const [measuredWidth, setMeasuredWidth] = useState(0)
+    const handle = useRef<HTMLButtonElement>(null)
+    const drag = useRef<ResizeDrag | null>(null)
+    const [choice, setChoice] = useState<WidgetSize>({})
     const dismiss = () => void dismissPanel(dialog.current, () => {})
-    const min = minHeight(id)
     const skipClick = useRef(false)
+    const steps = heightSteps[id]
 
-    function finish(commit: boolean) {
-        const current = drag.current
-        if (!current) return
-        drag.current = null
-        current.node.removeAttribute('data-resizing')
-        current.node.removeAttribute('data-sizing-width')
-        current.node.style.height = size?.height ? size.height + 'px' : ''
-        if (id === 'banner') current.node.style.minHeight = current.node.style.height
-        current.node.style.flexBasis = typeof size?.width === 'number' ? size.width + 'px' : ''
-        if (commit && (current.value !== undefined || current.horizontal !== undefined)) {
-            save({width: current.horizontal ?? size?.width, height: current.value ?? size?.height})
+    // A right-hand card needs an inward-facing grip to expand on a phone.
+    useLayoutEffect(() => {
+        const button = handle.current!
+        if (id === 'banner') return
+        const node = button.parentElement!
+        const grid = node.parentElement!
+        const position = () => {
+            if (drag.current) return
+            button.toggleAttribute('data-left', node.offsetLeft > grid.clientWidth / 3)
         }
+        position()
+        const observer = new ResizeObserver(position)
+        observer.observe(grid)
+        return () => observer.disconnect()
+    })
+
+    useLayoutEffect(() => () => {
+        if (drag.current) clearPreview(drag.current.node)
+    }, [])
+
+    function preview(current: ResizeDrag, x: number, y: number) {
+        const {node, widths, heights} = current
+        const dx = id === 'banner' ? 0 : (x - current.x) * (current.left ? -1 : 1)
+        const dy = y - current.y
+        if (!current.target && Math.max(Math.abs(dx), Math.abs(dy)) < 5) return
+        skipClick.current = true
+        const target = {...size}
+        const height = Math.max(Math.min(...heights), Math.min(Math.max(...heights), current.height + dy))
+        const row = nearestStep(height, heights)
+        if (row !== current.height) target.height = row
+        node.style.setProperty('--drag-height', previewLength(height, row))
+        let label = target.height ? heightLabels[steps.indexOf(target.height)] : '自动'
+        if (id !== 'banner') {
+            const width = Math.max(widths[0], Math.min(widths[1], current.width + dx))
+            const snapped = nearestStep(width, widths)
+            const column = snapped === widths[0] ? 'half' : 'full'
+            if (nearestStep(current.width, widths) !== snapped) target.width = column
+            node.style.setProperty('--drag-width', previewLength(width, snapped))
+            label = widthLabels[column] + ' ' + label
+        }
+        node.dataset.resizing = label
+        current.target = target
+    }
+
+    function finish(pointer: number, release?: {clientX: number; clientY: number}) {
+        const current = drag.current
+        if (!current || current.pointer !== pointer) return
+        drag.current = null
+        if (release) preview(current, release.clientX, release.clientY)
+        const target = current.target
+        if (!target) return
+        settle(current.node, () => { if (release) save(target) })
     }
 
     return <>
-        <button className="widget-size-handle" type="button" aria-label={'调整' + name + '尺寸'}
-                title={id === 'banner' ? '拖动调高，点按设置尺寸' : '拖动调整宽高，点按设置尺寸'} aria-haspopup="dialog"
+        <button ref={handle} className="widget-size-handle" type="button" aria-label={'调整' + name + '尺寸'}
+                title={id === 'banner' ? '拖动调高，点按选择高度' : '拖动调整宽高，点按选择尺寸'} aria-haspopup="dialog"
                 onPointerDown={event => {
                     if (!event.isPrimary || event.button !== 0) return
                     const node = event.currentTarget.parentElement!
+                    const grid = node.parentElement!
                     skipClick.current = false
-                    drag.current = {node, height: node.offsetHeight, width: node.offsetWidth, start: event.clientY,
-                        x: event.clientX, limit: Math.min(maxWidth, node.parentElement!.clientWidth)}
+                    drag.current = {
+                        node, pointer: event.pointerId, x: event.clientX, y: event.clientY,
+                        left: event.currentTarget.hasAttribute('data-left'),
+                        width: node.offsetWidth, height: node.offsetHeight,
+                        widths: gridWidths(grid.clientWidth, parseFloat(getComputedStyle(grid).columnGap)),
+                        heights: size?.height ? steps : [node.offsetHeight, ...steps]
+                    }
                     event.currentTarget.setPointerCapture(event.pointerId)
                 }}
                 onPointerMove={event => {
                     const current = drag.current
-                    if (!current || !event.currentTarget.hasPointerCapture(event.pointerId)) return
-                    const dy = event.clientY - current.start
-                    const dx = event.clientX - current.x
-                    if (id !== 'banner' && current.limit >= minWidth(id) && (current.horizontal !== undefined || Math.abs(dx) >= 5)) {
-                        current.horizontal = Math.round(Math.max(minWidth(id), Math.min(current.limit, current.width + dx)))
-                        current.node.dataset.sizingWidth = ''
-                        current.node.style.flexBasis = current.horizontal + 'px'
-                    }
-                    if (current.value !== undefined || Math.abs(dy) >= 5) {
-                        current.value = Math.round(Math.max(min, Math.min(maxHeight, current.height + dy)))
-                        current.node.style.height = current.value + 'px'
-                        if (id === 'banner') current.node.style.minHeight = current.node.style.height
-                    }
-                    if (current.horizontal === undefined && current.value === undefined) return
-                    skipClick.current = true
-                    current.node.dataset.resizing = (id === 'banner' ? '' : current.node.offsetWidth + ' × ') +
-                        current.node.offsetHeight + ' px'
+                    if (current?.pointer === event.pointerId) preview(current, event.clientX, event.clientY)
                 }}
-                onPointerUp={() => finish(true)} onLostPointerCapture={() => finish(false)}
-                onPointerCancel={() => finish(false)}
+                onPointerUp={event => finish(event.pointerId, event)}
+                onLostPointerCapture={event => finish(event.pointerId)}
+                onPointerCancel={event => finish(event.pointerId)}
                 onClick={event => {
                     if (event.detail && skipClick.current) return
-                    setMeasured(event.currentTarget.parentElement!.offsetHeight)
-                    setMeasuredWidth(event.currentTarget.parentElement!.offsetWidth)
-                    setHeight(size?.height?.toString() ?? '')
-                    setWidth(size?.width)
+                    setChoice(size ?? {})
                     dialog.current?.showModal()
                 }}>
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none"
@@ -92,32 +165,31 @@ export function SizeHandle({id, size, save}: {id: SizeTarget; size?: WidgetSize;
                 }}>
             <form onSubmit={event => {
                 event.preventDefault()
-                save({width, height: height ? Number(height) : undefined})
+                save(choice)
                 dismiss()
             }}>
                 <header><strong>{name}尺寸</strong>
                     <button type="button" className="icon-button" aria-label="关闭尺寸设置"
                             onClick={() => dismiss()}><Icon name="close"/></button>
                 </header>
-                {id !== 'banner' && <div className="size-choices" role="group" aria-label="宽度">
-                    {([undefined, 'half', 'full'] as const).map((option, index) =>
-                        <button key={index} type="button" aria-pressed={width === option}
-                                onClick={() => setWidth(option)}>{['自适应', '半宽', '整行'][index]}</button>)}
+                {id !== 'banner' && <div>
+                    <span>宽度</span>
+                    <div className="size-choices" role="group" aria-label="宽度">
+                        {([undefined, 'half', 'full'] as const).map(width =>
+                            <button key={width ?? 'auto'} type="button" aria-pressed={choice.width === width}
+                                    onClick={() => setChoice({...choice, width})}>{width ? widthLabels[width] : '自动'}</button>)}
+                    </div>
                 </div>}
-                <label>高度（px）
-                    <input type="number" inputMode="numeric" min={min} max={maxHeight} step={1}
-                           placeholder={'自动 · 当前 ' + measured} value={height} onChange={e => setHeight(e.target.value)}/>
-                </label>
-                {id !== 'banner' && <label>宽度（px）
-                    <input type="number" inputMode="numeric" min={minWidth(id)} max={maxWidth} step={1}
-                           placeholder={'当前 ' + measuredWidth} value={typeof width === 'number' ? width : ''}
-                           onChange={event => setWidth(event.target.value ? Number(event.target.value) : undefined)}/>
-                </label>}
+                <div>
+                    <span>高度</span>
+                    <div className="size-choices" role="group" aria-label="高度">
+                        {[undefined, ...steps].map((height, index) =>
+                            <button key={height ?? 'auto'} type="button" aria-pressed={choice.height === height}
+                                    onClick={() => setChoice({...choice, height})}>{height ? heightLabels[index - 1] : '自动'}</button>)}
+                    </div>
+                </div>
                 <footer>
-                    <button type="button" className="secondary-button" onClick={() => {
-                        setHeight('')
-                        setWidth(undefined)
-                    }}>恢复自动</button>
+                    <button type="button" className="secondary-button" onClick={() => setChoice({})}>恢复自动</button>
                     <button className="primary-button" type="submit">应用</button>
                 </footer>
             </form>

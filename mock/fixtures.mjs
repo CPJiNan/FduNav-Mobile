@@ -15,7 +15,7 @@ export function fixtures(state) {
     }
     const today = date(0), weekday = now.getDay() || 7
     const rows = (labels, make) => Array.from({length: empty ? 0 : long ? 30 : labels.length}, (_, i) =>
-        make(labels[i % labels.length] + (long ? ' · 关于跨院系联合培养计划与新学期课程安排调整的补充说明（第'+(i+1)+'期）' : ''), i))
+        make(labels[i % labels.length] + (long ? ' 关于跨院系联合培养计划与新学期课程安排调整的补充说明（第'+(i+1)+'期）' : ''), i))
     const username = 'demo2025', address = 'demo@example.invalid'
     const account = {username, lastLogin: updatedAt, status: 'signed-in', message: ''}
     const preferences = state === 'setup' ? emptyMessagePreferences() : {identity:'student', gender:'female',
@@ -35,7 +35,7 @@ export function fixtures(state) {
         Object.assign(events[3], {startDate:today,endDate:today})
         Object.assign(timetable.courses[1],{weekday,startUnit:3,endUnit:4})
         events.push({...events[0],id:'10000000-0000-4000-8000-000000000004',
-            title:'跨院系联合创新实践课程期末项目展示与评审答疑',startTime:'15:00',endTime:'16:30',location:'江湾校区 · 第二教学楼 201'})
+            title:'跨院系联合创新实践课程期末项目展示与评审答疑',startTime:'15:00',endTime:'16:30',location:'江湾校区 第二教学楼 201'})
         events.push({...events[0],id:'10000000-0000-4000-8000-000000000005',
             title:'读书小组线上分享',startTime:'20:30',endTime:'21:15',location:'线上会议'})
     }

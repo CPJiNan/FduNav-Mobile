@@ -374,7 +374,7 @@ export function LlmPanel({active}: { active: boolean }) {
         try {
             const response = await api.test(result.data)
             if (version !== requestVersion.current) return
-            if (response.ok) setTestResult(`连接成功 · ${response.data.elapsedMs} ms`)
+            if (response.ok) setTestResult(`连接成功 ${response.data.elapsedMs} ms`)
             else setError(response.error)
         } catch {
             if (version === requestVersion.current) setError('连接测试失败，请重试。')

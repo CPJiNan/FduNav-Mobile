@@ -157,7 +157,7 @@ export function calendarOccurrences(timetable: Timetable | null, events: Calenda
         result.push({
             key: `todo:${todo.id}`,
             date,
-            title: `${todo.completed ? '已完成' : '待办'} · ${todo.dueTime} ${todo.title}`,
+            title: `${todo.completed ? '已完成' : '待办'} ${todo.dueTime} ${todo.title}`,
             location: '',
             startMinute: 0,
             endMinute: 1440,

@@ -49,7 +49,7 @@ function ReadmeDialog({document, close}: { document: PluginReadme; close: () => 
                        if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dismiss()
                    }}>
         <div className="calendar-dialog-header">
-            <strong id="plugin-readme-title">{document.name} · 文档</strong>
+            <strong id="plugin-readme-title">{document.name} 文档</strong>
             <button type="button" className="icon-button" aria-label="关闭文档" onClick={dismiss}><Icon name="close"/>
             </button>
         </div>

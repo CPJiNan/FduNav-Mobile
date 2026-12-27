@@ -149,7 +149,7 @@ export function presentTodo(todo: Todo) {
         elearning: {
             courseName: elearning.courseName, status: elearning.status, url: elearning.url,
             submittedAt: elearning.submittedAt, attempts: elearning.attempts,
-            label: `eLearning 作业 · ${elearning.courseName}`,
+            label: `eLearning 作业 ${elearning.courseName}`,
         }
     }
 }

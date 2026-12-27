@@ -1,14 +1,41 @@
 import {widgetNames} from './widgetNames'
-import {useCallback, useEffect, useId, useRef, useState} from 'react'
+import {useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react'
 import type {LibraryCrowding} from '../../shared/library'
 import {CampusIcon} from './CampusIcon'
 import {Icon} from './Icon'
 import {DashboardSkeleton} from './DashboardSkeleton'
 
+function LibraryCounts({items}: {items: LibraryCrowding['items']}) {
+    const slot = useRef<HTMLDivElement>(null)
+    const list = useRef<HTMLDListElement>(null)
+
+    useLayoutEffect(() => {
+        const area = slot.current!
+        const counts = list.current!
+        // Keep the list measurable even when it cannot fit in the available space.
+        const resize = new ResizeObserver(() => {
+            area.toggleAttribute('data-fits', counts.offsetHeight <= area.clientHeight)
+        })
+        resize.observe(area)
+        resize.observe(counts)
+        return () => resize.disconnect()
+    }, [])
+
+    return <div className="library-detail" ref={slot}>
+        <dl className="dashboard-library-counts" ref={list}>
+            {items.map(item => <div key={item.id}>
+                <dt>{item.name}</dt>
+                <dd aria-label={item.count === null ? '人数暂不可用' : `${item.count} 人在馆`}>
+                    <strong>{item.count === null ? '—' : item.count.toLocaleString('zh-CN')}</strong>
+                    {item.count !== null && <span>人</span>}
+                </dd>
+            </div>)}
+        </dl>
+    </div>
+}
+
 export function LibraryWidget({refreshVersion}: { refreshVersion: number }) {
     const [data, setData] = useState<LibraryCrowding | null>(null)
-    const [expanded, setExpanded] = useState(false)
-    const countsId = useId()
     const [busy, setBusy] = useState(true)
     const [error, setError] = useState('')
     const [bookingError, setBookingError] = useState('')
@@ -67,43 +94,31 @@ export function LibraryWidget({refreshVersion}: { refreshVersion: number }) {
     const total = counts.length && counts.every(value => value !== null)
         ? counts.reduce<number>((sum, value) => sum + (value ?? 0), 0) : null
 
-    return <div className="campus-metric" aria-busy={busy}>
-        <div className="dashboard-widget-heading">
-            <h2><CampusIcon name="book"/>{widgetNames.library}</h2>
-            <button type="button" aria-busy={busy} disabled={busy || !api} onClick={() => void load(true)} aria-label="刷新图书馆人数">
-                <Icon name="refresh"/>刷新
-            </button>
-        </div>
-        {busy && !data && <DashboardSkeleton label="读取在馆人数"/>}
-        {data && <>
-            {total !== null && <div className="library-total">{total.toLocaleString('zh-CN')}<small> 人</small></div>}
-            {total !== null && total > 0 && <div className="library-share" role="img"
-                    aria-label={data.items.map(item => item.name + ' ' + item.count + ' 人').join('，')}>
-                {data.items.map(item => <span key={item.id} style={{flexGrow: item.count ?? 0}}/>)}
-            </div>}
-            {!!counts.length && <div className="library-detail">
-                <button type="button" className="library-toggle" aria-expanded={expanded}
-                        aria-controls={countsId} onClick={() => setExpanded(value => !value)}>
-                    各馆人数<Icon name="chevron"/>
+    return <>
+        <div className="campus-metric" aria-busy={busy}>
+            <div className="dashboard-widget-heading">
+                <h2><CampusIcon name="book"/>{widgetNames.library}</h2>
+                <button type="button" aria-busy={busy} disabled={busy || !api} onClick={() => void load(true)} aria-label="刷新图书馆人数">
+                    <Icon name="refresh"/>刷新
                 </button>
-                <div id={countsId} className="library-breakdown" aria-hidden={!expanded}>
-                    <div>
-                        <dl className="dashboard-library-counts">{data.items.map(item => <div key={item.id}>
-                            <dt>{item.name}</dt>
-                            <dd aria-label={item.count === null ? '人数暂不可用' : `${item.count} 人在馆`}>
-                                <strong>{item.count === null ? '—' : item.count.toLocaleString('zh-CN')}</strong>
-                                {item.count !== null && <span>人</span>}
-                            </dd>
-                        </div>)}</dl>
-                    </div>
-                </div>
-            </div>}
-            {!data.items.length && <p className="dashboard-empty">暂无图书馆人数数据</p>}
-        </>}
-        <button type="button" className="library-reserve" onClick={() => void reserve()}>
-            预约座位<Icon name="chevron"/>
-        </button>
-        {bookingError && <p className="dashboard-error" role="alert">{bookingError}</p>}
-        {error && <p className="dashboard-error" role="alert">{error}</p>}
-    </div>
+            </div>
+            {busy && !data && <DashboardSkeleton label="读取在馆人数"/>}
+            {data && <>
+                {!!counts.length && <div className="library-total">
+                    {total === null ? '—' : total.toLocaleString('zh-CN')}<small> 人</small>
+                </div>}
+                {total !== null && total > 0 && <div className="library-share" role="img"
+                        aria-label={data.items.map(item => item.name + ' ' + item.count + ' 人').join('，')}>
+                    {data.items.map(item => <span key={item.id} style={{flexGrow: item.count ?? 0}}/>)}
+                </div>}
+                {!data.items.length && <p className="dashboard-empty">暂无图书馆人数数据</p>}
+            </>}
+            <button type="button" className="library-reserve" onClick={() => void reserve()}>
+                预约座位<Icon name="chevron"/>
+            </button>
+            {bookingError && <p className="dashboard-error" role="alert">{bookingError}</p>}
+            {error && <p className="dashboard-error" role="alert">{error}</p>}
+        </div>
+        {data && data.items.length > 0 && <LibraryCounts items={data.items}/>}
+    </>
 }

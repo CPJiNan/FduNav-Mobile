@@ -1,4 +1,4 @@
-const handles = '.sidebar-drag-handle,.source-drag-handle'
+const handles = '.sidebar-drag-handle'
 
 document.addEventListener('pointerdown', start => {
     if (start.pointerType === 'mouse' || !start.isPrimary || !(start.target instanceof Element)) return

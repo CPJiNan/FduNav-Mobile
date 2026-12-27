@@ -113,7 +113,7 @@ function rankText(value: unknown): string {
         ['工作量', levelWord(rankWords.workload, level(value.workload, true))],
         ['考核要求', levelWord(rankWords.assessment, level(value.assessment, false))],
     ].filter((item): item is [string, string] => !!item[1]).map(([label, word]) => `${label} ${word}`)
-    return parts.join(' · ')
+    return parts.join(' ')
 }
 
 function textOf(value: unknown, max: number): string | null {

@@ -67,7 +67,6 @@ export function AccountPanel({account, onChange}: {
         <h3 className="settings-panel-title">账号</h3>
         {!signedIn && <div className="account-welcome">
             <strong>FduNav</strong>
-            <span>复旦大学校园助手</span>
         </div>}
         {account?.username && <div className="account-summary">
             <div className="account-symbol"><Icon name="user"/></div>

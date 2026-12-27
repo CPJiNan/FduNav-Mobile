@@ -191,7 +191,7 @@ export function modelSourceView(source: ResearchSource) {
     if (source.source === 'campus') {
         return {
             ...rest,
-            title: `树洞 #${source.holeId} · 来源 ${source.id}`,
+            title: `树洞 #${source.holeId} 来源 ${source.id}`,
             speakerAndPosition: '未提供楼层顺序或是否楼主；只用来源编号引用',
         }
     }
@@ -199,7 +199,7 @@ export function modelSourceView(source: ResearchSource) {
         const course = [source.courseCode, source.courseName].filter(Boolean).join(' ') || `课程组 #${source.courseGroupId}`
         return {
             ...rest,
-            title: `课评 ${course} · 来源 ${source.id}`,
+            title: `课评 ${course} 来源 ${source.id}`,
             speakerAndPosition: '旦挞课评为匿名个人经历，不代表课程官方评价；只用来源编号引用',
         }
     }

@@ -364,7 +364,7 @@ export function TodosPage() {
                             {todo.dueDate && <span
                                 className={`todo-due${overdue ? ' is-overdue' : ''}`}>
                             <Icon name="calendar"/><time dateTime={dueAt}>{todo.dueDate} {todo.dueTime}</time>
-                                {!todo.completed && !overdue && todo.dueDate === today && '今天截止'}
+                                {!todo.completed && (overdue ? '已逾期' : todo.dueDate === today ? '今天截止' : '')}
                         </span>}
                         </button>
                         <button type="button" className="icon-button todo-delete"

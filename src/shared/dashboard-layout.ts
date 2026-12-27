@@ -1,15 +1,31 @@
 export const defaultLayout = ['agenda', 'todos', 'card', 'library', 'news', 'mail', 'weather'] as const
 export type WidgetId = typeof defaultLayout[number]
 export type SizeTarget = WidgetId | 'banner'
-export type WidgetSize = {height?: number; width?: 'half' | 'full' | number}
+export type WidgetSize = {height?: number; width?: 'half' | 'full'}
 export type DashboardLayout = {order: WidgetId[]; sizes: Partial<Record<SizeTarget, WidgetSize>>}
 
-export const minHeight = (id: SizeTarget) => id === 'banner' ? 144 : 96
-export const maxHeight = 4096
-export const minWidth = (id: SizeTarget) => id === 'card' || id === 'library' ? 148 : 280
-export const maxWidth = 4096
+export const heightSteps: Record<SizeTarget, readonly number[]> = {
+    agenda: [156, 252, 396],
+    todos: [144, 204, 276],
+    card: [144, 204],
+    library: [144, 252, 348],
+    news: [156, 252, 348],
+    mail: [156, 252, 348],
+    weather: [300, 420, 492],
+    banner: [156, 216, 300]
+}
 
-export function readDashboardLayout(input: unknown): DashboardLayout | null {
+export function nearestStep(value: number, steps: readonly number[]) {
+    return steps.reduce((best, step) => Math.abs(step - value) < Math.abs(best - value) ? step : best)
+}
+
+export function gridWidths(width: number, gap: number) {
+    return [(width - gap) / 2, width] as const
+}
+
+// Only the renderer reading an old layout knows the actual grid dimensions.
+// Writes without a grid must already use the supported sizes.
+export function readDashboardLayout(input: unknown, grid?: {width: number; gap: number}): DashboardLayout | null {
     const value = Array.isArray(input) ? {order: input, sizes: {}} : input
     if (!value || typeof value !== 'object' || !('order' in value) || !('sizes' in value)) return null
     const {order, sizes} = value
@@ -20,10 +36,18 @@ export function readDashboardLayout(input: unknown): DashboardLayout | null {
         if (key !== 'banner' && !defaultLayout.some(id => id === key)) return null
         if (!size || typeof size !== 'object' || Array.isArray(size)) return null
         const id = key as SizeTarget
-        const {width, height} = size
-        if (width !== undefined && (id === 'banner' || (width !== 'half' && width !== 'full' &&
-            (!Number.isInteger(width) || width < minWidth(id) || width > maxWidth)))) return null
-        if (height !== undefined && (!Number.isInteger(height) || height < minHeight(id) || height > maxHeight)) return null
+        let {width, height} = size
+        if (width !== undefined && id === 'banner') return null
+        if (width !== undefined && width !== 'half' && width !== 'full') {
+            const min = id === 'card' || id === 'library' ? 148 : 280
+            if (!grid || !Number.isInteger(width) || width < min || width > 4096) return null
+            const steps = gridWidths(grid.width, grid.gap)
+            width = nearestStep(width, steps) === steps[0] ? 'half' : 'full'
+        }
+        if (height !== undefined && !heightSteps[id].includes(height)) {
+            if (!grid || !Number.isInteger(height) || height < (id === 'banner' ? 144 : 96) || height > 4096) return null
+            height = nearestStep(height, heightSteps[id])
+        }
         result.sizes[id] = {width, height}
     }
     return result

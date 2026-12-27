@@ -266,58 +266,51 @@
 
 .sky.is-paused, .sky.is-paused * { animation-play-state: paused; }
 
-.sky[data-sky=clear] {
-    background: radial-gradient(ellipse at 78% 42%, #b8edff, transparent 43%),
-                linear-gradient(150deg, #1462cc, #2da9f2 54%, #a6e2ff);
+.forecast-scene:has(.sky[data-sky=clear]) {
+    background: #cde5ff;
+    color: #102e55;
+    text-shadow: none;
 }
-.sky[data-sky=clear]::after {
-    background: linear-gradient(95deg, rgb(9 53 130 / 56%) 0%, rgb(12 75 145 / 37%) 40%, transparent 67%);
+
+.sky[data-sky=clear] {
+    background:
+        linear-gradient(90deg, #d8efffc9, transparent 72%),
+        linear-gradient(160deg, #60b3ff, #3698f8 31%, #8ecfff 65%, #e6f7ff);
+}
+.sky[data-sky=clear]::after { content: none; }
+
+.clear-clouds {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: min(100%, 30rem);
+    height: 100%;
+    overflow: visible;
 }
 
 .clear-sun {
     position: absolute;
-    width: clamp(6rem, 34cqw, 8.75rem);
+    right: min(31%, 9.3rem);
+    top: 32%;
+    transform: translate(50%, -50%);
+    width: clamp(2.25rem, 12cqw, 3.5rem);
     aspect-ratio: 1;
-    left: 78%;
-    top: 42%;
-    transform: translate(-50%, -50%);
-}
-.clear-core, .clear-halo, .clear-rays {
-    position: absolute;
     border-radius: 50%;
-}
-.clear-core {
-    inset: 24%;
-    background: radial-gradient(circle at 35% 22%, #fffce4, #ffe373 55%, #ffbd3c);
-    box-shadow: inset 0 0 0 2px #fff6ba, 0 0 18px #ffdf70, 0 0 40px #ffe99899;
+    background: linear-gradient(150deg, #fffef5, #fff2ab);
+    box-shadow: 0 0 8px 2px #fffde9, 0 0 24px 8px #fff2ae99;
 }
 .clear-halo {
-    inset: 11%;
-    background: #fff6b842;
-    box-shadow: 0 0 0 12px #fff8c529, 0 0 0 28px #fff8c51c;
-}
-.clear-rays {
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    color: #fff8c2;
-    filter: drop-shadow(0 0 2px #ffbd39);
-}
-.clear-clouds {
     position: absolute;
-    width: 123%;
-    height: 34%;
-    bottom: -3%;
-    left: -10%;
+    inset: -130%;
+    background: radial-gradient(circle, #fffbd9b3 15%, #fffce852 38%, transparent 70%);
 }
 @media (prefers-reduced-motion: no-preference) {
-    .clear-rays { animation: sun-orbit 18s linear infinite; }
-    .clear-halo { animation: sun-breathe 2.2s ease-in-out infinite alternate; }
-    .clear-clouds { animation: fair-wind 9s ease-in-out infinite alternate; }
+    .clear-halo { animation: sun-breathe 5s ease-in-out infinite alternate; }
+    .clear-wisps { animation: fair-wind 24s ease-in-out infinite alternate; }
+    .clear-cumulus { animation: fair-wind 16s ease-in-out infinite alternate; }
+    .clear-foreground { animation: fair-wind 10s ease-in-out infinite alternate; }
 }
-@keyframes sun-orbit { to { transform: rotate(360deg); } }
 @keyframes sun-breathe {
-    from { transform: scale(.88); opacity: .45; }
-    to { transform: scale(1.15); opacity: 1; }
+    from { transform: scale(.9); opacity: .55; }
+    to { transform: scale(1.1); opacity: 1; }
 }
-@keyframes fair-wind { from { transform: translateX(-7%); } to { transform: translateX(7%); } }
+@keyframes fair-wind { to { transform: translateX(-6%); } }

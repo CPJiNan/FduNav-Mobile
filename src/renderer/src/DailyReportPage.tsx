@@ -422,7 +422,7 @@ export function DailyReportPage({onMail}: { onMail: (m: MailItem) => void }) {
                     <strong className="daily-item-title">{i.title}</strong>
                     <span className="daily-badges">
                         {pending && <b className="daily-badge is-pending">待确认</b>}
-                        {overdue && <span className="sr-only">已逾期</span>}
+                        {overdue && <b className="daily-badge is-overdue">逾期</b>}
                         {i.conflict && <b className="daily-badge is-warning">时间冲突</b>}
                         {i.sourceConflict && <b className="daily-badge is-warning">来源时间不同</b>}
                     </span>

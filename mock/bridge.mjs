@@ -79,7 +79,7 @@ function respond(key,x){
         'mobile:dashboard':layout,'plugins:get':plugins,'plugins:get-github-proxy':'','plugins:check-updates':[],
         'plugins:market':{configured:true,entries:market,warnings:[],updatedAt},
         'account:state':account,'preferences:get-theme':theme,'preferences:get-messages':db.preferences,
-        'app:info':{version:'1.0.0 · 预览',repository:'example.invalid'},
+        'app:info':{version:'1.0.0 预览',repository:'example.invalid'},
         'settings:get-general':db.general,'settings:get-notifications':db.notifications,'sources:list':sources,
         'calendar:list':events,'todos:list':todos,'timetable:cached':empty?null:db.timetable,'timetable:get':db.timetable,
         'weather:forecast':db.weather,'campus-card:balance':{balance:empty?'0.00':'126.50',updatedAt},'library:crowding':db.library,
@@ -100,7 +100,7 @@ function respond(key,x){
     switch(key){
         case 'plugins:stars': return ok(28)
         case 'plugins:has-readme': return ok(true)
-        case 'plugins:readme': return ok({name:'校园工具',markdown:'校园工具 · 离线体验版'})
+        case 'plugins:readme': return ok({name:'校园工具',markdown:'校园工具 离线体验版'})
         case 'plugins:set-enabled': {
             const plugin=installed.find(p=>p.manifest.id===x.id)
             if(plugin)plugin.enabled=x.enabled
@@ -115,7 +115,7 @@ function respond(key,x){
         case 'campus-card:open-records': {
             const dialog = document.createElement('dialog')
             dialog.className = 'calendar-dialog'
-            dialog.innerHTML = '<h2>消费记录</h2><p>今日 · 08:15　早餐　− ¥6.50</p><p>昨日 · 17:40　晚餐　− ¥15.00</p><form method="dialog"><button class="secondary-button">关闭</button></form>'
+            dialog.innerHTML = '<h2>消费记录</h2><p>今日 08:15　早餐　− ¥6.50</p><p>昨日 17:40　晚餐　− ¥15.00</p><form method="dialog"><button class="secondary-button">关闭</button></form>'
             dialog.onclose = () => dialog.remove()
             document.body.append(dialog)
             dialog.showModal()

@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react'
 import type {MessageSource, SourceId} from '../../shared/sources'
 import {Icon} from './Icon'
+import {dragSource} from './sourceDrag'
 import './styles/sources.css'
 
 export function SourcesPanel({active}: { active: boolean }) {
@@ -9,13 +10,14 @@ export function SourcesPanel({active}: { active: boolean }) {
     const [loaded, setLoaded] = useState(false)
     const [error, setError] = useState('')
     const [retry, setRetry] = useState(0)
-    const [dragging, setDragging] = useState<SourceId | null>(null)
-    const [dropTarget, setDropTarget] = useState<{ id: SourceId; after: boolean } | null>(null)
+    const cancelDrag = useRef<(() => void) | undefined>(undefined)
     const [status, setStatus] = useState('')
     const [query, setQuery] = useState('')
     const mutation = useRef(false)
     const requestVersion = useRef(0)
     const api = window.fdunav?.host.sources
+
+    useEffect(() => () => cancelDrag.current?.(), [active, busy, query])
 
     useEffect(() => {
         if (!active || !api) return
@@ -59,8 +61,6 @@ export function SourcesPanel({active}: { active: boolean }) {
     }
 
     async function move(id: SourceId, target: SourceId, after: boolean) {
-        setDragging(null)
-        setDropTarget(null)
         if (!api || busy || mutation.current || id === target) return
         const source = sources.find(item => item.id === id)
         if (!source) return
@@ -105,17 +105,13 @@ export function SourcesPanel({active}: { active: boolean }) {
         <div className="source-search">
             <Icon name="search"/>
             <input type="search" aria-label="搜索消息来源" placeholder="搜索名称或网址"
-                   value={query} disabled={!loaded} onChange={event => {
-                setQuery(event.target.value)
-                setDragging(null)
-                setDropTarget(null)
-            }}/>
+                   value={query} disabled={!loaded} onChange={event => setQuery(event.target.value)}/>
         </div>
         {loaded && search && !visibleSources.length && <p className="source-search-result source-status" role="status">
             未找到匹配的消息来源
         </p>}
-        <span className="source-sort-announcement" role="status">{status}</span>
-        {busy && <span className="source-status" role="status">处理中…</span>}
+        <span className="sr-only" role="status">{status}</span>
+        {busy && <span className={loaded ? 'sr-only' : 'source-status'} role="status">处理中…</span>}
         {!api && <p className="account-error" role="alert">消息来源服务不可用。</p>}
         {error && <div className="source-error">
             <p className="account-error" role="alert">{error}</p>
@@ -124,45 +120,19 @@ export function SourcesPanel({active}: { active: boolean }) {
                                            setRetry(value => value + 1);
                                        }}>重试</button>}
         </div>}
-        <ul className="source-list" aria-label="消息来源">
-            {visibleSources.map((source, index) => <li key={source.id}
-                                                       className={`${dragging === source.id ? 'is-dragging' : ''} ${dropTarget?.id === source.id ? dropTarget.after ? 'drop-after' : 'drop-before' : ''}`}
-                                                       onDragOver={event => {
-                                                           if (!dragging || busy) return
-                                                           event.preventDefault()
-                                                           event.dataTransfer.dropEffect = 'move'
-                                                           const bounds = event.currentTarget.getBoundingClientRect()
-                                                           setDropTarget({
-                                                               id: source.id,
-                                                               after: event.clientY > bounds.top + bounds.height / 2
-                                                           })
-                                                       }}
-                                                       onDragLeave={event => {
-                                                           if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropTarget(null)
-                                                       }}
-                                                       onDrop={event => {
-                                                           event.preventDefault()
-                                                           if (!dragging) return
-                                                           const bounds = event.currentTarget.getBoundingClientRect()
-                                                           void move(dragging, source.id, event.clientY > bounds.top + bounds.height / 2)
-                                                       }}>
-                <button type="button" className="icon-button source-drag-handle" draggable={!busy && !!api}
-                        aria-label={`排序 ${source.name}`} aria-disabled={busy || !api}
-                        title="拖动排序"
-                        onDragStart={event => {
-                            if (busy || !api) {
-                                event.preventDefault();
-                                return
-                            }
-                            event.dataTransfer.effectAllowed = 'move'
-                            event.dataTransfer.setData('text/plain', source.id)
-                            setDragging(source.id)
-                        }}
-                        onDragEnd={() => {
-                            setDragging(null);
-                            setDropTarget(null)
+        <ul className="source-list" aria-label="消息来源" data-local-motion>
+            {visibleSources.map((source, index) => <li key={source.id}>
+                <button type="button" className="icon-button source-drag-handle"
+                        aria-label={`排序 ${source.name}`} title="拖动排序"
+                        aria-disabled={busy || !api || visibleSources.length < 2}
+                        onPointerDown={event => {
+                            if (!event.isPrimary || event.button !== 0 || !api || busy || visibleSources.length < 2) return
+                            cancelDrag.current = dragSource(event, to => {
+                                void move(source.id, visibleSources[to].id, to > index)
+                            })
                         }}
                         onKeyDown={event => {
+                            if (event.currentTarget.closest('.is-dragging')) return
                             if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
                             event.preventDefault()
                             const after = event.key === 'ArrowDown'
@@ -174,28 +144,11 @@ export function SourcesPanel({active}: { active: boolean }) {
                     className="source-url">{source.url}</span>
                     {source.lastError && <span className="source-status source-failed">{source.lastError}</span>}
                 </div>
-                <div className="source-item-controls">
-                    <div className="source-item-order">
-                        <button type="button" className="icon-button source-move-up"
-                                disabled={busy || !api || index === 0}
-                                aria-label={`上移 ${source.name}`}
-                                onClick={() => {
-                                    const target = index > 0 ? visibleSources.at(index - 1) : undefined
-                                    if (target) void move(source.id, target.id, false)
-                                }}><Icon name="chevron"/></button>
-                        <button type="button" className="icon-button source-move-down"
-                                disabled={busy || !api || index === visibleSources.length - 1}
-                                aria-label={`下移 ${source.name}`}
-                                onClick={() => {
-                                    const target = visibleSources.at(index + 1)
-                                    if (target) void move(source.id, target.id, true)
-                                }}><Icon name="chevron"/></button>
-                    </div>
-                    <label className="source-enabled"><input type="checkbox" checked={source.enabled}
-                                                             aria-label={`启用来源 ${source.name}`}
-                                                             disabled={busy || !api}
-                                                             onChange={event => void toggle(source, event.target.checked)}/>启用</label>
-                </div>
+                <label className="source-enabled">
+                    <input type="checkbox" checked={source.enabled} aria-label={`启用来源 ${source.name}`}
+                           disabled={busy || !api} onChange={event => void toggle(source, event.target.checked)}/>
+                    启用
+                </label>
             </li>)}
         </ul>
         {loaded && !sources.length && <p className="source-status" role="status">暂无来源</p>}

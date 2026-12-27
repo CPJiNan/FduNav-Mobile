@@ -182,7 +182,7 @@ export function createResearchToolRunner(context: ResearchToolContext): Research
         return {
             id: existing?.id ?? nextSourceId(reserved, 'danke'),
             source: 'danke',
-            title: `${label || `课程组 #${item.courseGroupId}`} · 课评 #${item.reviewId}`,
+            title: `${label || `课程组 #${item.courseGroupId}`} 课评 #${item.reviewId}`,
             snippet: item.content,
             publishedAt: item.timeCreated,
             truncated: item.truncated,

@@ -1150,13 +1150,6 @@
     font-variant-numeric: tabular-nums;
 }
 
-.turn-meta-dot {
-    width: 2px;
-    height: 2px;
-    border-radius: 50%;
-    background: currentColor;
-}
-
 .turn-meta .turn-meta-button {
     width: 24px;
     height: 24px;

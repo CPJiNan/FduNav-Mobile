@@ -95,7 +95,7 @@ export function ChatSessionTracePanel({onClose}: { onClose: () => void }) {
                         <small>{statusLabels[item.status]}</small></div>
                     <p className="trace-time">
                         <time dateTime={item.at}>{new Date(item.at).toLocaleTimeString('zh-CN', {hour12: false})}</time>
-                        {item.elapsedMs !== undefined && ` · ${(item.elapsedMs / 1000).toFixed(2)} 秒`}</p>
+                        {item.elapsedMs !== undefined && ` ${(item.elapsedMs / 1000).toFixed(2)} 秒`}</p>
                     {item.hasDetails && <details onToggle={event => {
                         if (event.currentTarget.open) void loadDetails(turn.turnId, item.id)
                     }}>

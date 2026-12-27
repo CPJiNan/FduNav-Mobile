@@ -105,38 +105,44 @@ async def run():
         await p.set_viewport_size({"width": 1100, "height": 890})
         await f.get_by_role("button", name="编辑小组件", exact=True).click()
         handle = f.get_by_role("button", name="调整今日安排尺寸")
-        await handle.scroll_into_view_if_needed()
-        await p.wait_for_timeout(400)
-        target = await handle.bounding_box()
-        before = await f.locator(".dashboard-agenda").bounding_box()
-        x, y = target["x"] + target["width"] / 2, target["y"] + target["height"] / 2
-        await p.mouse.move(x, y)
-        await p.mouse.down()
-        await p.mouse.move(x, y - 48, steps=8)
-        await p.mouse.up()
-        await p.wait_for_timeout(400)
-        after = await f.locator(".dashboard-agenda").bounding_box()
-        assert abs(before["height"] - after["height"] - 48) <= 1, (before, after)
-        await f.get_by_role("button", name="撤销上一步").click()
-        await p.wait_for_timeout(350)
+        agenda = f.locator(".dashboard-agenda")
         await handle.click()
         box = f.locator(".size-sheet[open]")
-        await box.get_by_text("整行", exact=True).click()
-        await box.get_by_label("高度（px）").fill("166")
+        assert not await box.locator("input").count()
+        await box.get_by_text("两格", exact=True).click()
+        await box.get_by_text("标准", exact=True).click()
         await box.get_by_text("应用", exact=True).click()
         await box.wait_for(state="hidden")
         await p.wait_for_timeout(400)
-        rect = await f.locator(".dashboard-agenda").bounding_box()
-        assert rect["height"] == 166 and rect["width"] > 900, rect
-        await f.get_by_role("button", name="撤销上一步").click()
-        await handle.click()
-        await box.get_by_label("宽度（px）").fill("410")
-        await box.get_by_text("应用", exact=True).click()
-        await box.wait_for(state="hidden")
-        await p.wait_for_timeout(400)
-        custom = await f.locator(".dashboard-agenda").bounding_box()
-        assert custom["width"] == 410, custom
-        await f.get_by_role("button", name="撤销上一步").click()
+        full = await agenda.bounding_box()
+        half = await f.locator(".dashboard-card").bounding_box()
+        assert full["height"] == 252 and full["width"] > 900, full
+
+        async def drag_size(dx, dy):
+            await handle.scroll_into_view_if_needed()
+            await p.wait_for_timeout(350)
+            target = await handle.bounding_box()
+            x, y = target["x"] + target["width"] / 2, target["y"] + target["height"] / 2
+            await p.mouse.move(x, y)
+            await p.mouse.down()
+            await p.mouse.move(x + dx, y + dy, steps=6)
+            preview = await agenda.bounding_box()
+            assert half["width"] < preview["width"] < full["width"], preview
+            await p.mouse.up()
+            await p.wait_for_timeout(400)
+            assert not await box.count()
+            return await agenda.bounding_box()
+
+        delta = half["width"] - full["width"]
+        after = await drag_size(delta * .35, -30)
+        assert after["width"] == full["width"] and after["height"] == 252, after
+        after = await drag_size(delta * .65, -65)
+        assert after["width"] == half["width"] and after["height"] == 156, after
+        undo = f.get_by_role("button", name="撤销上一步")
+        await undo.click()
+        assert await agenda.get_attribute("data-width") == "full"
+        await undo.click()
+        assert not await agenda.get_attribute("data-width")
         await f.get_by_role("button", name="预览首页").click()
         await f.locator(".dashboard-widget-editor").first.wait_for(state="detached")
         await f.get_by_role("button", name="继续编辑").click()
@@ -150,10 +156,33 @@ async def run():
         await f.evaluate("window.open = url => {window.bookingTarget = url}")
         await f.locator(".library-reserve").click()
         assert await f.evaluate("window.bookingTarget") == "https://libsrs.fudan.edu.cn/h5/index.html#/home"
-        await f.locator(".library-toggle").click()
-        await f.locator(".library-toggle").click()
-        await p.wait_for_timeout(300)
-        assert await f.locator(".library-breakdown").evaluate("e=>e.offsetHeight===0")
+        assert not await f.locator(".library-toggle").count()
+        counts = f.locator(".dashboard-library-counts")
+        await counts.wait_for()
+        assert await counts.locator("dt").count() == 3
+        assert await counts.evaluate("""list => list.getBoundingClientRect().left >=
+            document.querySelector('.library-total').getBoundingClientRect().right""")
+        await f.get_by_role("button", name="编辑小组件", exact=True).click()
+        library_handle = f.get_by_role("button", name="调整图书馆人数尺寸")
+        await p.set_viewport_size({"width": 393, "height": 920})
+        for height in ["紧凑", "标准"]:
+            await library_handle.click()
+            await box.get_by_text("一格", exact=True).click()
+            await box.get_by_text(height, exact=True).click()
+            await box.get_by_text("应用", exact=True).click()
+            await box.wait_for(state="hidden")
+            await counts.wait_for(state="hidden" if height == "紧凑" else "visible")
+        assert await counts.evaluate("""list => {
+            const rect = list.getBoundingClientRect()
+            return rect.top >= document.querySelector('.library-reserve').getBoundingClientRect().bottom &&
+                rect.bottom <= list.closest('.dashboard-library').getBoundingClientRect().bottom
+        }""")
+        await f.get_by_role("button", name="撤销上一步").click()
+        await counts.wait_for(state="hidden")
+        await f.get_by_role("button", name="撤销上一步").click()
+        await p.set_viewport_size({"width": 1100, "height": 890})
+        await counts.wait_for()
+        await f.locator(".editor-done").click()
         for i, kind in enumerate(["clear", "rain", "rain", "overcast", "snow"]):
             await f.locator(".forecast-days button").nth(i).click()
             await f.locator(".sky[data-sky=" + kind + "]").wait_for()
@@ -163,11 +192,15 @@ async def run():
             == "true"
         )
         await p.set_viewport_size({"width": 393, "height": 920})
-        trigger = f.get_by_role("button", name="更多功能", exact=True)
+        trigger = f.get_by_role("button", name="应用导航", exact=True)
         origin = await trigger.bounding_box()
         await trigger.click()
         sheet = f.locator(".more-sheet[open]")
         await sheet.wait_for()
+        assert not await sheet.locator("header").count()
+        assert await sheet.locator(".tool-services button").all_inner_texts() == ["邮箱", "日历", "待办"]
+        assert await sheet.locator(".tool-preference > span:first-of-type").all_text_contents() == ["通用", "通知", "账号"]
+        assert await sheet.locator(".tool-footer .rail-button").inner_text() == "设置"
         close = sheet.get_by_role("button", name="关闭", exact=True)
         assert await close.bounding_box() == origin
         await close.click()
@@ -222,7 +255,24 @@ async def run():
         await f.locator(".todos-filters button").first.click()
         await task.wait_for()
         await p.emulate_media(reduced_motion="no-preference")
+        f = await open_preview(p, "page.chat")
+        await f.get_by_role("button", name="查看执行记录").first.click()
+        await f.locator(".chat-trace").get_by_text("暂无执行记录。", exact=True).wait_for()
+        f = await open_preview(p, "page.notices", "long", "dark")
+        await f.get_by_role("button", name="筛选通知").click()
+        await f.get_by_label("消息来源").select_option("jwc")
+        await f.get_by_role("button", name="筛选通知").click()
+        assert "教务处" in await f.locator(".notice-list-source").inner_text()
+        assert await f.locator(".notice-open h2").count() == 8
+        assert not await f.locator(".notice-source-badge").count()
+        await f.get_by_role("button", name="AI 摘要", exact=True).click()
+        await f.locator(".notice-row input").first.check()
+        assert await f.locator(".notice-row input:checked").count() == 1
         f = await open_preview(p, "page.notices")
+        assert await f.locator(".notice-source-badge").count() == 4
+        assert await f.locator(".notice-open").first.evaluate("""row =>
+            row.querySelector("h2").getBoundingClientRect().bottom <=
+            row.querySelector(".notice-byline").getBoundingClientRect().top""")
         await f.get_by_role("button", name="未读", exact=True).click()
         assert await f.locator(".notice-open").count() == 3
         await f.locator(".notice-open").first.click()
@@ -231,8 +281,29 @@ async def run():
         await f.get_by_role("button", name="返回通知列表").click()
         await f.get_by_role("button", name="一键已读").click()
         await f.get_by_role("button", name="确认已读").click()
-        await f.locator(".notice-empty").wait_for()
+        await f.locator(".notice-empty").get_by_text("暂无通知", exact=True).wait_for()
         await f.locator(".notice-read-panel").wait_for(state="detached")
+        f = await open_preview(p, "settings.sources")
+        handles = f.locator(".source-drag-handle")
+        names = f.locator(".source-info strong")
+        await handles.first.wait_for()
+        initial = await names.all_text_contents()
+        start = await handles.first.bounding_box()
+        end = await handles.nth(2).bounding_box()
+        x = start["x"] + start["width"] / 2
+        for cancel in [True, False]:
+            await p.mouse.move(x, start["y"] + start["height"] / 2)
+            await p.mouse.down()
+            await p.mouse.move(x, end["y"] + end["height"] / 2, steps=6)
+            await f.locator(".source-list .is-dragging").wait_for()
+            if cancel:
+                await p.keyboard.press("Escape")
+            await p.mouse.up()
+            await f.locator('.sources-panel[aria-busy="false"]').wait_for()
+            expected = initial if cancel else [initial[1], initial[2], initial[0], *initial[3:]]
+            assert await names.all_text_contents() == expected
+            assert await f.evaluate("""async () =>
+                (await window.fdunav.host.sources.list()).data.map(source => source.name)""") == expected
         f = await open_preview(p, "settings.llm")
         await f.locator("#llm-connectionTestPrompt-label").click()
         await p.wait_for_timeout(300)

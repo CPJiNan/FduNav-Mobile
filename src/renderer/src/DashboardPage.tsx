@@ -2,7 +2,7 @@ import {defaultLayout, readDashboardLayout, type DashboardLayout, type WidgetSiz
 import {SizeHandle} from './SizeHandle'
 import {widgetNames} from './widgetNames'
 import {argv, ipcRenderer} from '../../preload/mobile'
-import {type ReactNode, useEffect, useRef, useState} from 'react'
+import {type ReactNode, useEffect, useLayoutEffect, useRef, useState} from 'react'
 import {createPortal, flushSync} from 'react-dom'
 import type {Result} from '../../shared/accounts'
 import type {Notice, NoticeList} from '../../shared/notices'
@@ -29,7 +29,8 @@ const widgetIcons = {
 } as const
 
 const saved = argv.length ? null : await ipcRenderer.invoke('mobile:dashboard').catch(() => null)
-let currentLayout: DashboardLayout = readDashboardLayout(saved?.data) ?? {order: [...defaultLayout], sizes: {}}
+let currentLayout = readDashboardLayout(saved?.data)
+const initialLayout: DashboardLayout = {order: [...defaultLayout], sizes: {}}
 let layoutSaving = Promise.resolve()
 
 type Resource<T> = { data: T; error: string }
@@ -54,7 +55,15 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
     const [widgetRefresh, setWidgetRefresh] = useState(0)
     const [loading, setLoading] = useState(true)
     const [refreshing, setRefreshing] = useState(false)
-    const [configuration, setLayout] = useState(currentLayout)
+    const [configuration, setLayout] = useState(currentLayout ?? initialLayout)
+    const grid = useRef<HTMLDivElement>(null)
+    useLayoutEffect(() => {
+        if (currentLayout || !grid.current) return
+        currentLayout = readDashboardLayout(saved?.data, {
+            width: grid.current.clientWidth, gap: parseFloat(getComputedStyle(grid.current).columnGap)
+        }) ?? initialLayout
+        setLayout(currentLayout)
+    }, [])
     const {order: layout, sizes} = configuration
     const [editing, setEditing] = useState(false)
     const [preview, setPreview] = useState(false)
@@ -442,13 +451,11 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
         </>, document.body)}
         {!layout.length &&
             <p className="dashboard-layout-empty">暂无小组件，点击{editing ? '“小组件”' : '“编辑”'}添加</p>}
-        <div className={`dashboard-grid${paired ? ' is-paired' : ''}${arranging ? ' is-editing' : ''}`}>
+        <div ref={grid} className={`dashboard-grid${paired ? ' is-paired' : ''}${arranging ? ' is-editing' : ''}`}>
             {layout.map((id, index) => <section key={id} aria-label={widgetNames[id]} data-widget-item={id}
                                                 data-wide={widePairs.has(id) ? 'half' : undefined}
-                                                data-width={typeof sizes[id]?.width === 'number' ? 'custom' : sizes[id]?.width} data-height={sizes[id]?.height} style={{
-                                                    height: sizes[id]?.height,
-                                                    flexBasis: typeof sizes[id]?.width === 'number' ? sizes[id]?.width : undefined
-                                                }}
+                                                data-width={sizes[id]?.width} data-height={sizes[id]?.height}
+                                                style={{height: sizes[id]?.height}}
                                                 className={`dashboard-widget dashboard-${id}`}>
                 {arranging && <div className="dashboard-widget-editor">
                     <button type="button" className="icon-button widget-remove" title={`移除${widgetNames[id]}`}

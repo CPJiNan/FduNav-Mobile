@@ -2,7 +2,6 @@ import {navigate} from './motion'
 import {type ComponentProps, type KeyboardEvent, type ReactNode, useEffect, useRef, useState} from 'react'
 import {Icon} from './Icon'
 import {CampusIcon} from './CampusIcon'
-import {useToolSummaries} from './useToolSummaries'
 import {readTheme} from './theme'
 import {NoticesPage} from './NoticesPage'
 import {CalendarPage} from './CalendarPage'
@@ -120,7 +119,6 @@ export function AppWithSetup({
     const showMailPage = !showSettings && page === 'mail'
     const more = useRef<HTMLDialogElement>(null)
     const [toolsOpen, setToolsOpen] = useState(false)
-    const summaries = useToolSummaries(toolsOpen, canShowPage ? account?.username : null)
     const moreButton = useRef<HTMLButtonElement>(null)
     const settingsWasOpen = useRef(false)
     const main = useRef<HTMLElement>(null)
@@ -318,15 +316,14 @@ export function AppWithSetup({
 
     const available = sidebarItems.filter(item => item.enabled && railMeta(item.id))
     const moreActive = showSettings || available.slice(4).some(item => item.id === page)
-    const links = available.map((item, index) => {
+    const links = available.map(item => {
         const config = railMeta(item.id)
         if (!config) return null
         const active = !showSettings && page === item.id
-        const summary = index >= 4 && isSidebarItemId(item.id) ? summaries[item.id] : undefined
         const unread = item.id === 'notices' && hasUnread
         return <button type="button" key={item.id}
                        className={`icon-button rail-button ${active ? 'is-active' : ''}`}
-                       aria-label={[config.label, unread && '有未读消息', summary].filter(Boolean).join('，')}
+                       aria-label={unread ? `${config.label}，有未读消息` : config.label}
                        title={unread ? `${config.label}（有未读消息）` : config.label}
                        aria-current={active ? 'page' : undefined}
                        onClick={() => chooseTool(() => {
@@ -336,14 +333,13 @@ export function AppWithSetup({
                 <CampusIcon name={config.icon}/>
                 {unread && <span className="rail-unread-dot" aria-hidden="true"/>}
             </span>
-            <span className="dock-label">{item.id === 'dashboard' ? '首页' : config.label}</span>
-            {index >= 4 && <span className="tool-value">{summary}<Icon name="chevron"/></span>}
+            <span className="dock-label">{config.label}</span>
         </button>
     })
     const shortcuts = [
-        {id: 'general', icon: 'moon', label: '外观与导航', detail: {auto: '跟随系统', light: '浅色', dark: '深色'}[readTheme()]},
-        {id: 'notifications', icon: 'notices', label: '通知与提醒', detail: ''},
-        {id: 'account', icon: 'user', label: '账号管理', detail: account?.status === 'signed-in' ? '已登录' : '未登录'}
+        {id: 'general', icon: 'moon', detail: {auto: '跟随系统', light: '浅色主题', dark: '深色主题'}[readTheme()]},
+        {id: 'notifications', icon: 'notices', detail: ''},
+        {id: 'account', icon: 'user', detail: account?.status === 'signed-in' ? '已登录' : '未登录'}
     ] as const
     const tools = <div className="rail-bottom">
         <SummaryQueuePanel username={account?.username} onOpenNotice={async ref => {
@@ -366,7 +362,7 @@ export function AppWithSetup({
                         setSettings(true)
                         if (!needsSetup) setSettingsDetail(false)
                     }
-                })}><Icon name="settings"/><span>全部设置</span><span className="tool-value"><Icon name="chevron"/></span></button>
+                })}><Icon name="settings"/><span>设置</span></button>
 
     const content = <>
         {!showSettings && page === 'daily' && canShowPage && view('page.daily',
@@ -442,7 +438,7 @@ export function AppWithSetup({
             {!onReturnToApplication && <nav className="app-rail" aria-label="应用导航">
                 <div className="campus-tabs">{links.slice(0, 4)}</div>
                 <button type="button" className={moreActive ? 'icon-button rail-button is-active' : 'icon-button rail-button'}
-                        ref={moreButton} aria-expanded={toolsOpen} aria-label="更多功能" title="工具箱" aria-haspopup="dialog" onClick={() => {
+                        ref={moreButton} aria-expanded={toolsOpen} aria-label="应用导航" title="应用导航" aria-haspopup="dialog" onClick={() => {
                             setToolsOpen(true)
                             more.current?.showModal()
                             more.current?.scrollTo(0, 0)
@@ -450,11 +446,10 @@ export function AppWithSetup({
                         }}>
                     <span className="rail-notice-icon"><CampusIcon name="more"/>
                         {hasUnread && available.slice(4).some(item => item.id === 'notices') &&
-                            <span className="rail-unread-dot" aria-label="有未读通知"/>}
+                            <span className="rail-unread-dot" aria-label="有未读消息"/>}
                     </span>
-                    <span className="dock-label">更多</span>
                 </button>
-                <dialog className="more-sheet" ref={more} aria-label="更多功能" onClose={() => setToolsOpen(false)} onCancel={event => {
+                <dialog className="more-sheet" ref={more} aria-label="应用导航" onClose={() => setToolsOpen(false)} onCancel={event => {
                     event.preventDefault()
                     void closeTools()
                 }} onClick={event => {
@@ -462,29 +457,19 @@ export function AppWithSetup({
                         event.target.classList.contains('tool-footer'))) void closeTools()
                 }}>
                     <div className="more-content">
-                        <header className="tool-banner">
-                            <div>
-                                <strong>工具箱</strong>
-                                <span>{preferences?.campus || 'FduNav'} · {new Date().toLocaleDateString('zh-CN', {
-                                    month: 'long', day: 'numeric'
-                                })}</span>
-                            </div>
-                        </header>
                         <div className="more-links">
                             {links.length > 0 && <section className="tool-shortcuts">{links.slice(0, 4)}</section>}
                             {links.length > 4 && <div className="tool-section tool-services">
-                                <h2>校园服务</h2>
                                 <section>{links.slice(4)}</section>
                             </div>}
                             <div className="tool-section tool-settings">
-                                <h2>常用设置</h2>
                                 <section>
                                     {shortcuts.filter(item => tabAllowed(item.id)).map(item =>
                                         <button key={item.id} type="button" className="rail-button tool-preference"
                                                 onClick={() => chooseTool(() => {
                                                     openSettings(`settings.${item.id}`)
                                                 })}>
-                                            <Icon name={item.icon}/><span>{item.label}</span>
+                                            <Icon name={item.icon}/><span>{builtinSettingLabels[item.id]}</span>
                                             <span className="tool-value">{item.detail}<Icon name="chevron"/></span>
                                         </button>)}
                                     {tools}

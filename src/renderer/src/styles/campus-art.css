@@ -60,14 +60,11 @@
     .dashboard-grid .campus-metric {
         grid-template-rows: var(--size-touch-target) minmax(2.25rem, auto) var(--space-4) auto;
     }
-    .dashboard-grid .dashboard-card .dashboard-card-records,
-    .dashboard-grid .dashboard-library .library-toggle {
+    .dashboard-grid .dashboard-card .dashboard-card-records {
         font-size: var(--font-size-xs);
         gap: 0;
     }
     .dashboard-grid .dashboard-card .dashboard-card-records { color: var(--print-ink); }
-    .dashboard-grid .dashboard-library .library-toggle { color: var(--print-sepia); }
-    .dashboard-grid .dashboard-library .dashboard-library-counts > div { background: transparent; }
 }
 
 @media (max-width: 360px) {

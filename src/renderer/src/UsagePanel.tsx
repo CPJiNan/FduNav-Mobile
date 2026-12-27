@@ -29,9 +29,8 @@ export function UsagePanel({active}: { active: boolean }) {
             <div key={label}>
                 <h4>{label}</h4>
                 <p>{(totals.promptTokens + totals.completionTokens).toLocaleString()} 已报告 token</p>
-                <small>输入 {totals.promptTokens.toLocaleString()} ·
-                    输出 {totals.completionTokens.toLocaleString()}</small>
-                <p>{totals.requests} 条请求记录 · {(totals.elapsedMs / 1000).toFixed(1)} 秒</p>
+                <small>输入 {totals.promptTokens.toLocaleString()} 输出 {totals.completionTokens.toLocaleString()}</small>
+                <p>{totals.requests} 条请求记录 {(totals.elapsedMs / 1000).toFixed(1)} 秒</p>
                 {!!totals.missingUsage && <small>{totals.missingUsage} 条未返回完整用量，实际总量未知</small>}
             </div>)}</div> : !error && <p role="status">正在读取用量…</p>}
         {error && <p className="chat-error" role="alert">{error}</p>}

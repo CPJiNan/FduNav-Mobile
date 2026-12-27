@@ -17,7 +17,7 @@ export function ChatStatusBar({stats}: { stats?: ChatStats }) {
     const cache = data.cacheHitRate === null ? null : Math.round(data.cacheHitRate * 1000) / 10
 
     return <div className="chat-status-bar">
-        <span className="chat-stat" title="对话轮次 · 工具调用步数 · 平均吞吐">
+        <span className="chat-stat" title="对话轮次 工具调用步数 平均吞吐">
             <span className="chat-stat-icon" aria-hidden="true">◷</span>
             {data.turns} 轮 {data.steps} 步
             {data.tokensPerSecond ? ` ${data.tokensPerSecond} token/s` : ''}

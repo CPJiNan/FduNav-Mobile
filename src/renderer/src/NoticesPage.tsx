@@ -383,7 +383,7 @@ export function NoticesPage({onLogin, noticeToOpen, onNoticeOpened}: {
                 <NoticeBody key={`${selected.sourceId}:${selected.url}`} detail={detail} notice={selected}/>
                 {detail.attachmentError && <p className="account-error" role="alert">{detail.attachmentError}</p>}
                 {!!detail.attachments.length && <section className="notice-files">
-                    <h2>附件 <span>{detail.attachments.length}</span></h2>
+                    <h2>通知附件</h2>
                     <ul className="notice-attachments" aria-label="通知附件">
                         {detail.attachments.map(attachment => <li key={attachment.url}>
                             <button type="button" className="notice-file"
@@ -411,13 +411,15 @@ export function NoticesPage({onLogin, noticeToOpen, onNoticeOpened}: {
     const items = list.items.filter(item => (!unreadOnly || (!item.read && !readNotices.current.has(noticeKey(item)))) && (!sourceId || item.sourceId === sourceId) &&
         (!fromDate || item.published >= fromDate) && (!toDate || item.published <= toDate) &&
         item.title.toLocaleLowerCase().includes(query.toLocaleLowerCase().trim())).slice(0, 200)
+    const commonSource = items.length > 1 && items.every(item => item.sourceId === items[0].sourceId)
+        ? items[0].sourceName : ''
     const unreadItems = items.filter(item => !item.read && !readNotices.current.has(noticeKey(item)))
     const updatedAt = sourceId ? list.sources.find(source => source.id === sourceId)?.updatedAt : list.updatedAt
     const sourceErrors = list.sources.filter(source => source.enabled && source.lastError &&
         (!sourceId || source.id === sourceId) &&
         !dismissedSourceErrors.includes(`${source.id}:${source.lastError}`))
     return <section className="notices-page" aria-label="通知">
-        <div className="campus-notice-tabs" role="group" aria-label="通知状态">
+        <div className="campus-notice-tabs" role="group" aria-label="通知">
             <button type="button" aria-pressed={!unreadOnly} onClick={() => setUnreadOnly(false)}>通知</button>
             <button type="button" aria-pressed={unreadOnly} onClick={() => setUnreadOnly(true)}>未读</button>
         </div>
@@ -427,28 +429,27 @@ export function NoticesPage({onLogin, noticeToOpen, onNoticeOpened}: {
             setQuery(event.target.value);
         }}/></label>
             <div className="notice-actions">
-                <button type="button" className={`icon-button ${filtersActive ? 'is-active' : ''}`}
+                <button type="button" className={filtersActive ? 'is-active' : undefined}
                         aria-label="筛选通知"
                         title="筛选通知" aria-expanded={filterOpen} aria-controls="notice-filter-settings"
                         onClick={() => {
                             setFilterOpen(value => !value);
-                        }}><Icon name="filter"/><span className="notice-action-label">筛选</span></button>
-                <button type="button" className="icon-button" aria-label="一键已读" title="一键已读"
+                        }}><Icon name="filter"/>筛选通知</button>
+                <button type="button" aria-label="一键已读" title="一键已读"
                         disabled={!api || !unreadItems.length || markingRead} aria-haspopup="dialog"
                         onClick={() => {
                             setReadStatus('')
                             setBatchReadError('')
                             setReadCandidates(unreadItems)
-                        }}><Icon name="clean"/><span className="notice-action-label">全部已读</span></button>
-                <button type="button" className={`icon-button ${multiSelect ? 'is-active' : ''}`}
-                        aria-label="AI 摘要" title="AI 摘要" aria-pressed={multiSelect}
+                        }}><Icon name="clean"/>一键已读</button>
+                <button type="button" aria-label="AI 摘要" title="AI 摘要" aria-pressed={multiSelect}
                         onClick={() => {
                             setMultiSelect(value => !value);
                             setChecked([])
-                        }}><Icon name="sparkles"/><span className="notice-action-label">AI 摘要</span></button>
-                <button type="button" className="icon-button" aria-label={loading ? '正在刷新通知' : '刷新通知'}
-                        title={loading ? '正在刷新通知' : '刷新通知'} disabled={loading || !api}
-                        onClick={() => void refresh()}><Icon name="refresh"/><span className="notice-action-label">刷新</span></button>
+                        }}><Icon name="sparkles"/>AI 摘要</button>
+                <button type="button" aria-label={loading ? '正在刷新通知' : '刷新通知'}
+                        title={loading ? '正在刷新通知' : '刷新通知'} aria-busy={loading} disabled={loading || !api}
+                        onClick={() => void refresh()}><Icon name="refresh"/>刷新通知</button>
             </div>
         </div>
         {filterOpen && <div id="notice-filter-settings" className="notice-settings">
@@ -519,35 +520,35 @@ export function NoticesPage({onLogin, noticeToOpen, onNoticeOpened}: {
             </div>)}
         </div>}
         <div className="notice-list" aria-busy={loading}>
-            {items.map(item => <div className={`notice-row ${multiSelect ? 'notice-row--selectable' : ''}`}
-                                    key={`${item.sourceId}:${item.url}`}>
-                {multiSelect && <input type="checkbox" aria-label={`选择通知：${item.title}`}
-                                       checked={checked.includes(noticeKey(item))}
-                                       onChange={event => {
-                                           setChecked(value =>
-                                               event.target.checked ? [...value, noticeKey(item)] : value.filter(key => key !== noticeKey(item)));
-                                       }}/>}
-                <button type="button" className="notice-open" onClick={() => navigate(() => {
-                    setSelected(item);
-                }, 'forward')}>
-                    <span className="notice-emblem"><CampusIcon name={item.sourceId === 'jwc' ? 'book' :
-                        item.sourceId === 'cwc' ? 'card' : item.sourceId === 'bwc' ? 'notices' : 'news'}/></span>
-                    <time dateTime={item.published}>
-                        <strong>{item.published.slice(5)}</strong><span>{item.published.slice(0, 4)}</span></time>
-                    <div><span className="notice-source-badge">{item.sourceName}</span><h2>{effectiveRelevance(item, item.relevance) &&
-                        <span
-                            className={`notice-relevance notice-relevance--${effectiveRelevance(item, item.relevance)}`}>{relevanceText(effectiveRelevance(item, item.relevance))}</span>}{item.title}
-                        <span
-                            className={`notice-read-indicator${!item.read && !readNotices.current.has(noticeKey(item)) ? ' is-unread' : ''}`}
-                            role="img" aria-label="未读"
-                            aria-hidden={item.read || readNotices.current.has(noticeKey(item))}/>
-                    </h2>
-                    </div>
-                    <Icon name="chevron"/></button>
-            </div>)}
+            {commonSource && <div className="notice-list-source">{commonSource}</div>}
+            {items.map(item => {
+                const key = noticeKey(item)
+                const relevance = effectiveRelevance(item, item.relevance)
+                const unread = !item.read && !readNotices.current.has(key)
+                return <div className={`notice-row ${multiSelect ? 'notice-row--selectable' : ''}`} key={key}>
+                    {multiSelect && <input type="checkbox" aria-label={`选择通知：${item.title}`}
+                                           checked={checked.includes(key)}
+                                           onChange={event => {
+                                               setChecked(value => event.target.checked ? [...value, key] : value.filter(k => k !== key))
+                                           }}/>}
+                    <button type="button" className="notice-open" onClick={() => navigate(() => {
+                        setSelected(item)
+                    }, 'forward')}>
+                        <h2>{item.title}</h2>
+                        {unread && <span className="notice-read-indicator" role="img" aria-label="未读"/>}
+                        <span className="notice-byline">
+                            <span className={commonSource ? 'sr-only' : 'notice-source-badge'}>{item.sourceName}</span>
+                            <time dateTime={item.published}>{item.published}</time>
+                            {relevance && <span className={`notice-relevance notice-relevance--${relevance}`}>
+                                {relevanceText(relevance)}
+                            </span>}
+                        </span>
+                    </button>
+                </div>
+            })}
             {!items.length && <div className="notice-empty" role="status">
                 {!loading && <CampusEmpty/>}
-                <h2>{loading ? '正在获取最新通知…' : query || filtersActive ? '没有匹配的通知' : unreadOnly ? '通知都看完了' : '暂无通知'}</h2></div>}
+                <h2>{loading ? '正在获取最新通知…' : query || filtersActive ? '没有匹配的通知' : '暂无通知'}</h2></div>}
         </div>
         {updatedAt &&
             <p className="notice-updated">上次更新：{new Date(updatedAt).toLocaleString('zh-CN')}</p>}

@@ -21,7 +21,7 @@ export function ChatSummaryRequestCard({request, disabled, onDecide, onOpen}: {
             <span role="status">{labels[request.status]}</span></header>
         <button type="button" className="chat-summary-notice" onClick={onOpen}>
             <strong>{request.notice.title}</strong>
-            <small>{request.notice.sourceName} · {request.notice.published}</small>
+            <small>{request.notice.sourceName} {request.notice.published}</small>
         </button>
         {actionable &&
             <div className="chat-summary-actions">

@@ -516,8 +516,8 @@ export function ChatPage({username, onOpenNotice, onSettings}: {
                                                    key={notice ? `${notice.sourceId}:${notice.url}` : course?.key ?? event?.id}
                                                    disabled={opening || deleted} onClick={() => void openCard(card)}>
                                         <Icon name={notice ? 'notices' : course ? 'book' : 'calendar'}/><span>
-                                        <small>{notice ? `${notice.sourceName} · ${notice.published}` :
-                                            course ? `${course.date} ${timeLabel(course.startMinute)} — ${timeLabel(course.endMinute)} · 课程` :
+                                        <small>{notice ? `${notice.sourceName} ${notice.published}` :
+                                            course ? `${course.date} ${timeLabel(course.startMinute)} — ${timeLabel(course.endMinute)} 课程` :
                                                 event && `${event.startDate} ${event.allDay ? '全天' : event.startTime} — ${event.endDate} ${event.allDay ? '' : event.endTime}`}</small>
                                         <strong>{notice?.title ?? course?.title ?? event?.title}</strong>
                                         {notice?.relevance &&
@@ -563,9 +563,8 @@ export function ChatPage({username, onOpenNotice, onSettings}: {
                                         dateTime={turn.startedAt}>{new Date(turn.startedAt).toLocaleTimeString('zh-CN', {
                                         hour: '2-digit', minute: '2-digit', hour12: false
                                     })}</time>}
-                                    {turn.startedAt && turn.finishedAt && <><i className="turn-meta-dot"
-                                                                               aria-hidden="true"/>
-                                        <span>{((Date.parse(turn.finishedAt) - Date.parse(turn.startedAt)) / 1000).toFixed(1)}s</span></>}
+                                    {turn.startedAt && turn.finishedAt &&
+                                        <span>{((Date.parse(turn.finishedAt) - Date.parse(turn.startedAt)) / 1000).toFixed(1)}s</span>}
                                     {turn.reply && <CopyButton text={turn.reply} label="复制回复"/>}
                                     {!!sourcesFor(turn).length && <button type="button"
                                                                           className="chat-message-action chat-message-icon"
@@ -680,11 +679,11 @@ function SourcesPanel({sources, selected, onClose, onClearSelection}: {
                                             }}
                                             className={`chat-source${selected === source.id ? ' is-selected' : ''}`}>
                 <div className="chat-source-meta">
-                    <span>#{sourceDisplayId(source.id)}{source.source === 'web' ? ' · 公开网页' : source.source === 'danke' ? ' · 旦挞课评' : ''}</span>
+                    <span>#{sourceDisplayId(source.id)}{source.source === 'web' ? ' 公开网页' : source.source === 'danke' ? ' 旦挞课评' : ''}</span>
                     <span className="chat-source-origin">{source.source === 'campus'
                         ? `洞号 #${source.holeId} 楼层号 #${source.floorId}`
                         : source.source === 'danke'
-                            ? [source.courseTeachers, source.courseTerm].filter(Boolean).join(' · ') || source.publishedAt || '日期未知'
+                            ? [source.courseTeachers, source.courseTerm].filter(Boolean).join(' ') || source.publishedAt || '日期未知'
                             : source.publishedAt ?? '日期未知'}</span>
                 </div>
                 {source.source === 'danke' && <p className="chat-source-course">
@@ -699,10 +698,10 @@ function SourcesPanel({sources, selected, onClose, onClearSelection}: {
                 <p>{source.snippet}</p>
                 {source.source === 'web'
                     ?
-                    <small>{source.pageRead ? '已读取正文' : '搜索摘要'}{(source.pageRead ? source.pageTruncated : source.truncated) ? ' · 内容已截断' : ''}</small>
+                    <small>{source.pageRead ? '已读取正文' : '搜索摘要'}{(source.pageRead ? source.pageTruncated : source.truncated) ? ' 内容已截断' : ''}</small>
                     : source.source === 'danke'
                         ?
-                        <small>{[source.reviewRank, source.reviewVote ? `有帮助 ${source.reviewVote}` : '', source.truncated ? '内容已截断' : ''].filter(Boolean).join(' · ')}</small>
+                        <small>{[source.reviewRank, source.reviewVote ? `有帮助 ${source.reviewVote}` : '', source.truncated ? '内容已截断' : ''].filter(Boolean).join(' ')}</small>
                         : source.truncated && <small>内容已截断</small>}
             </article>)}
         </div>

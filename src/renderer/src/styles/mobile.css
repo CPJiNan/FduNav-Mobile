@@ -32,18 +32,12 @@ html {
 .dashboard-header .icon-button,
 .dashboard-header .icon-button:hover,
 .dashboard-header [aria-pressed=true].icon-button,
-.notice-actions .icon-button,
-.notice-actions .icon-button:hover:not(:disabled),
-.notice-actions .icon-button.is-active,
-.notice-actions .icon-button[aria-expanded=true],
 .calendar-actions .icon-button:not(:last-child),
 .calendar-actions .icon-button:not(:last-child):is(:hover, :active, [aria-expanded=true]) {
     background: transparent;
 }
 
 .dashboard-header [aria-pressed=true].icon-button,
-.notice-actions .icon-button.is-active,
-.notice-actions .icon-button[aria-expanded=true],
 .calendar-actions .icon-button:not(:last-child)[aria-expanded=true] {
     color: var(--color-accent);
 }
@@ -109,9 +103,6 @@ html {
     .dashboard-widget small,
     .dashboard-widget p,
     .dashboard-library-counts dd span,
-    .notice-source-badge,
-    .notice-open > time span,
-    .notice-open > div > span,
     .notice-updated,
     .notice-meta,
     .todos-filters span,

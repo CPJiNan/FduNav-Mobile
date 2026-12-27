@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {fixtures} from './fixtures.mjs'
+import {gridWidths, heightSteps, nearestStep, readDashboardLayout} from '../src/shared/dashboard-layout.ts'
 
 globalThis.window = {name:''}
 globalThis.location = {search:'?state=normal'}
@@ -38,13 +39,26 @@ for(const state of ['upcoming','ongoing','tomorrow']){
 const layout=['library','card','agenda']
 await invoke('mobile:save-dashboard',layout)
 assert.deepEqual(await invoke('mobile:dashboard'),{order:layout,sizes:{}})
-const sizes={agenda:{width:487,height:196},banner:{height:210}}
+const widths=gridWidths(360,10)
+assert.deepEqual(widths,[175,360])
+assert.equal(nearestStep(267,widths),175)
+assert.equal(nearestStep(268,widths),360)
+const legacy={order:layout,sizes:{agenda:{width:487,height:196},banner:{height:210}}}
+const converted=readDashboardLayout(legacy,{width:1000,gap:16})
+assert.deepEqual(converted.sizes.agenda,{width:'half',height:156})
+assert.equal(converted.sizes.banner.height,216)
+assert.equal(readDashboardLayout(legacy,{width:360,gap:10}).sizes.agenda.width,'full')
+for(const [id,steps] of Object.entries(heightSteps)){
+    for(const height of steps)assert.ok(readDashboardLayout({order:layout,sizes:{[id]:{height}}}))
+}
+const sizes={agenda:{width:'half',height:252},banner:{height:216}}
 await invoke('mobile:save-dashboard',{order:layout,sizes})
 const saved=await invoke('mobile:dashboard')
 assert.deepEqual(saved.sizes.agenda,sizes.agenda)
-assert.equal(saved.sizes.banner.height,210)
+assert.equal(saved.sizes.banner.height,216)
 for (const input of [
-    ...[0,147,4097,350.5].map(width=>({order:layout,sizes:{card:{width}}})),
+    legacy, {order:layout,sizes:{agenda:{height:196}}}, {order:layout,sizes:{banner:{width:'full'}}},
+    ...[0,147,175,4097,350.5].map(width=>({order:layout,sizes:{card:{width}}})),
     ['agenda','agenda'], ['unknown'], {order:layout,sizes:{agenda:{height:-10}}},
     {order:layout,sizes:{card:{width:'invalid'}}}, {order:layout,sizes:{banner:{height:NaN}}},
     {order:layout,sizes:{unknown:{height:180}}}

@@ -646,11 +646,11 @@ export function registerDailyReport(db: AppDatabase, accounts: AccountService, l
                     }) as { overview?: unknown; advice?: (Advice | null)[] } | null
                     if (typeof summary?.overview !== 'string' || !Array.isArray(summary.advice)) throw new Error('综合建议格式无效。')
                     summaryItems = items
-                    overview = summary.overview.replaceAll('·', ' ')
+                    overview = summary.overview.replace(/ *\u00b7 */g, ' ')
                     advice = summary.advice.filter((a): a is Advice => a !== null && typeof a.text === 'string' && typeof a.itemId === 'string' &&
                         (!a.itemId || items.some(i => i.id === a.itemId))).map(a => ({
                         ...a,
-                        text: a.text.replaceAll('·', ' '),
+                        text: a.text.replace(/ *\u00b7 */g, ' '),
                         action: typeof a.action === 'string' ? a.action.slice(0, 200) : ''
                     }))
                 } finally {

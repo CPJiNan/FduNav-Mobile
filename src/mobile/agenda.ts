@@ -19,7 +19,7 @@ export function scheduleAgenda(db: AppDatabase) {
     if (username) {
         for (const event of db.getCalendarEvents(username)) {
             add('calendar:' + event.id, event.title, event.startDate + ' ' + (event.allDay ? '全天' : event.startTime) +
-                (event.location ? ' · ' + event.location : ''), calendarReminderSchedule(event)?.remindAt)
+                (event.location ? ' ' + event.location : ''), calendarReminderSchedule(event)?.remindAt)
         }
         for (const todo of db.getTodos(username)) {
             add('todo:' + todo.id, todo.title, '截止时间：' + todo.dueDate + ' ' + todo.dueTime, todoReminderSchedule(todo)?.remindAt)

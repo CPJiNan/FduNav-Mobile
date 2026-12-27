@@ -54,7 +54,7 @@ export function DailyHistory({dates, value, onChange}: Props) {
                 aria-label={'选择历史日报，' + (value || '当前日报')} onClick={() => setOpen(!open)}>
             <Icon name="calendar"/><span>{value || '当前日报'}</span><Icon name="chevron"/>
         </button>
-        <div id={id} className="daily-history-options" role="menu" aria-label="选择日报日期"
+        <div id={id} className="daily-history-options" role="menu" aria-label="选择历史日报"
              ref={menu} onMouseDown={event => event.preventDefault()} inert={!open} aria-hidden={!open}>
             {options.map(date => <button key={date} type="button" role="menuitemradio"
                     tabIndex={-1} aria-checked={value === date} onClick={() => {

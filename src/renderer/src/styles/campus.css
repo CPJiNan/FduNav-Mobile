@@ -8,7 +8,7 @@
     :root:not([data-theme="light"]) { --campus-banner: var(--campus-night); }
 }
 
-.campus-notice-tabs, .notice-action-label, .notice-emblem { display: none; }
+.campus-notice-tabs { display: none; }
 .campus-empty { width: 7.5rem; height: auto; flex: none; }
 .campus-icon { fill: currentColor; flex: none; }
 
@@ -99,7 +99,7 @@
     .dashboard-grid :is(.dashboard-card, .dashboard-library) .dashboard-widget-heading h2 { font-size: var(--font-size-sm); }
     .dashboard-grid .dashboard-widget-heading h2 .campus-icon { color: var(--color-text-primary); width: 1.15rem; }
     .dashboard-grid .dashboard-widget-heading h2 .campus-icon, .agenda-count { flex-shrink: 0; }
-    .dashboard-grid .campus-metric :is(.dashboard-card-records, .library-toggle) {
+    .dashboard-grid .campus-metric .dashboard-card-records {
         color: var(--color-text-secondary);
         gap: 0;
     }
@@ -125,7 +125,7 @@
     .agenda-status svg { color: var(--brand-on-blue); }
 
     .dashboard-grid .message-preview { --symbol-size: var(--space-10); }
-    .dashboard-grid .message-symbol, .notice-emblem {
+    .dashboard-grid .message-symbol {
         display: grid;
         place-items: center;
         flex: none;
@@ -205,12 +205,6 @@
         display: flex;
         padding: var(--space-1);
         box-shadow: var(--shadow-sm);
-    }
-    .tool-section h2 {
-        margin: 0 var(--space-2) var(--space-2);
-        color: var(--color-text-secondary);
-        font-size: var(--font-size-caption);
-        font-weight: var(--font-weight-medium);
     }
     .app-rail .more-sheet .more-links .tool-section .rail-button {
         padding: var(--space-2) var(--space-3);
@@ -351,101 +345,17 @@
         font-weight: var(--font-weight-semibold);
     }
     .campus-notice-tabs button[aria-pressed=true] { color: var(--color-text-primary); }
-    .notices-page .notice-actions {
-        gap: 0;
-        padding: var(--space-3) var(--space-1);
-        border: 0;
-        border-radius: var(--panel-radius);
-    }
-    .notices-page .notice-actions .icon-button {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-1);
-        color: var(--color-text-secondary);
-        height: auto;
-        border-radius: var(--radius-md);
-    }
-    .notice-actions .icon-button .icon {
-        width: var(--size-touch-target);
-        height: var(--size-touch-target);
-        padding: .65rem;
-        color: var(--brand-ink);
-        border-radius: 50%;
-        background: var(--brand-soft);
-        stroke-width: 2;
-    }
-    .notice-actions .icon-button:is(.is-active, [aria-expanded=true]) .icon {
-        color: var(--brand-on-blue);
-        background: var(--brand-blue);
-    }
-    .notice-action-label { display: block; font-size: var(--font-size-xs); }
     .notices-page .notice-search { background: var(--panel-bg); }
     .notices-page .notice-list {
         background: var(--panel-bg);
         border-radius: var(--panel-radius);
         border: 0;
         margin-top: var(--space-2);
-        padding: var(--space-1) var(--space-3);
+        padding: 0 var(--space-4);
     }
-    .notice-list .notice-row { position: relative; padding: 0; }
-    .notice-list .notice-open {
-        display: grid;
-        grid-template-columns: 2.875rem minmax(0, 1fr) auto;
-        grid-template-rows: auto auto;
-        gap: .2rem var(--space-3);
-        padding: var(--space-3) 0;
-    }
-    .notice-list .notice-open > div { display: contents; }
-    .notice-list .notice-open > .notice-emblem { align-self: center; }
     .chat-welcome > .campus-empty { display: block; margin-inline: auto; }
     .chat-welcome:has(.campus-empty) { text-align: center; }
     .app-rail .more-links .summary-queue-anchor { width: 100%; }
-    .notice-list .notice-emblem {
-        grid-area: 1 / 1 / 3 / 2;
-        width: 2.875rem;
-        height: 2.875rem;
-    }
-    .notice-list .notice-open > div > .notice-source-badge {
-        grid-area: 1 / 2;
-        margin: 0;
-        padding: 0;
-        background: none;
-        max-width: none;
-        border: 0;
-        color: var(--color-text-primary);
-        font-size: var(--font-size-md);
-        font-weight: var(--font-weight-semibold);
-        white-space: nowrap;
-        text-overflow: ellipsis;
-        overflow: hidden;
-    }
-    .notice-list .notice-row .notice-open h2 {
-        grid-area: 2 / 2 / 3 / 4;
-        margin: 0;
-        padding-right: var(--space-3);
-        font-size: var(--font-size-sm);
-        font-weight: var(--font-weight-regular);
-        color: var(--color-text-secondary);
-        line-height: 1.45;
-    }
-    .notice-list .notice-open > time {
-        grid-area: 1 / 3;
-        padding: 0;
-        min-width: 0;
-        background: transparent;
-    }
-    .notice-list .notice-open > time strong { font-size: var(--font-size-xs); font-weight: 400; color: var(--color-text-muted); }
-    .notice-list .notice-open > time span, .notice-list .notice-open > .icon { display: none; }
-    .notice-list .notice-relevance { font-size: var(--font-size-xs); color: var(--brand-ink); }
-    .notice-list .notice-read-indicator {
-        position: absolute;
-        width: .5rem;
-        height: .5rem;
-        right: .125rem;
-        top: 58%;
-    }
-    .notice-list .notice-read-indicator.is-unread { background: var(--campus-alert); }
     .notice-empty { min-height: 42dvh; justify-content: center; padding: var(--space-6); }
     .notice-empty h2 { color: var(--color-text-muted); font-size: var(--font-size-sm); font-weight: 400; }
     .settings-layout .settings-tabs { border: none; border-radius: var(--radius-lg); }
@@ -477,13 +387,6 @@
     .dashboard-page .dashboard-grid { gap: var(--space-4); }
     .dashboard-page .dashboard-grid :is(.dashboard-card, .dashboard-library, .dashboard-todos) { padding-inline: var(--space-5); }
     .dashboard-page .dashboard-grid :is(.dashboard-mail, .dashboard-news, .dashboard-weather) { padding-inline: 0; }
-    .notices-page .notices-filter { flex-wrap: nowrap; }
-    .notices-page .notices-filter .notice-search { flex: 1; }
-    .notices-page .notices-filter .notice-actions {
-        flex: 0 0 54%;
-        padding: var(--space-2);
-    }
-
     .calendar-dialog:not(.mail-compose-dialog) {
         width: min(90vw, 38rem);
         margin-inline: auto;

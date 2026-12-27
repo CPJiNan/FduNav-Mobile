@@ -695,7 +695,7 @@ export function MailboxPage({initialMail = null, onInitialMailOpened, onSettings
                             </button>
                         </div> : message ? <article className="mailbox-message">
                                 <div className="mail-message-account"><Icon
-                                    name="user"/>{message.accountAddress}{serverDraft && <span>服务器草稿 · 只读</span>}
+                                    name="user"/>{message.accountAddress}{serverDraft && <span>服务器草稿 只读</span>}
                                 </div>
                                 <h1>{message.subject}</h1>
                                 <div className="mail-message-sender"><span className="mail-sender-avatar"
