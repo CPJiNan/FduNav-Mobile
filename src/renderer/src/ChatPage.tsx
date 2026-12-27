@@ -432,6 +432,7 @@ export function ChatPage({username, onOpenNotice, onSettings}: {
     const streaming = (id: string) => busy && id === lastTurnId
     const traced = state.turns.find(turn => turn.id === traceTurnId)
     const drawerOpen = historyOpen || !!traced || sessionTrace
+
     function closeDrawer() {
         setHistoryOpen(false)
         setTraceTurnId(null)

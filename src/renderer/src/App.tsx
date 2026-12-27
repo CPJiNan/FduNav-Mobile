@@ -1,6 +1,14 @@
 import {navigate} from './motion'
 import {useBack} from './back'
-import {type ComponentProps, type KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState} from 'react'
+import {
+    type ComponentProps,
+    type KeyboardEvent,
+    type ReactNode,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState
+} from 'react'
 import {Icon} from './Icon'
 import {CampusIcon} from './CampusIcon'
 import {NoticesPage} from './NoticesPage'
