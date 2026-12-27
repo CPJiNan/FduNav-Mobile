@@ -114,7 +114,7 @@ export function useWeather(refreshVersion: number, enabled: boolean) {
     const pending = useRef(false)
     const queuedRefresh = useRef(false)
     const previousVersion = useRef(refreshVersion)
-    const api = window.weather
+    const api = window.fdunav?.host.weather
 
     const load = useCallback(async function load(force = false) {
         if (pending.current) {

@@ -1634,15 +1634,8 @@ html:has(.mail-connection-dialog[open]) {
     color: var(--color-action);
 }
 
-.mail-provider-help {
+.mail-connection-form .mail-text-button {
     margin-top: var(--space-2);
-}
-
-.mail-provider-help p {
-    margin: 0;
-}
-
-.mail-provider-help .mail-text-button {
     color: var(--color-action);
     font-size: var(--font-size-xs);
 }

@@ -14,16 +14,16 @@ export function useToolSummaries(open: boolean, username?: string | null) {
             if (active) setData(previous => ({...previous, [id]: label}))
         }
         const today = localToday()
-        void window.mail?.accounts().then(result => {
+        void window.fdunav?.host.mail?.accounts().then(result => {
             if (result.ok) show('mail', result.data.length ? result.data.length + ' 个账号' : '未绑定')
         }).catch(() => {})
-        void window.todos?.list().then(result => {
+        void window.fdunav?.host.todos?.list().then(result => {
             if (!result.ok) return
             const pending = result.data.filter(todo => !todo.completed)
             const due = pending.filter(todo => todo.dueDate === today).length
             show('todos', due ? '今日到期 ' + due + ' 项' : pending.length ? pending.length + ' 项待办' : '暂无待办')
         }).catch(() => {})
-        void Promise.all([window.calendar?.list(), window.timetable?.cached()]).then(([events, timetable]) => {
+        void Promise.all([window.fdunav?.host.calendar?.list(), window.fdunav?.host.timetable?.cached()]).then(([events, timetable]) => {
             if (!events?.ok || !timetable?.ok) return
             const count = calendarOccurrences(timetable.data, events.data, today, today).length
             show('calendar', count ? '今日 ' + count + ' 项' : '今日空闲')

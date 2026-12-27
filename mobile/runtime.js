@@ -8,7 +8,7 @@ import * as Notifications from 'expo-notifications'
 import * as DocumentPicker from 'expo-document-picker'
 import * as Clipboard from 'expo-clipboard'
 import * as Sharing from 'expo-sharing'
-import {Directory, Paths} from 'expo-file-system'
+import {Directory, File, Paths} from 'expo-file-system'
 import app from '../app.json'
 
 export const engine = requireOptionalNativeModule('FduNav')
@@ -29,7 +29,8 @@ export function showTray() {
         const choices = entries.flatMap((item, index) => item.enabled === false ? [] : [{
             text: item.label, onPress: () => {
                 const next = [...path, index]
-                if (item.submenu) menu(item.label, item.submenu, next)
+                if (item.file) void Sharing.shareAsync(item.file.uri)
+                else if (item.submenu) menu(item.label, item.submenu, next)
                 else void event('tray', {path: next, revision})
             }
         }])
@@ -52,7 +53,11 @@ export function showTray() {
         }
     }
 
-    menu('FduNav', items, [])
+    const folder = new Directory(Paths.document, 'exports')
+    const files = folder.exists ? folder.list().filter(file => file instanceof File) : []
+    menu('FduNav', files.length ? [...items, {
+        label: '下载', submenu: files.map(file => ({label: file.name, file}))
+    }] : items, [])
 }
 
 const waiting = []
@@ -190,6 +195,21 @@ async function handle(type, data) {
             return Linking.openURL(data)
         case 'pick':
             return pick(data)
+        case 'pluginSavePath': {
+            const name = await handle('saveName', {
+                title: '保存', message: '', suggestedName: data, buttonLabel: '保存'
+            })
+            if (name === null) return null
+            if (!name.trim() || name === '.' || name === '..' || /[\\/\x00-\x1f]/.test(name)) throw Error()
+            const folder = new Directory(Paths.document, 'exports')
+            folder.create({idempotent: true})
+            let file = new File(folder, name)
+            const dot = name.lastIndexOf('.') > 0 ? name.lastIndexOf('.') : name.length
+            for (let i = 1; file.exists; i++) {
+                file = new File(folder, name.slice(0, dot) + ' (' + i + ')' + name.slice(dot))
+            }
+            return localPath(file.uri)
+        }
         case 'saveName':
             if (Platform.OS === 'android') return engine.saveName(data)
             return new Promise(resolve => Alert.prompt(data.title, data.message, [

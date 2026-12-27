@@ -19,7 +19,7 @@ export function SummaryQueuePanel({username, onOpenNotice}: {
     const container = useRef<HTMLDivElement>(null)
     const panel = useRef<HTMLElement>(null)
     const button = useRef<HTMLButtonElement>(null)
-    const api = window.notices
+    const api = window.fdunav?.host.notices
 
     useEffect(() => {
         setTasks([])

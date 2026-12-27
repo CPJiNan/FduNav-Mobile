@@ -38,7 +38,7 @@ export function CalendarEventDialog({
     const closing = useRef(false)
     const titleInput = useRef<HTMLInputElement>(null)
     const reminderEdited = useRef(false)
-    const [loadingDefaultReminder, setLoadingDefaultReminder] = useState(create && !!window.notificationSettings)
+    const [loadingDefaultReminder, setLoadingDefaultReminder] = useState(create && !!window.fdunav?.host.notificationSettings)
     const [editing, setEditing] = useState(create || !!initial)
     const [draft, setDraft] = useState<CalendarEventInput>(() => {
         if (initial) return initial
@@ -68,9 +68,9 @@ export function CalendarEventDialog({
     }, [])
 
     useEffect(() => {
-        if (!create || !window.notificationSettings) return
+        if (!create || !window.fdunav?.host.notificationSettings) return
         let active = true
-        void window.notificationSettings.get().then(result => {
+        void window.fdunav?.host.notificationSettings.get().then(result => {
             if (!active) return
             if (result.ok) {
                 if (!reminderEdited.current) setDraft(current => ({
@@ -113,7 +113,7 @@ export function CalendarEventDialog({
     async function save(event: FormEvent) {
         event.preventDefault()
         if (busy || closing.current || loadingDefaultReminder) return
-        if (!window.calendar) {
+        if (!window.fdunav?.host.calendar) {
             setError('日程服务未加载，请重启应用后再保存。');
             return
         }
@@ -131,7 +131,7 @@ export function CalendarEventDialog({
                 else setError(result.error)
                 return
             }
-            const result = await window.calendar.save(validated.data)
+            const result = await window.fdunav?.host.calendar.save(validated.data)
             if (!result.ok) setError(result.error)
             else {
                 await dismiss(() => onSaved?.(result.data))
@@ -146,7 +146,7 @@ export function CalendarEventDialog({
     async function openCourseLink(kind: 'syllabus' | 'replay') {
         if (busy || !item?.course) return
         const label = kind === 'syllabus' ? '教学大纲' : '课程回放'
-        if (!window.timetable) {
+        if (!window.fdunav?.host.timetable) {
             setError(`${label}服务未加载，请重启应用后重试。`)
             return
         }
@@ -154,7 +154,7 @@ export function CalendarEventDialog({
         setOpeningCourseLink(kind)
         setError('')
         try {
-            const result = await (kind === 'syllabus' ? window.timetable.openSyllabus(item.course.id) : window.timetable.openReplay(item.course.id))
+            const result = await (kind === 'syllabus' ? window.fdunav?.host.timetable.openSyllabus(item.course.id) : window.fdunav?.host.timetable.openReplay(item.course.id))
             if (!result.ok) setError(result.error)
         } catch {
             setError(`无法打开${label}，请稍后重试。`)
@@ -165,11 +165,11 @@ export function CalendarEventDialog({
     }
 
     async function remove() {
-        if (busy || !window.calendar || !item?.event) return
+        if (busy || !window.fdunav?.host.calendar || !item?.event) return
         setBusy(true)
         setError('')
         try {
-            const result = await window.calendar.remove(item.event.id)
+            const result = await window.fdunav?.host.calendar.remove(item.event.id)
             if (!result.ok) setError(result.error)
             else {
                 const id = item.event.id

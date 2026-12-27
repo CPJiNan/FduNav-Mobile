@@ -136,10 +136,10 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
         let active = true
         setRefreshing(true)
         void Promise.all([
-            read(window.notices?.list(), {items: [], sources: [], updatedAt: null} as NoticeList),
-            read(window.todos?.list(), [] as Todo[]),
-            read(window.calendar?.list(), [] as CalendarEvent[]),
-            read(window.timetable?.cached(), null as Timetable | null)
+            read(window.fdunav?.host.notices?.list(), {items: [], sources: [], updatedAt: null} as NoticeList),
+            read(window.fdunav?.host.todos?.list(), [] as Todo[]),
+            read(window.fdunav?.host.calendar?.list(), [] as CalendarEvent[]),
+            read(window.fdunav?.host.timetable?.cached(), null as Timetable | null)
         ]).then(([noticeResult, todoResult, eventResult, timetableResult]) => {
             if (!active) return
             setNotices(noticeResult);
@@ -162,9 +162,9 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
         const timer = window.setInterval(() => {
             setNow(new Date());
         }, 30_000)
-        const unsubscribe = window.notices?.onChanged(reload)
-        const unread = window.notices?.onUnreadChanged(reload)
-        const agendaChanged = window.todos?.onChanged(reload)
+        const unsubscribe = window.fdunav?.host.notices?.onChanged(reload)
+        const unread = window.fdunav?.host.notices?.onUnreadChanged(reload)
+        const agendaChanged = window.fdunav?.host.todos?.onChanged(reload)
         window.addEventListener('focus', reload)
         return () => {
             clearInterval(timer);
@@ -191,11 +191,11 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
     const [saveError, setSaveError] = useState('')
 
     async function complete(todo: Todo) {
-        if (saving || !window.todos) return
+        if (saving || !window.fdunav?.host.todos) return
         setSaving(todo.id)
         setSaveError('')
         try {
-            const result = await window.todos.save({...todo, completed: true})
+            const result = await window.fdunav?.host.todos.save({...todo, completed: true})
             if (result.ok) setTodos(current => ({
                 ...current, data: current.data.map(item => item.id === todo.id ? result.data : item)
             }))
@@ -267,7 +267,7 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
                 const late = todo.dueDate && todo.dueDate + 'T' + todo.dueTime < today + 'T' + timeLabel(minute)
                 return <li key={todo.id}>
                     <button className="todo-check" type="button" aria-busy={saving === todo.id} aria-label={'完成' + todo.title}
-                            disabled={!!saving || !window.todos} onClick={() => void complete(todo)}>
+                            disabled={!!saving || !window.fdunav?.host.todos} onClick={() => void complete(todo)}>
                         <span className="dashboard-todo-circle">{saving === todo.id && <Icon name="check"/>}</span>
                     </button>
                     <button type="button" onClick={() => onNavigate('todos')}>

@@ -15,7 +15,7 @@ export function LibraryWidget({refreshVersion}: { refreshVersion: number }) {
     async function reserve() {
         setBookingError('')
         try {
-            const result = await window.mail?.openLink('https://libsrs.fudan.edu.cn/h5/index.html#/home')
+            const result = await window.fdunav?.host.mail?.openLink('https://libsrs.fudan.edu.cn/h5/index.html#/home')
             if (!result?.ok) setBookingError(result?.error || '无法打开座位预约。')
         } catch {
             setBookingError('无法打开座位预约。')
@@ -24,7 +24,7 @@ export function LibraryWidget({refreshVersion}: { refreshVersion: number }) {
     const mounted = useRef(false)
     const pending = useRef(false)
     const previousVersion = useRef(refreshVersion)
-    const api = window.library
+    const api = window.fdunav?.host.library
 
     const load = useCallback(async (refresh = false) => {
         if (pending.current) return
