@@ -45,10 +45,17 @@ const widgetIcons = {
     weather: 'sun', mail: 'mail', news: 'notices'
 } as const
 
-const saved = argv.length ? null : await ipcRenderer.invoke('mobile:dashboard').catch(() => null)
-let currentLayout = readDashboardLayout(saved?.data)
+let savedLayout: unknown
+let currentLayout: DashboardLayout | null = null
 const initialLayout: DashboardLayout = {order: [...defaultLayout], sizes: {}}
 let layoutSaving = Promise.resolve()
+
+export async function initializeDashboardLayout() {
+    if (argv.length) return
+    const saved = await ipcRenderer.invoke('mobile:dashboard').catch(() => null)
+    savedLayout = saved?.data
+    currentLayout = readDashboardLayout(savedLayout)
+}
 
 type Resource<T> = { data: T; error: string }
 const read = async <T, >(request: Promise<Result<T>> | undefined, empty: T): Promise<Resource<T>> => {
@@ -83,7 +90,7 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
     }, [])
     useLayoutEffect(() => {
         if (currentLayout || !grid.current) return
-        currentLayout = readDashboardLayout(saved?.data, {
+        currentLayout = readDashboardLayout(savedLayout, {
             width: grid.current.clientWidth, gap: parseFloat(getComputedStyle(grid.current).columnGap)
         }) ?? initialLayout
         setLayout(currentLayout)

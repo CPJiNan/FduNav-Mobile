@@ -12,7 +12,7 @@ import {
     useColorScheme,
     View
 } from 'react-native'
-import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context'
+import {initialWindowMetrics, SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context'
 import {WebView} from 'react-native-webview'
 import {captureScript, pageAllowed} from './browser'
 import themes from './theme.json'
@@ -45,17 +45,18 @@ const surfaceWeb = Platform.OS === 'ios'
 
 const Surface = React.memo(function Surface({origin, id, widget = false}) {
     const [generation, reset] = useState(0)
-    const source = useMemo(() => ({uri: origin + '/#' + id}), [origin, id])
+    const source = useMemo(() => ({uri: origin ? origin + '/#' + id : 'about:blank'}), [origin, id])
     return <WebView {...surfaceWeb} key={generation} source={source} style={styles.web}
                     allowsInlineMediaPlayback allowsFullscreenVideo
                     containerStyle={styles.web}
                     onRenderProcessGone={() => reset(n => n + 1)} onContentProcessDidTerminate={() => reset(n => n + 1)}
                     onShouldStartLoadWithRequest={request => {
+                        if (!origin) return request.url === 'about:blank'
                         if (request.isTopFrame === false) return /^http:\/\/127\.0\.0\.1:\d+\//.test(request.url) ||
                             request.url === 'about:blank' || request.url === 'about:srcdoc'
                         return request.url === source.uri || request.url === origin + '/'
                     }} onError={() => {
-        if (!widget) void event('safeMode')
+        if (origin && !widget) void event('safeMode')
     }}/>
 })
 
@@ -113,6 +114,8 @@ function cookieEntry(value) {
 
 function Shell() {
     const [connection, setConnection] = useState()
+    const [session, setSession] = useState(0)
+    const [layout, setLayout] = useState()
     const [failed, setFailed] = useState(null)
     const [widgets, setWidgets] = useState([])
     const [page, setPage] = useState(null)
@@ -136,6 +139,9 @@ function Shell() {
         if (reading.current) void event('browser', {id: reading.current.id, action: 'close'})
     }
     useEffect(() => {
+        if (connection && layout) void event('layout', layout)
+    }, [connection, layout])
+    useEffect(() => {
         let active = true
         const detach = attach(async (type, data) => {
             if (type === 'reconnect' || type === 'startupFailure') {
@@ -148,6 +154,7 @@ function Shell() {
                 evaluating.current.clear()
                 setWidgets([])
                 setPage(null)
+                if (type === 'reconnect') setSession(n => n + 1)
                 setConnection(type === 'reconnect' ? data : null)
                 setFailed(type === 'startupFailure' ? data : null)
             } else if (type === 'theme') {
@@ -270,13 +277,13 @@ function Shell() {
                 <Text onLongPress={() => void copyStartupFailure(failed)} style={{color: palette.text, padding: 16}}>
                     应用初始化失败，请重启 FduNav。{'\n'}错误码 {startupFailureCode(failed)}（长按复制）
                 </Text>}
-            {connection && <View style={styles.fill} onTouchStart={e => {
-                if (e.nativeEvent.touches.length === 3) showTray()
-            }} onLayout={({nativeEvent: {layout}}) => {
-                void event('layout', {width: Math.round(layout.width), height: Math.round(layout.height)})
+            {!failed && <View style={styles.fill} onTouchStart={e => {
+                if (connection && e.nativeEvent.touches.length === 3) showTray()
+            }} onLayout={({nativeEvent: {layout: {width, height}}}) => {
+                setLayout({width: Math.round(width), height: Math.round(height)})
             }}>
-                <Surface key={connection.renderer} origin={connection.origin} id={connection.renderer}/>
-                {widgets.map(item => <Widget key={item.id} item={item} origin={connection.origin}/>)}
+                <Surface key={session} origin={connection?.origin} id={connection?.renderer}/>
+                {connection && widgets.map(item => <Widget key={item.id} item={item} origin={connection.origin}/>)}
             </View>}
             {page && <View pointerEvents={page.visible ? 'auto' : 'none'} style={[StyleSheet.absoluteFill,
                 {backgroundColor: palette.bg, opacity: page.visible ? 1 : 0, zIndex: page.visible ? 3 : -1}]}>
@@ -329,7 +336,7 @@ function Shell() {
 }
 
 export default function App() {
-    return <SafeAreaProvider><Shell/></SafeAreaProvider>
+    return <SafeAreaProvider initialMetrics={initialWindowMetrics}><Shell/></SafeAreaProvider>
 }
 const styles = StyleSheet.create({
     fill: {flex: 1}, web: {flex: 1, backgroundColor: 'transparent'},

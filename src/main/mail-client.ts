@@ -1,8 +1,8 @@
 import {asciiControl} from '../shared/control-characters.ts'
 import {createHash} from 'node:crypto'
-import {ImapFlow, type SearchObject} from 'imapflow'
+import type {ImapFlow, SearchObject} from 'imapflow'
 import {MailAccounts, mapMailLimit, type StoredMailAccount} from './mail-accounts'
-import {mailConnectionOptions} from './mail-imap'
+import {createImapClient, mailConnectionOptions} from './mail-imap'
 import {MailError, safeMailError} from './mail-errors'
 import {
     downloadMailPart,
@@ -37,7 +37,7 @@ export class MailClient {
     private sending = new Set<string>()
 
     constructor(readonly accounts: MailAccounts, readonly drafts: MailDrafts,
-                private factory: (options: ReturnType<typeof mailConnectionOptions>) => ImapFlow = options => new ImapFlow(options),
+                private factory: (options: ReturnType<typeof mailConnectionOptions>) => ImapFlow = createImapClient,
                 private deliver: typeof deliverMail = deliverMail) {
     }
 

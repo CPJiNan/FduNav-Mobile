@@ -10,7 +10,7 @@ Pod::Spec.new do |s|
   s.static_framework = true
   s.dependency 'ExpoModulesCore'
   s.vendored_frameworks = 'vendor/NodeMobile.xcframework'
-  s.resources = 'assets/runtime.cjs'
+  s.resources = ['assets/runtime.cjs', 'assets/runtime.bin']
   s.source_files = 'ios/*.{swift,mm,h}'
   s.swift_version = '5.9'
   s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES' }

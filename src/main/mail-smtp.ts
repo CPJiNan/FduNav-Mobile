@@ -1,6 +1,7 @@
 import {once} from 'node:events'
 import tls from 'node:tls'
-import nodemailer, {type Transporter} from 'nodemailer'
+import {createRequire} from 'node:module'
+import type {Transporter} from 'nodemailer'
 import type SMTPTransport from 'nodemailer/lib/smtp-transport'
 import type {StoredMailAccount} from './mail-accounts'
 import {fudanStudentMail, type MailDraft, smtpPresets} from '../shared/mail'
@@ -43,7 +44,9 @@ export function smtpConnectionOptions(account: StoredMailAccount, signal?: Abort
 }
 
 export type SmtpFactory = (options: SMTPTransport.Options) => Transporter<SMTPTransport.SentMessageInfo>
-const smtpFactory: SmtpFactory = options => nodemailer.createTransport(options)
+const loadModule = createRequire(import.meta.url)
+const mailer = (): typeof import('nodemailer') => loadModule('nodemailer')
+const smtpFactory: SmtpFactory = options => mailer().createTransport(options)
 
 export async function verifyMailSmtp(account: StoredMailAccount, signal: AbortSignal, factory: SmtpFactory = smtpFactory) {
     signal.throwIfAborted()
@@ -73,7 +76,7 @@ export async function prepareMailMessage(account: StoredMailAccount, draft: Mail
     if (!to.length || to.length + cc.length + bcc.length > 100) throw new MailError('invalid_args', '请填写收件人，每封邮件最多 100 个收件人。')
     const domain = account.address.slice(account.address.lastIndexOf('@') + 1)
     const messageId = '<' + requestId + '@' + domain + '>'
-    const compiler = nodemailer.createTransport({
+    const compiler = mailer().createTransport({
         streamTransport: true,
         buffer: true,
         newline: 'windows',

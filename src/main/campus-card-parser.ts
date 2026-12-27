@@ -1,4 +1,4 @@
-import {load} from 'cheerio'
+import {load} from './html.ts'
 import {AuthError} from './fudan-auth.ts'
 
 export function parseCampusCardBalance(html: string): string {

@@ -3,31 +3,33 @@ import './styles/campus-art.css'
 
 function TowerWing() {
     return <>
-        <path d="M47 96V19h3V9h4V5h23v4h3v10h3v77Z" fill="var(--stone)"/>
-        <path d="M47 19h36M50 9h30M53 5h25M46 81h38" strokeWidth="1.6"/>
+        <path d="M47 81V19h3V9h4V5h23v4h3v10h3v62Z" fill="var(--stone)"/>
+        <path d="M47 19h36M50 9h30M53 5h25" strokeWidth="1.6"/>
         <path d="M53 12h24v4H53zM51 23h28v55H51z" stroke="none" fill="currentColor" opacity=".65"/>
         <path d="M57 11v6m8-6v6m8-6v6M55 21v59m5-59v59m5-59v59m5-59v59m5-59v59"
               stroke="var(--stone)" strokeWidth="2"/>
         {Array.from({length: 11}, (_, i) =>
             <path key={i} d={`M50 ${27 + 4.7 * i}h30`} stroke="var(--stone)"/>)}
-        <path d="M10 105V76h12v-6h22v35Z" fill="var(--stone)"/>
-        <path d="M8 76h14m-2-6h25M10 96h34M22 76v29M26 75h15M26 81h15M26 87h15M26 93h15M13 81h6m-6 6h6m-6 6h6"
+        <path d="M10 102V76h12v-6h22v32Z" fill="var(--stone)"/>
+        <path d="M8 76h14m-2-6h25M10 96h34M22 76v26M26 75h15M26 81h15M26 87h15M26 93h15M13 81h6m-6 6h6m-6 6h6"
               strokeWidth="2"/>
         <path d="M31 72v23m5-23v23M16 78v17" stroke="var(--stone)" strokeWidth="2"/>
-        <path d="M44 105V84h39v21M48 88v14m6-14v14m6-14v14m6-14v14m6-14v14m6-14v14" strokeWidth="2"/>
+        <path d="M50 88v11m6-11v11m6-11v11m6-11v11" strokeWidth="2"/>
     </>
 }
 
 export function GuanghuaTowers() {
     return <svg className="guanghua-towers" viewBox="0 0 196 114" fill="none" stroke="currentColor"
                 strokeWidth="1.25" strokeLinejoin="round" aria-hidden="true">
-        <path d="M82 58h32v28H82z" fill="var(--stone)"/>
+        <path d="M82 58h32v23H82z" fill="var(--stone)"/>
         <path d="M82 62h32m-32 5h32m-32 5h32m-32 5h32M89 59v22m6-22v22m6-22v22m6-22v22" opacity=".7"/>
         <TowerWing/>
         <g transform="translate(196 0) scale(-1 1)"><TowerWing/></g>
-        <path d="M41 81h114v4H41zM78 90h40v15H78z" fill="var(--stone)"/>
-        <path d="M75 90h46M82 94v11m6-11v11m6-11v11m8-11v11m6-11v11m6-11v11" strokeWidth="2"/>
-        <path d="M4 105h188m-122 3h56m-63 3h70" strokeLinecap="round"/>
+        <path d="M41 81h114v4H41z" fill="var(--stone)"/>
+        <path d="M4 102h72m44 0h72"/>
+        <path d="M79 85h38l6 5H73zM76 90h44v15H76z" fill="var(--stone)"/>
+        <path d="M81 93v12m6-12v12m6-12v12m10-12v12m6-12v12m6-12v12" strokeWidth="2"/>
+        <path d="M73 105h50m-55 3h60m-65 3h70" strokeLinecap="round"/>
     </svg>
 }
 

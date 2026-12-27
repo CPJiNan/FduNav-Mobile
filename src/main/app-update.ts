@@ -1,4 +1,4 @@
-import {load} from 'cheerio'
+import {load} from './html.ts'
 import type {Result} from '../shared/accounts'
 import type {AppUpdate} from '../shared/app-info'
 import {awaitWithAbort} from './abortable.ts'

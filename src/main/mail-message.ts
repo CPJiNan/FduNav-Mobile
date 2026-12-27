@@ -1,7 +1,7 @@
 import {asciiControl} from '../shared/control-characters.ts'
 import type {FetchMessageObject, ImapFlow, MessageAddressObject, MessageStructureObject} from 'imapflow'
-import sanitizeHtml from 'sanitize-html'
-import {load} from 'cheerio'
+import {createRequire} from 'node:module'
+import {load} from './html.ts'
 import type {MailAttachment, MailItem, MailMessage} from '../shared/mail'
 import type {StoredMailAccount} from './mail-accounts'
 import {cleanMailText, mailHtmlToText} from './mail-imap.ts'
@@ -108,7 +108,10 @@ export async function downloadMailPart(client: ImapFlow, uid: number, part: stri
     return {data: Buffer.concat(chunks), truncated: bytes > maxBytes}
 }
 
+const loadModule = createRequire(import.meta.url)
+
 export function sanitizeMailHtml(html: string) {
+    const sanitizeHtml = loadModule('sanitize-html') as typeof import('sanitize-html')
     const $ = load(html)
     $('head,script,style,noscript,iframe,object,embed,form,svg,video,audio,link,meta,base').remove()
     let remoteImagesBlocked = false

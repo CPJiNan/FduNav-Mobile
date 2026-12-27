@@ -1,4 +1,4 @@
-import {load} from 'cheerio'
+import {load} from './html.ts'
 import type {NoticeDetail, ParsedNotice} from '../shared/notices'
 import type {SourceId} from '../shared/sources'
 import {sourceReadingRules} from './source-reading-rules.ts'

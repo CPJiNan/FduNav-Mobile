@@ -1,6 +1,6 @@
 import {constants, createPublicKey, publicEncrypt} from 'node:crypto'
 import {setTimeout as delay} from 'node:timers/promises'
-import {load} from 'cheerio'
+import {load} from './html.ts'
 import {CookieJar} from 'tough-cookie'
 
 const ID_BASE = 'https://id.fudan.edu.cn'

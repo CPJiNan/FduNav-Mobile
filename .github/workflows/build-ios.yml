@@ -56,6 +56,7 @@ jobs:
           plutil -lint "$app/Info.plist"
           lipo "$app/FduNav" -verify_arch arm64
           test -s "$app/runtime.cjs"
+          test -s "$app/runtime.bin"
           test -s "$app/main.jsbundle"
           mkdir -p release/Payload
           ditto "$app" release/Payload/FduNav.app

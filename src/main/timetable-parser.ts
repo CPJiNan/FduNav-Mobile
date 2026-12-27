@@ -1,4 +1,4 @@
-import {load} from 'cheerio'
+import {load} from './html.ts'
 import {weekStartDate} from '../shared/calendar.ts'
 import {AuthError} from './fudan-auth.ts'
 import {type Semester, type TimetableCourse, validDate} from '../shared/timetable.ts'

@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto'
-import {load} from 'cheerio'
+import {load} from './html.ts'
 import type {CalendarEvent} from '../shared/calendar.ts'
 import {validDate} from '../shared/timetable.ts'
 

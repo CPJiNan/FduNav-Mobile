@@ -88,10 +88,10 @@ const payload = gzipSync(JSON.stringify(files))
 const revision = createHash('sha256').update(payload).digest('hex')
 const root = 'modules/fdunav/assets'
 mkdirSync(root, {recursive: true})
+writeFileSync(join(root, 'runtime.bin'), payload)
 writeFileSync(join(root, 'runtime.cjs'), `
 const fs = require('node:fs')
 const path = require('node:path')
-const zlib = require('node:zlib')
 const base = path.dirname(process.argv[2])
 const target = path.join(base,'engine-${revision}')
 function startupFailure(error) {
@@ -105,8 +105,9 @@ function startupFailure(error) {
 process.once('uncaughtExceptionMonitor',startupFailure)
 process.once('fdunavStartupFailure',startupFailure)
 if (!fs.existsSync(target)) {
+    const payload = fs.readFileSync(path.join(__dirname,'runtime.bin'))
+    const entries = JSON.parse(require('node:zlib').gunzipSync(payload))
     const stage = fs.mkdtempSync(path.join(base,'staging-'))
-    const entries = JSON.parse(zlib.gunzipSync(Buffer.from('${payload.toString('base64')}','base64')))
     for (const [name,value] of entries) {
         const file = path.join(stage,name)
         fs.mkdirSync(path.dirname(file),{recursive:true})
@@ -114,8 +115,10 @@ if (!fs.existsSync(target)) {
     }
     fs.renameSync(stage,target)
 }
-for (const name of fs.readdirSync(base)) {
-    if (/^engine-[0-9a-f]{64}$/.test(name) && name !== path.basename(target)) fs.rmSync(path.join(base,name),{recursive:true,force:true})
-}
 require(path.join(target,'server.cjs'))
+for (const name of fs.readdirSync(base)) {
+    if (/^engine-[0-9a-f]{64}$/.test(name) && name !== path.basename(target)) {
+        fs.rm(path.join(base,name),{recursive:true,force:true},()=>{})
+    }
+}
 `)

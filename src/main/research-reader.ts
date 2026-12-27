@@ -1,4 +1,4 @@
-import {load} from 'cheerio'
+import {load} from './html.ts'
 import type {ResearchSource} from '../shared/research'
 import {ResearchError} from './research-error'
 import {requestSourcePage} from './source-fetch'

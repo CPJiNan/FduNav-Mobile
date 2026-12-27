@@ -1,5 +1,6 @@
-import {type FetchMessageObject, ImapFlow, type ImapFlowOptions, type MessageStructureObject} from 'imapflow'
-import {load} from 'cheerio'
+import {createRequire} from 'node:module'
+import type {FetchMessageObject, ImapFlow, ImapFlowOptions, MessageStructureObject} from 'imapflow'
+import {load} from './html.ts'
 import type {MailInput, MailPeriod} from '../shared/mail.ts'
 
 export interface MailText {
@@ -69,7 +70,14 @@ export function mailTextParts(node?: MessageStructureObject, depth = 0): Message
     return node.type === 'text/plain' || node.type === 'text/html' ? [node] : []
 }
 
-export function createMailTransport(factory: (options: ImapFlowOptions) => ImapFlow = options => new ImapFlow(options)): MailTransport {
+const loadModule = createRequire(import.meta.url)
+
+export function createImapClient(options: ImapFlowOptions): ImapFlow {
+    const {ImapFlow} = loadModule('imapflow') as typeof import('imapflow')
+    return new ImapFlow(options)
+}
+
+export function createMailTransport(factory = createImapClient): MailTransport {
     return async (input, signal) => {
         signal.throwIfAborted()
         const client = factory(mailConnectionOptions(input))

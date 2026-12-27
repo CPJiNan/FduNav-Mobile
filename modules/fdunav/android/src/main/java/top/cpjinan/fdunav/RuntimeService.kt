@@ -42,7 +42,14 @@ class RuntimeService : Service() {
                 home.mkdirs()
                 if (ready.exists()) check(ready.delete())
                 val script = File(home, "runtime.cjs")
-                assets.open("runtime.cjs").use { src -> script.outputStream().use { src.copyTo(it) } }
+                val payload = File(home, "runtime.bin")
+                val bootstrap = assets.open("runtime.cjs").use { it.readBytes() }
+                if (!payload.isFile || script.length() != bootstrap.size.toLong() ||
+                    !script.readBytes().contentEquals(bootstrap)) {
+                    if (script.exists()) check(script.delete())
+                    assets.open("runtime.bin").use { src -> payload.outputStream().use { src.copyTo(it) } }
+                    script.writeBytes(bootstrap)
+                }
                 config.writeText(JSONObject(input).put("home", home.absolutePath).put("ready", ready.absolutePath).toString())
                 main.post { checkReady(ready) }
                 val status = boot(script.absolutePath, config.absolutePath, home.absolutePath, cacheDir.absolutePath)

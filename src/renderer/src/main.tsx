@@ -4,6 +4,7 @@ import {createRoot} from 'react-dom/client'
 import {isPluginSettingRoute, type OpenPluginManagerEvent, type PluginRoute} from '../../shared/plugins'
 import type {WidgetNavigateEvent} from '../../shared/plugin-widgets'
 import {AppWithSetup} from './App'
+import {initializeDashboardLayout} from './DashboardPage'
 import {useAppSetup} from './useAppSetup'
 import {ApplicationFrame} from './plugins/ApplicationFrame'
 import {PluginFrame} from './plugins/PluginFrame'
@@ -81,10 +82,10 @@ async function start() {
     if (!container) throw new Error('缺少应用根节点。')
     const root = createRoot(container)
     installElementMotion()
-    await initializeTheme()
+    const theme = initializeTheme()
     if (window.fdunav?.widgets?.widget) {
         document.documentElement.classList.add('plugin-widget-root')
-        const result = await window.fdunav?.widgets.context()
+        const [result] = await Promise.all([window.fdunav.widgets.context(), theme])
         root.render(result.ok ? <StrictMode><WidgetFrame context={result.data}/></StrictMode>
             : <div className="plugin-widget-error" role="alert">{result.error}</div>)
         return
@@ -116,9 +117,10 @@ async function start() {
     api?.onNavigateMain(event => {
         navigate(event.route, event.pluginId)
     })
-    const result = await window.fdunav?.startup().catch((error: unknown) => ({
+    const plugins = window.fdunav?.startup().catch((error: unknown) => ({
         ok: false as const, error: error instanceof Error ? error.message : '无法读取插件目录。'
     }))
+    const [result] = await Promise.all([plugins, theme, initializeDashboardLayout()])
     const runtime = new PluginRuntime(result?.ok ? result.data : emptyPluginState)
     if (!sequence) {
         if (runtime.state.navigateMain) navigateRequest = {...runtime.state.navigateMain, seq: ++sequence}

@@ -1,4 +1,4 @@
-import {load} from 'cheerio'
+import {load} from './html.ts'
 import type {BrowserWindow} from '../mobile/platform'
 import type {AppDatabase} from './database'
 import type {AccountService} from './accounts'
