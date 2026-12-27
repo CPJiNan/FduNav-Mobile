@@ -1,12 +1,6 @@
-import {CampusIcon} from './CampusIcon'
 import {Icon} from './Icon'
 
-const sources = {
-    jwc: 'book', gs: 'book', bwc: 'notices', zwc: 'compass', cwc: 'card', fao: 'compass'
-} as const
-
 type MessageProps = {
-    sourceId?: string
     sender: string
     title: string
     date: string
@@ -16,14 +10,13 @@ type MessageProps = {
     onOpen: () => void
 }
 
-export function DashboardMessage({sourceId, sender, title, date, timestamp, unread, attachment, onOpen}: MessageProps) {
-    const icon = sourceId && Object.hasOwn(sources, sourceId) ? sources[sourceId as keyof typeof sources] : 'news'
+export function DashboardMessage({sender, title, date, timestamp, unread, attachment, onOpen}: MessageProps) {
     const initial = Array.from(sender.trim())[0]?.toUpperCase() || '信'
     return <li>
         <button type="button" className="message-preview" data-unread={unread}
                 title={sender + '：' + title} onClick={onOpen}>
-            <span className="message-symbol" data-symbol={sourceId ? icon : 'sender'}>
-                <span aria-hidden="true">{sourceId ? <CampusIcon name={icon}/> : initial}</span>
+            <span className="message-symbol">
+                <span aria-hidden="true">{initial}</span>
                 {unread && <span className="message-unread" role="img" aria-label="未读"/>}
             </span>
             <span className="message-copy">

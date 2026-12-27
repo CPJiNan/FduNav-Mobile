@@ -552,8 +552,7 @@ h2 {
     background: var(--color-bg-selected);
     border: 1px solid var(--color-border-default);
     border-radius: 6px;
-    width: 52%;
-    margin-inline: auto 8px;
+    margin-inline: 50% 8px;
 }
 
 .mini-input {

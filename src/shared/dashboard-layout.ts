@@ -1,4 +1,4 @@
-export const defaultLayout = ['agenda', 'todos', 'card', 'library', 'news', 'mail', 'weather'] as const
+export const defaultLayout = ['agenda', 'todos', 'news', 'mail', 'weather', 'library', 'card'] as const
 export type WidgetId = typeof defaultLayout[number]
 export type WidgetSize = { columns: 1 | 2; rows: 1 | 2 | 3 }
 export type DashboardLayout = { order: WidgetId[]; sizes: Partial<Record<WidgetId, WidgetSize>> }

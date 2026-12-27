@@ -206,13 +206,6 @@
         width: 2.5rem;
         height: 2.5rem;
         border-radius: 50%;
-        background: var(--brand-blue);
-        color: var(--brand-on-blue);
-    }
-
-    .dashboard-grid .message-symbol[data-symbol=sender] {
-        background: var(--brand-soft);
-        color: var(--brand-ink);
     }
 
     .dashboard-grid .message-sender {
@@ -239,7 +232,7 @@
         margin-bottom: 2px;
     }
 
-    .dashboard-grid .dashboard-widget:is(.dashboard-mail, .dashboard-news) li + li::before {
+    .dashboard-grid .dashboard-mail li + li::before {
         display: none;
     }
 

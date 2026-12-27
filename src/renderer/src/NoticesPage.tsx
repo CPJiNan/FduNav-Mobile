@@ -7,13 +7,9 @@ import remarkGfm from 'remark-gfm'
 import type {Notice, NoticeDetail, NoticeList, NoticeRelevance, NoticeSummary} from '../../shared/notices'
 import {Icon} from './Icon'
 import {NoticeBody} from './NoticeBody'
+import {NoticePreview} from './NoticePreview'
 import {NoticeRelevanceMenu} from './NoticeRelevanceMenu'
 import {NoticeReadDialog} from './NoticeReadDialog'
-import './styles/notices.css'
-
-function relevanceText(relevance: NoticeRelevance | null | undefined) {
-    return relevance === 'related' ? '[@与我有关]' : relevance === 'maybe' ? '[@可能有关]' : ''
-}
 
 export function NoticesPage({onLogin, noticeToOpen, onNoticeOpened}: {
     onLogin: () => void; noticeToOpen?: Notice | null; onNoticeOpened?: () => void
@@ -413,8 +409,6 @@ export function NoticesPage({onLogin, noticeToOpen, onNoticeOpened}: {
     const items = list.items.filter(item => (!unreadOnly || (!item.read && !readNotices.current.has(noticeKey(item)))) && (!sourceId || item.sourceId === sourceId) &&
         (!fromDate || item.published >= fromDate) && (!toDate || item.published <= toDate) &&
         item.title.toLocaleLowerCase().includes(query.toLocaleLowerCase().trim())).slice(0, 200)
-    const commonSource = items.length > 1 && items.every(item => item.sourceId === items[0].sourceId)
-        ? items[0].sourceName : ''
     const unreadItems = items.filter(item => !item.read && !readNotices.current.has(noticeKey(item)))
     const updatedAt = sourceId ? list.sources.find(source => source.id === sourceId)?.updatedAt : list.updatedAt
     const sourceErrors = list.sources.filter(source => source.enabled && source.lastError &&
@@ -523,7 +517,6 @@ export function NoticesPage({onLogin, noticeToOpen, onNoticeOpened}: {
             </div>)}
         </div>}
         <div className="notice-list" aria-busy={loading}>
-            {commonSource && <div className="notice-list-source">{commonSource}</div>}
             {items.map(item => {
                 const key = noticeKey(item)
                 const relevance = effectiveRelevance(item, item.relevance)
@@ -544,19 +537,8 @@ export function NoticesPage({onLogin, noticeToOpen, onNoticeOpened}: {
                                    setChecked(value => event.target.checked ? [...value, key] : value.filter(k => k !== key))
                                }}/>
                     </label>}
-                    <button type="button" className="notice-open" onClick={() => navigate(() => {
-                        setSelected(item)
-                    }, 'forward')}>
-                        <h2>{item.title}</h2>
-                        {unread && <span className="notice-read-indicator" role="img" aria-label="未读"/>}
-                        <span className="notice-byline">
-                            <span className={commonSource ? 'sr-only' : 'notice-source-badge'}>{item.sourceName}</span>
-                            <time dateTime={item.published}>{item.published}</time>
-                            {relevance && <span className={`notice-relevance notice-relevance--${relevance}`}>
-                                {relevanceText(relevance)}
-                            </span>}
-                        </span>
-                    </button>
+                    <NoticePreview notice={item} unread={unread} relevance={relevance}
+                                   onOpen={() => navigate(() => setSelected(item), 'forward')}/>
                 </div>
             })}
             {!items.length && <div className="notice-empty" role="status">

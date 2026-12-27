@@ -32,7 +32,7 @@ import {DashboardSkeleton} from './DashboardSkeleton'
 import {dragWidget} from './widgetDrag'
 import {CampusIcon} from './CampusIcon'
 import {DashboardAgenda} from './DashboardAgenda'
-import {DashboardMessage} from './DashboardMessage'
+import {NoticePreview} from './NoticePreview'
 import {CampusCardWidget} from './CampusCardWidget'
 import {LibraryWidget} from './LibraryWidget'
 import {useWeather, WeatherGlyph, WeatherWidget} from './WeatherWidget'
@@ -327,13 +327,9 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
             {!loading && !notices.error && !latest.length &&
                 <p className="dashboard-empty">暂无通知</p>}
             {latest.length > 0 && <ul>{latest.map(notice =>
-                <DashboardMessage key={notice.sourceId + ':' + notice.url}
-                                  sourceId={notice.sourceId} sender={notice.sourceName}
-                                  title={notice.title} date={notice.published} unread={!notice.read}
-                                  timestamp={notice.published === today ? '今天' :
-                                      notice.published === dateAfter(today, -1) ? '昨天' :
-                                          notice.published.slice(5) || notice.published}
-                                  onOpen={() => onOpenNotice(notice)}/>
+                <li key={notice.sourceId + ':' + notice.url}>
+                    <NoticePreview compact notice={notice} onOpen={() => onOpenNotice(notice)}/>
+                </li>
             )}</ul>}
         </>
     }

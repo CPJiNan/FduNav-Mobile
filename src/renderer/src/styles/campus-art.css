@@ -70,10 +70,6 @@
         outline-offset: 3px;
     }
 
-    .campus-metric .library-share {
-        width: 54%;
-    }
-
     .dashboard-grid .campus-metric {
         grid-template-rows: var(--size-touch-target) minmax(2.25rem, auto) var(--space-4) auto;
     }

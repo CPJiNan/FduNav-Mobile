@@ -826,6 +826,13 @@ body:has(.dashboard-page) {
     }
 }
 
+.dashboard-news li .notice-open {
+    display: grid;
+    align-content: center;
+    gap: var(--space-1);
+    padding: var(--space-2) 0;
+}
+
 .dashboard-widget .message-preview {
     --symbol-size: 2.25rem;
     display: grid;
@@ -836,7 +843,7 @@ body:has(.dashboard-page) {
     border-radius: 0;
 }
 
-.dashboard-widget:is(.dashboard-news, .dashboard-mail) li + li::before {
+.dashboard-mail li + li::before {
     left: var(--space-12);
 }
 
@@ -846,21 +853,15 @@ body:has(.dashboard-page) {
     place-items: center;
     width: var(--symbol-size);
     height: var(--symbol-size);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-full);
     background: var(--brand-soft);
-    color: var(--color-home-accent);
+    color: var(--brand-ink);
+    font-weight: var(--font-weight-medium);
+    font-size: var(--font-size-row);
 }
 
 .message-symbol > span:first-child {
     display: flex;
-}
-
-.message-symbol[data-symbol=sender] {
-    background: var(--brand-soft);
-    color: var(--brand-ink);
-    border-radius: var(--radius-full);
-    font-weight: var(--font-weight-medium);
-    font-size: var(--font-size-row);
 }
 
 .message-unread {
@@ -1182,6 +1183,26 @@ body:has(.dashboard-page) {
         padding-block: 0;
         line-height: var(--line-height-tight);
     }
+
+    .dashboard-library[data-columns="2"] > .widget-content:has(.library-detail) {
+        grid-template-rows: var(--size-touch-target) minmax(var(--space-8), auto) auto var(--space-4);
+    }
+
+    .dashboard-library[data-columns="2"] .library-reserve {
+        grid-row: 3;
+    }
+
+    .dashboard-library[data-columns="2"] .library-detail {
+        grid-row: 2 / 4;
+    }
+
+    .dashboard-library[data-columns="2"] .dashboard-library-counts {
+        row-gap: 2px;
+    }
+
+    .dashboard-library[data-columns="2"] .library-share {
+        grid-area: 4 / 1 / 5 / -1;
+    }
 }
 
 .dashboard-library[data-rows="2"] .campus-metric {
@@ -1193,10 +1214,6 @@ body:has(.dashboard-page) {
 
 .dashboard-library[data-rows="2"] .library-total {
     padding-block: var(--space-1) var(--space-2);
-}
-
-.dashboard-library[data-rows="2"] .library-share {
-    width: 100%;
 }
 
 .dashboard-library[data-rows="2"] .dashboard-library-counts {
