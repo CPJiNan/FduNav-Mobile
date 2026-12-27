@@ -109,14 +109,29 @@ async def run():
         await handle.click()
         box = f.locator(".size-sheet[open]")
         assert not await box.locator("input").count()
-        await box.get_by_text("两格", exact=True).click()
-        await box.get_by_text("标准", exact=True).click()
-        await box.get_by_text("应用", exact=True).click()
+        assert await box.locator(".size-choices button").all_text_contents() == [
+            "1 × 1", "2 × 1", "1 × 2", "2 × 2", "1 × 3", "2 × 3"
+        ]
+        await box.get_by_text("2 × 2", exact=True).click()
         await box.wait_for(state="hidden")
         await p.wait_for_timeout(400)
         full = await agenda.bounding_box()
         half = await f.locator(".dashboard-card").bounding_box()
-        assert full["height"] == 252 and full["width"] > 900, full
+        assert full["height"] >= 288 and full["width"] > 900, full
+        assert await agenda.get_attribute("data-rows") == "2"
+
+        async def check_grid():
+            assert await f.locator(".dashboard-widget").evaluate_all("""items => items.every(card => {
+                const content = card.querySelector('.widget-content')
+                const rect = card.getBoundingClientRect()
+                const inside = content.getBoundingClientRect()
+                return inside.bottom <= rect.bottom + 1 && content.scrollWidth <= content.clientWidth + 1 &&
+                    content.scrollHeight <= content.clientHeight + 1 &&
+                    [...content.querySelectorAll('.agenda-row,.message-preview,.forecast-days, .dashboard-todo-list li')]
+                        .every(row => row.getBoundingClientRect().bottom <= rect.bottom + 1 &&
+                            row.scrollWidth <= row.clientWidth + 1)
+            })""")
+        await check_grid()
 
         async def drag_size(dx, dy):
             await handle.scroll_into_view_if_needed()
@@ -125,6 +140,9 @@ async def run():
             x, y = target["x"] + target["width"] / 2, target["y"] + target["height"] / 2
             await p.mouse.move(x, y)
             await p.mouse.down()
+            await p.mouse.move(x + dx * .2, y + dy * .2, steps=3)
+            held = await agenda.bounding_box()
+            assert held["width"] == full["width"] and held["height"] == full["height"], (held, full)
             await p.mouse.move(x + dx, y + dy, steps=6)
             preview = await agenda.bounding_box()
             assert half["width"] < preview["width"] < full["width"], preview
@@ -135,14 +153,40 @@ async def run():
 
         delta = half["width"] - full["width"]
         after = await drag_size(delta * .35, -30)
-        assert after["width"] == full["width"] and after["height"] == 252, after
-        after = await drag_size(delta * .65, -65)
-        assert after["width"] == half["width"] and after["height"] == 156, after
+        assert after["width"] == full["width"] and after["height"] == full["height"], after
+        after = await drag_size(delta * .65, -100)
+        assert after["width"] == half["width"] and await agenda.get_attribute("data-rows") == "1", after
+        await check_grid()
         undo = f.get_by_role("button", name="撤销上一步")
         await undo.click()
-        assert await agenda.get_attribute("data-width") == "full"
+        assert await agenda.get_attribute("data-columns") == "2"
         await undo.click()
-        assert not await agenda.get_attribute("data-width")
+        assert await agenda.get_attribute("data-columns") == "1"
+        card = f.locator(".dashboard-card")
+        library = f.locator(".dashboard-library")
+        grip = card.locator(".dashboard-drag-handle")
+        await grip.evaluate("e => e.scrollIntoView({block:'center'})")
+        await p.wait_for_timeout(350)
+        start = await grip.bounding_box()
+        x, y = start["x"] + start["width"] / 2, start["y"] + start["height"] / 2
+        left, right = (await card.bounding_box())["x"], (await library.bounding_box())["x"]
+        assert left < right
+        for cancel in [True, False]:
+            await p.mouse.move(x, y)
+            await p.mouse.down()
+            await p.mouse.move(x + 12, y + 8, steps=3)
+            await p.wait_for_timeout(60)
+            assert (await card.bounding_box())["x"] == left
+            await p.mouse.move(x + right - left - 12, y + 5, steps=6)
+            await p.wait_for_timeout(350)
+            assert (await card.bounding_box())["x"] == right
+            assert (await library.bounding_box())["x"] == left
+            if cancel:
+                await p.keyboard.press("Escape")
+            await p.mouse.up()
+            await p.wait_for_timeout(350)
+            assert (await card.bounding_box())["x"] == (left if cancel else right)
+        await undo.click()
         await f.get_by_role("button", name="预览首页").click()
         await f.locator(".dashboard-widget-editor").first.wait_for(state="detached")
         await f.get_by_role("button", name="继续编辑").click()
@@ -165,13 +209,13 @@ async def run():
         await f.get_by_role("button", name="编辑小组件", exact=True).click()
         library_handle = f.get_by_role("button", name="调整图书馆人数尺寸")
         await p.set_viewport_size({"width": 393, "height": 920})
-        for height in ["紧凑", "标准"]:
+        for size in ["1 × 1", "1 × 2"]:
             await library_handle.click()
-            await box.get_by_text("一格", exact=True).click()
-            await box.get_by_text(height, exact=True).click()
-            await box.get_by_text("应用", exact=True).click()
+            assert await box.locator(".size-choices button").all_text_contents() == ["1 × 1", "2 × 1", "1 × 2"]
+            await box.get_by_text(size, exact=True).click()
             await box.wait_for(state="hidden")
-            await counts.wait_for(state="hidden" if height == "紧凑" else "visible")
+            await counts.wait_for(state="hidden" if size == "1 × 1" else "visible")
+            await check_grid()
         assert await counts.evaluate("""list => {
             const rect = list.getBoundingClientRect()
             return rect.top >= document.querySelector('.library-reserve').getBoundingClientRect().bottom &&
@@ -186,6 +230,8 @@ async def run():
         for i, kind in enumerate(["clear", "rain", "rain", "overcast", "snow"]):
             await f.locator(".forecast-days button").nth(i).click()
             await f.locator(".sky[data-sky=" + kind + "]").wait_for()
+            assert await f.locator(".forecast-copy").evaluate("""copy =>
+                [...copy.children].every(el => getComputedStyle(el).color === 'rgb(255, 255, 255)')""")
         await f.locator(".campus-switch button").nth(1).click()
         assert (
             await f.locator(".forecast-days button").first.get_attribute("aria-pressed")
@@ -199,7 +245,11 @@ async def run():
         await sheet.wait_for()
         assert not await sheet.locator("header").count()
         assert await sheet.locator(".tool-services button").all_inner_texts() == ["邮箱", "日历", "待办"]
-        assert await sheet.locator(".tool-preference > span:first-of-type").all_text_contents() == ["通用", "通知", "账号"]
+        assert await sheet.locator(".tool-preference > span:first-of-type").all_text_contents() == ["通用", "通知", "账号", "插件"]
+        assert await sheet.locator(".tool-preference").evaluate_all("""rows =>
+            ['general', 'notifications', 'account', 'plugins'].every((id, index) =>
+                rows[index].querySelector('svg path').getAttribute('d') ===
+                document.querySelector('#settings-tab-' + id + ' svg path').getAttribute('d'))""")
         assert await sheet.locator(".tool-footer .rail-button").inner_text() == "设置"
         close = sheet.get_by_role("button", name="关闭", exact=True)
         assert await close.bounding_box() == origin
@@ -209,10 +259,21 @@ async def run():
         await p.keyboard.press("Escape")
         await sheet.wait_for(state="hidden")
         await trigger.click()
+        await sheet.get_by_role("button", name="插件", exact=True).click()
+        await f.locator("#settings-panel-plugins .plugins-panel").wait_for()
+        await f.get_by_label("搜索插件", exact=True).fill("no-such-plugin")
+        plugin_search_icon = await f.locator(".plugins-empty .icon path").get_attribute("d")
+        await trigger.click()
         await sheet.locator(".tool-services button").filter(has_text="日历").click()
         await sheet.wait_for(state="hidden")
         await f.locator(".calendar-page").wait_for()
         f = await open_preview(p, "page.daily")
+        assert await f.locator(".daily-filter:not(.is-active)").evaluate_all("""buttons =>
+            buttons.length === 4 && buttons.every(button => {
+                const style = getComputedStyle(button)
+                return style.backgroundColor === 'rgba(0, 0, 0, 0)' &&
+                    style.borderStyle === 'solid' && style.borderColor !== style.backgroundColor
+            })""")
         for name in ["待办", "待确认", "已完成", "日程", "全部"]:
             await f.locator(".daily-filter").filter(has_text=name).first.click()
             assert await f.locator(".daily-results .daily-list").count() == 1
@@ -259,6 +320,10 @@ async def run():
         await f.get_by_role("button", name="查看执行记录").first.click()
         await f.locator(".chat-trace").get_by_text("暂无执行记录。", exact=True).wait_for()
         f = await open_preview(p, "page.notices", "long", "dark")
+        assert await f.locator(".notice-actions button").evaluate_all("""buttons =>
+            buttons.length === 4 && buttons.every(button =>
+                !button.innerText.trim() && button.querySelector('svg')?.getBoundingClientRect().width > 0 &&
+                button.getAttribute('aria-label'))""")
         await f.get_by_role("button", name="筛选通知").click()
         await f.get_by_label("消息来源").select_option("jwc")
         await f.get_by_role("button", name="筛选通知").click()
@@ -269,7 +334,18 @@ async def run():
         await f.locator(".notice-row input").first.check()
         assert await f.locator(".notice-row input:checked").count() == 1
         f = await open_preview(p, "page.notices")
+        await f.get_by_label("搜索通知标题").fill("no-such-notice")
+        await f.get_by_text("没有匹配的通知", exact=True).wait_for()
+        assert await f.locator(".notice-empty .icon path").get_attribute("d") == plugin_search_icon
+        await f.get_by_label("搜索通知标题").fill("")
         assert await f.locator(".notice-source-badge").count() == 4
+        assert await f.locator(".notice-list").evaluate("""list => {
+            const row = list.querySelector('.notice-open')
+            const {left, right} = list.getBoundingClientRect()
+            const {top, height} = row.getBoundingClientRect()
+            return [left + 2, right - 2].every(x =>
+                row.contains(document.elementFromPoint(x, top + height / 2)))
+        }""")
         assert await f.locator(".notice-open").first.evaluate("""row =>
             row.querySelector("h2").getBoundingClientRect().bottom <=
             row.querySelector(".notice-byline").getBoundingClientRect().top""")
@@ -282,6 +358,7 @@ async def run():
         await f.get_by_role("button", name="一键已读").click()
         await f.get_by_role("button", name="确认已读").click()
         await f.locator(".notice-empty").get_by_text("暂无通知", exact=True).wait_for()
+        assert await f.locator(".notice-empty .icon path").get_attribute("d") != plugin_search_icon
         await f.locator(".notice-read-panel").wait_for(state="detached")
         f = await open_preview(p, "settings.sources")
         handles = f.locator(".source-drag-handle")

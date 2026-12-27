@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {fixtures} from './fixtures.mjs'
-import {gridWidths, heightSteps, nearestStep, readDashboardLayout} from '../src/shared/dashboard-layout.ts'
+import {defaultLayout, dashboardSizes, nearestSize, widgetSizes, readDashboardLayout} from '../src/shared/dashboard-layout.ts'
 
 globalThis.window = {name:''}
 globalThis.location = {search:'?state=normal'}
@@ -39,24 +39,39 @@ for(const state of ['upcoming','ongoing','tomorrow']){
 const layout=['library','card','agenda']
 await invoke('mobile:save-dashboard',layout)
 assert.deepEqual(await invoke('mobile:dashboard'),{order:layout,sizes:{}})
-const widths=gridWidths(360,10)
-assert.deepEqual(widths,[175,360])
-assert.equal(nearestStep(267,widths),175)
-assert.equal(nearestStep(268,widths),360)
-const legacy={order:layout,sizes:{agenda:{width:487,height:196},banner:{height:210}}}
+const legacy={order:layout,sizes:{agenda:{width:487,height:196},banner:{height:210},weather:{width:'half',height:300}}}
 const converted=readDashboardLayout(legacy,{width:1000,gap:16})
-assert.deepEqual(converted.sizes.agenda,{width:'half',height:156})
-assert.equal(converted.sizes.banner.height,216)
-assert.equal(readDashboardLayout(legacy,{width:360,gap:10}).sizes.agenda.width,'full')
-for(const [id,steps] of Object.entries(heightSteps)){
-    for(const height of steps)assert.ok(readDashboardLayout({order:layout,sizes:{[id]:{height}}}))
+assert.deepEqual(converted.sizes.agenda,{columns:1,rows:1})
+assert.deepEqual(converted.sizes.banner,{columns:2,rows:2})
+assert.deepEqual(converted.sizes.weather,{columns:1,rows:3})
+assert.equal(readDashboardLayout(legacy,{width:360,gap:10}).sizes.agenda.columns,2)
+assert.deepEqual(nearestSize('agenda',1.45,2.6),{columns:1,rows:3})
+assert.deepEqual(nearestSize('card',1.6,3),{columns:2,rows:1})
+for (const [id,choices] of Object.entries(widgetSizes)) {
+    for (const size of choices) {
+        assert.ok([1,2].includes(size.columns) && [1,2,3].includes(size.rows))
+        assert.deepEqual(readDashboardLayout({order:layout,sizes:{[id]:size}}).sizes[id],size)
+        assert.deepEqual(nearestSize(id,size.columns,size.rows),size)
+    }
 }
-const sizes={agenda:{width:'half',height:252},banner:{height:216}}
+const sizes={agenda:{columns:1,rows:2},banner:{columns:2,rows:2}}
+for (const wide of [true,false]) {
+    const automatic=dashboardSizes({order:defaultLayout,sizes:{}},wide,7)
+    assert.deepEqual(automatic.card,{columns:1,rows:1})
+    assert.deepEqual(automatic.library,automatic.card)
+    if(wide)assert.equal(automatic.agenda.rows,automatic.todos.rows)
+    const pinned=dashboardSizes({order:defaultLayout,sizes:{card:automatic.card}},wide,7)
+    assert.deepEqual(pinned,automatic)
+    const grid=dashboardSizes({order:defaultLayout,sizes},wide,7)
+    assert.deepEqual(grid.agenda,sizes.agenda)
+    for(const [id,size] of Object.entries(grid))assert.ok(widgetSizes[id].some(s=>s.rows===size.rows&&s.columns===size.columns))
+}
 await invoke('mobile:save-dashboard',{order:layout,sizes})
 const saved=await invoke('mobile:dashboard')
 assert.deepEqual(saved.sizes.agenda,sizes.agenda)
-assert.equal(saved.sizes.banner.height,216)
+assert.deepEqual(saved.sizes.banner,sizes.banner)
 for (const input of [
+    ...[{columns:2,rows:2},{columns:3,rows:1},{columns:1,rows:4},{columns:1},{rows:2},{columns:1,rows:1,height:200}].map(card=>({order:layout,sizes:{card}})),
     legacy, {order:layout,sizes:{agenda:{height:196}}}, {order:layout,sizes:{banner:{width:'full'}}},
     ...[0,147,175,4097,350.5].map(width=>({order:layout,sizes:{card:{width}}})),
     ['agenda','agenda'], ['unknown'], {order:layout,sizes:{agenda:{height:-10}}},

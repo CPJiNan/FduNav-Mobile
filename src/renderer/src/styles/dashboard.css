@@ -389,10 +389,6 @@ body:has(.dashboard-page) {
 }
 
 @media screen {
-    .dashboard-grid {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
     .dashboard-widget-heading > button {
         min-height: var(--size-touch-target);
     }
@@ -568,19 +564,11 @@ body:has(.dashboard-page) {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    .dashboard-grid > section {
-        grid-column: 1 / -1;
-    }
-
     .dashboard-widget {
         background: var(--color-bg-surface);
         border: 0;
         border-radius: var(--radius-lg);
         padding: 0 var(--space-4) var(--space-1);
-    }
-
-    .dashboard-grid.is-paired > :is(.dashboard-card, .dashboard-library) {
-        grid-column: auto;
     }
 
     .dashboard-widget-heading { gap: var(--space-2); }
@@ -702,7 +690,6 @@ body:has(.dashboard-page) {
     .day-weather { font-size: var(--font-size-caption); }
     .greeting-line { gap: var(--space-2); }
     .dashboard-intro h1 { font-size: 1.75rem; }
-    .dashboard-grid.is-paired .dashboard-widget-heading h2 .icon { display: none; }
     .dashboard-page .dashboard-header { gap: var(--space-1); }
     .dashboard-page { --home-gutter: var(--space-3); }
     .dashboard-intro time { font-size: var(--font-size-xs); }
@@ -771,12 +758,6 @@ body:has(.dashboard-page) {
     color: var(--color-text-secondary);
 }
 
-.message-sender {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
 .message-line time {
     margin-left: auto;
     font-size: var(--font-size-xs);
@@ -787,13 +768,6 @@ body:has(.dashboard-page) {
 
 .message-attachment { display: flex; }
 .message-attachment .icon { width: var(--font-size-caption); height: var(--font-size-caption); }
-.message-copy strong {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-}
-
 .dashboard-widget .message-preview[data-unread=true] strong {
     font-weight: var(--font-weight-medium);
 }
@@ -945,7 +919,7 @@ body:has(.dashboard-page) {
 }
 .library-detail[data-fits] { visibility: visible; }
 
-@container metric (min-width: 18rem) {
+@container metric (min-width: 16rem) {
     .dashboard-library > .widget-content:has(.library-detail) {
         flex-direction: row;
         column-gap: var(--space-5);

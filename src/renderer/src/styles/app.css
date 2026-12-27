@@ -215,6 +215,39 @@ h2 {
     opacity: 0.72;
 }
 
+.icon-button-group {
+    display: flex;
+    align-items: center;
+    margin-left: auto;
+    padding: 2px;
+    border: var(--panel-border);
+    border-radius: var(--radius-full);
+    background: var(--panel-bg);
+}
+
+.icon-button-group .icon-button {
+    width: 2.5rem;
+    height: 2.5rem;
+    min-width: 2.5rem;
+}
+
+.icon-button-group .icon-button:is(.is-active, [aria-expanded=true], [aria-pressed=true]) {
+    color: var(--color-accent);
+}
+
+.icon-button-group .icon-button:last-child {
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+}
+
+.icon-button-group .icon-button:last-child:enabled:hover {
+    background: var(--color-accent-hover);
+}
+
+.icon-button-group .icon-button:last-child:enabled:active {
+    background: var(--color-accent-pressed);
+}
+
 .rail-button.is-active {
     background: transparent;
     color: var(--color-accent);
@@ -618,7 +651,7 @@ h2 {
     height: 2.75rem;
 }
 
-.rail-button .icon {
+.rail-button:where(:not(.tool-preference)) .icon {
     width: 1.5rem;
     height: 1.5rem;
     stroke-width: 1.9;

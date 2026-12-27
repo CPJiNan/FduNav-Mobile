@@ -11,7 +11,7 @@
     flex-shrink: 0;
 }
 
-.calendar-toolbar, .calendar-actions, .calendar-view-bar {
+.calendar-toolbar, .calendar-view-bar {
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -60,22 +60,8 @@
     cursor: pointer;
 }
 
-.calendar-actions {
-    margin-left: auto;
-    padding: var(--space-1);
-    gap: var(--space-1);
-    border: var(--panel-border);
-    border-radius: var(--radius-full);
-    background: var(--panel-bg);
-}
-
 .calendar-page .icon-button {
     flex-shrink: 0;
-}
-
-.calendar-actions .icon-button {
-    width: 2.375rem;
-    height: 2.375rem;
 }
 
 .calendar-view-bar {
@@ -913,17 +899,6 @@
         font-size: var(--font-size-lg);
     }
 
-    .calendar-actions {
-        gap: 0;
-        padding: 2px;
-    }
-
-    .calendar-actions .icon-button {
-        width: 2.5rem;
-        height: 2.5rem;
-        min-width: 2.5rem;
-    }
-
     .calendar-view-bar {
         gap: var(--space-2);
         margin: var(--space-2) 0;
@@ -1076,25 +1051,6 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-4);
-}
-
-.calendar-actions .icon-button:last-child {
-    background: var(--color-accent);
-    color: var(--color-on-accent);
-}
-
-.calendar-actions .icon-button:last-child:enabled:hover {
-    background: var(--color-accent-hover);
-}
-
-.calendar-actions .icon-button:last-child:enabled:active {
-    background: var(--color-accent-pressed);
-}
-
-.calendar-actions .icon-button[aria-expanded=true] {
-    background: transparent;
-    color: var(--color-accent);
-    box-shadow: none;
 }
 
 .calendar-month {

@@ -1,4 +1,7 @@
-import {defaultLayout, readDashboardLayout, type DashboardLayout, type WidgetSize, type WidgetId, type SizeTarget} from '../../shared/dashboard-layout'
+import {
+    bannerHeights, dashboardSizes, defaultLayout, readDashboardLayout, rowMinimum,
+    type DashboardLayout, type WidgetSize, type WidgetId, type SizeTarget
+} from '../../shared/dashboard-layout'
 import {SizeHandle} from './SizeHandle'
 import {widgetNames} from './widgetNames'
 import {argv, ipcRenderer} from '../../preload/mobile'
@@ -57,6 +60,13 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
     const [refreshing, setRefreshing] = useState(false)
     const [configuration, setLayout] = useState(currentLayout ?? initialLayout)
     const grid = useRef<HTMLDivElement>(null)
+    const [wideScreen, setWideScreen] = useState(false)
+    useLayoutEffect(() => {
+        const element = grid.current!
+        const observer = new ResizeObserver(([entry]) => setWideScreen(entry.contentRect.width >= 840))
+        observer.observe(element)
+        return () => observer.disconnect()
+    }, [])
     useLayoutEffect(() => {
         if (currentLayout || !grid.current) return
         currentLayout = readDashboardLayout(saved?.data, {
@@ -71,6 +81,7 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
     const picker = useRef<HTMLDialogElement>(null)
     const arranging = editing && !preview
     const [ordering, setOrdering] = useState(false)
+    const [dragOrder, setDragOrder] = useState<WidgetId[] | null>(null)
     const [layoutError, setLayoutError] = useState('')
     const [notices, setNotices] = useState<Resource<NoticeList>>({
         data: {items: [], sources: [], updatedAt: null},
@@ -103,7 +114,7 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
     useEffect(() => {
         if (!editing) return
         function escape(event: KeyboardEvent) {
-            if (event.key !== 'Escape' || document.querySelector('dialog:modal')) return
+            if (event.key !== 'Escape' || document.querySelector('dialog:modal') || grid.current?.closest('.dashboard-page')?.querySelector('.is-dragging, [data-resizing]')) return
             event.preventDefault()
             if (preview) setPreview(false)
             else setEditing(false)
@@ -127,18 +138,18 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
     }
 
     function resize(id: SizeTarget, size: WidgetSize) {
-        if (sizes[id]?.height === size.height && sizes[id]?.width === size.width) return
+        if (sizes[id]?.columns === size.columns && sizes[id]?.rows === size.rows) return
         saveLayout({order: layout, sizes: {...sizes, [id]: size}})
     }
 
-    function moveWidget(id: WidgetId, target: WidgetId) {
-        const from = layout.indexOf(id)
-        const to = layout.indexOf(target)
-        if (from < 0 || to < 0 || from === to) return
-        const next = [...layout]
-        next.splice(from, 1)
+    function reordered(id: WidgetId, to: number) {
+        const next = layout.filter(value => value !== id)
         next.splice(to, 0, id)
-        saveLayout(next)
+        return next
+    }
+
+    function moveWidget(id: WidgetId, target: WidgetId) {
+        if (target && id !== target) saveLayout(reordered(id, layout.indexOf(target)))
     }
 
     useEffect(() => {
@@ -219,25 +230,16 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
     const minute = hour * 60 + now.getMinutes()
     const greeting = hour < 5 ? '夜深了' : hour < 11 ? '早上好' : hour < 14 ? '中午好' : hour < 18 ? '下午好' : '晚上好'
     const agenda = calendarOccurrences(timetable.data, events.data, today, today)
-    const paired = Math.abs(layout.indexOf('card') - layout.indexOf('library')) === 1 &&
-        layout.includes('card') && layout.includes('library') && sizes.card?.width !== 'full' && sizes.library?.width !== 'full'
-    const widePairs = new Set<WidgetId>()
-    const canPair = (id: WidgetId) => sizes[id]?.width !== 'full' && (id !== 'weather' || sizes[id]?.width === 'half')
-    for (let i = 0; i + 1 < layout.length; i++) {
-        const first = layout[i], second = layout[i + 1]
-        if (!canPair(first) || !canPair(second)) continue
-        if (paired && !['card', 'library'].includes(first) && ['card', 'library'].includes(second)) continue
-        widePairs.add(first)
-        widePairs.add(second)
-        i++
-    }
+    const gridOrder = dragOrder ?? layout
+    const spans = dashboardSizes({order: gridOrder, sizes}, wideScreen, agenda.length)
+    const bannerHeight = sizes.banner && bannerHeights[sizes.banner.rows - 1]
     const pending = todos.data.filter(item => !item.completed).sort((a, b) =>
         (a.dueDate || '9999').localeCompare(b.dueDate || '9999') || a.dueTime.localeCompare(b.dueTime))
     const completed = todos.data.length - pending.length
     const isRelevant = (notice: Notice) => notice.relevance === 'related' || notice.relevance === 'maybe'
     const latest = [...notices.data.items].sort((a, b) =>
         Number(isRelevant(b)) - Number(isRelevant(a)) || b.published.localeCompare(a.published)
-    ).slice(0, 3)
+    ).slice(0, spans.news.rows === 3 ? 5 : 3)
     const scheduleError = events.error || timetable.error
 
     const content: Record<WidgetId, ReactNode> = {
@@ -272,7 +274,7 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
             {(todos.error || saveError) && <p className="dashboard-error" role="alert">{todos.error || saveError}</p>}
             {!loading && !todos.error && !pending.length &&
                 <p className="dashboard-empty">{completed ? '待办已全部完成' : '暂无待办'}</p>}
-            <ul className="dashboard-todo-list">{pending.slice(0, 3).map(todo => {
+            <ul className="dashboard-todo-list">{pending.slice(0, spans.todos.rows === 2 ? 5 : 3).map(todo => {
                 const late = todo.dueDate && todo.dueDate + 'T' + todo.dueTime < today + 'T' + timeLabel(minute)
                 return <li key={todo.id}>
                     <button className="todo-check" type="button" aria-busy={saving === todo.id} aria-label={'完成' + todo.title}
@@ -312,8 +314,8 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
     }
 
     return <section className="dashboard-page" aria-label="仪表盘">
-        <header className="dashboard-header" style={{height: sizes.banner?.height, minHeight: sizes.banner?.height}}>
-            {arranging && <SizeHandle id="banner" size={sizes.banner} save={size => resize('banner', size)}/>}
+        <header className="dashboard-header" style={{minHeight: bannerHeight}}>
+            {arranging && <SizeHandle id="banner" size={spans.banner} save={size => resize('banner', size)}/>}
             <div className="dashboard-intro">
                 <time dateTime={today}>
                     <span>{now.getMonth() + 1}月{now.getDate()}日</span>
@@ -451,11 +453,13 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
         </>, document.body)}
         {!layout.length &&
             <p className="dashboard-layout-empty">暂无小组件，点击{editing ? '“小组件”' : '“编辑”'}添加</p>}
-        <div ref={grid} className={`dashboard-grid${paired ? ' is-paired' : ''}${arranging ? ' is-editing' : ''}`}>
+        <div ref={grid} data-local-motion={dragOrder ? true : undefined}
+             style={{gridAutoRows: `minmax(${rowMinimum}px, auto)`}}
+             className={`dashboard-grid${arranging ? ' is-editing' : ''}`}>
             {layout.map((id, index) => <section key={id} aria-label={widgetNames[id]} data-widget-item={id}
-                                                data-wide={widePairs.has(id) ? 'half' : undefined}
-                                                data-width={sizes[id]?.width} data-height={sizes[id]?.height}
-                                                style={{height: sizes[id]?.height}}
+                                                data-columns={spans[id].columns} data-rows={spans[id].rows}
+                                                style={{gridColumn: 'span ' + spans[id].columns, gridRow: 'span ' + spans[id].rows,
+                                                    order: dragOrder?.indexOf(id)}}
                                                 className={`dashboard-widget dashboard-${id}`}>
                 {arranging && <div className="dashboard-widget-editor">
                     <button type="button" className="icon-button widget-remove" title={`移除${widgetNames[id]}`}
@@ -466,7 +470,12 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
                     <button type="button" className="icon-button dashboard-drag-handle"
                             title={`拖动排序${widgetNames[id]}`}
                             aria-label={`拖动排序${widgetNames[id]}，可使用方向键移动`}
-                            onPointerDown={event => dragWidget(event, to => flushSync(() => moveWidget(id, layout[to])))}
+                            onPointerDown={event => dragWidget(event,
+                                to => flushSync(() => {
+                                    setDragOrder(null)
+                                    saveLayout(reordered(id, to))
+                                }),
+                                to => flushSync(() => setDragOrder(to === index ? null : reordered(id, to))))}
                             onKeyDown={event => {
                                 const step = ['ArrowUp', 'ArrowLeft'].includes(event.key) ? -1 : ['ArrowDown', 'ArrowRight'].includes(event.key) ? 1 : 0
                                 if (!step) return
@@ -475,7 +484,7 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
                                 if (target) moveWidget(id, target)
                             }}><Icon name="grip"/></button>
                 </div>}
-                {arranging && <SizeHandle id={id} size={sizes[id]} save={size => resize(id, size)}/>}
+                {arranging && <SizeHandle id={id} size={spans[id]} save={size => resize(id, size)}/>}
                 <div className="widget-content" inert={arranging} aria-busy={loading}>{content[id]}</div>
             </section>)}
         </div>

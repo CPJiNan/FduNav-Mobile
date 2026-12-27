@@ -351,7 +351,6 @@
         border-radius: var(--panel-radius);
         border: 0;
         margin-top: var(--space-2);
-        padding: 0 var(--space-4);
     }
     .chat-welcome > .campus-empty { display: block; margin-inline: auto; }
     .chat-welcome:has(.campus-empty) { text-align: center; }
@@ -373,7 +372,7 @@
 
 
 @media (max-width: 380px) {
-    .dashboard-grid.is-paired :is(.dashboard-card, .dashboard-library) .dashboard-widget-heading h2 .campus-icon {
+    .dashboard-grid :is(.dashboard-card, .dashboard-library)[data-columns="1"] .dashboard-widget-heading h2 .campus-icon {
         display: none;
     }
 }

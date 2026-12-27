@@ -12,7 +12,8 @@
 .dashboard-weather .dashboard-widget-heading h2 { font-size: var(--font-size-lg); }
 
 .campus-switch {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 2.75rem), 1fr));
     margin-bottom: var(--space-3);
     border-radius: var(--radius-md);
     background: var(--color-bg-pressed);
@@ -42,22 +43,20 @@
     position: absolute;
     left: 0;
     width: var(--selection-width, 0px);
-    transform: translateX(var(--selection-left, 0px));
+    top: 0;
+    height: var(--selection-height, 0px);
+    transform: translate(var(--selection-left, 0px), var(--selection-top, 0px));
     border-radius: var(--radius-sm);
     pointer-events: none;
     z-index: -1;
 }
 
 .campus-switch::before {
-    top: 3px;
-    bottom: 3px;
     background: var(--color-bg-elevated);
     box-shadow: var(--shadow-sm);
 }
 
 .forecast-days::before {
-    top: var(--space-2);
-    bottom: var(--space-2);
     background: color-mix(in srgb, var(--color-accent) 10%, transparent);
 }
 
@@ -149,6 +148,51 @@
 .sky-bank.near { inset: 7% -30% -42%; transform: scaleX(-1); opacity: .4; }
 .sky:is([data-sky=rain],[data-sky=storm]) .sky-bank { top: -65%; opacity: .22; }
 .sky[data-sky=fog] .sky-bank { filter: blur(16px); }
+
+.sky[data-sky=clear] {
+    --zenith: #1887ee;
+    --horizon: #b2eaff;
+}
+
+.sky[data-sky=clear]::after {
+    background: linear-gradient(100deg, #0452a68a, #0954a65e min(37%, 10rem), transparent min(76%, 21rem)),
+                radial-gradient(ellipse 17rem 80% at 4rem 110%, #0652a6cc, transparent);
+}
+
+.sky[data-sky=clear] .sky-sun {
+    top: 32%;
+    right: 22%;
+    translate: 50% -50%;
+    width: clamp(10rem, 70cqw, 20rem);
+    background: radial-gradient(closest-side,
+        white 0 9%, #fffff9f5 11%, #fffdebb3 15%, #fffbe65c 26%, #fffdeb2e 42%, transparent);
+    box-shadow: none;
+}
+
+.sky[data-sky=clear] .sky-bank {
+    inset: 0 min(-12%, -5rem) -10% auto;
+    width: min(120%, 45rem);
+    background: url('./cirrus.svg') center / cover;
+    mask-image: radial-gradient(ellipse 48% 44% at 62% 82%, black 10%, transparent 100%);
+    filter: none;
+    opacity: .78;
+}
+
+.sky[data-sky=clear] .sky-bank.near {
+    inset: 27% -12% -36% auto;
+    width: min(115%, 35rem);
+    mask-image: radial-gradient(ellipse 46% 39% at 33% 61%, black 12%, transparent 100%);
+    opacity: .9;
+}
+
+@container (max-width: 15rem) {
+    .sky[data-sky=clear] .sky-sun { right: 16%; top: 18%; width: 9rem; }
+    .sky[data-sky=clear]::after {
+        background: linear-gradient(110deg, #094c96a6, transparent 85%),
+                    linear-gradient(0deg, #07447ead, transparent 75%);
+    }
+}
+
 .sky-fall, .sky-glow { position: absolute; inset: 0; }
 .sky-glow { background: radial-gradient(ellipse at 80% 0, #ddeaff, transparent 65%); opacity: .1; }
 .sky-fall i {
@@ -165,19 +209,14 @@
 
 .forecast-days {
     display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(min(20%, 4.5rem), 1fr);
-    overflow-x: auto;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 3.375rem), 1fr));
     padding: var(--space-2);
-    scrollbar-width: none;
-    scroll-snap-type: x proximity;
 }
 .forecast-days button {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: var(--space-1);
-    scroll-snap-align: start;
     padding: var(--space-2) 0;
     font-size: var(--font-size-xs);
     overflow-wrap: anywhere;
@@ -237,7 +276,7 @@
     .sky-fall i { animation-name: rainfall; animation-iteration-count: infinite; animation-timing-function: linear; }
     .sky[data-sky=snow] .sky-fall i { animation-name: snowfall; }
     .campus-switch::before, .forecast-days::before {
-        transition: transform 320ms var(--ease-page), width 320ms var(--ease-page);
+        transition: transform 320ms var(--ease-page), width 320ms var(--ease-page), height 320ms var(--ease-page);
     }
     .campus-switch button, .forecast-days button {
         transition: color var(--duration-normal);
@@ -266,51 +305,34 @@
 
 .sky.is-paused, .sky.is-paused * { animation-play-state: paused; }
 
-.forecast-scene:has(.sky[data-sky=clear]) {
-    background: #cde5ff;
-    color: #102e55;
-    text-shadow: none;
+.dashboard-weather > .widget-content, .dashboard-weather .widget-content > div, .dashboard-weather .forecast-panel {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
 }
-
-.sky[data-sky=clear] {
-    background:
-        linear-gradient(90deg, #d8efffc9, transparent 72%),
-        linear-gradient(160deg, #60b3ff, #3698f8 31%, #8ecfff 65%, #e6f7ff);
+.dashboard-weather .forecast-scene { flex: 1 0 auto; }
+.dashboard-weather[data-rows="2"] .forecast-scene { padding: var(--space-3) var(--space-4); }
+.dashboard-weather[data-rows="2"] .forecast-range {
+    display: inline-block;
+    font-size: 1.625rem;
+    margin: var(--space-1) var(--space-3) 0 0;
 }
-.sky[data-sky=clear]::after { content: none; }
-
-.clear-clouds {
-    position: absolute;
-    inset: 0 0 0 auto;
-    width: min(100%, 30rem);
-    height: 100%;
-    overflow: visible;
+.dashboard-weather[data-rows="2"] .forecast-condition { display: inline; }
+.dashboard-weather[data-rows="2"] .forecast-facts { margin-top: var(--space-1); }
+.dashboard-weather[data-rows="2"] .forecast-days button { padding-block: var(--space-1); gap: 0; }
+@container (max-width: 15rem) {
+    .dashboard-weather .forecast-scene { padding: var(--space-3); }
+    .dashboard-weather .forecast-caption { font-size: var(--font-size-xs); }
+    .dashboard-weather .forecast-range { font-size: 1.5rem; }
+    .dashboard-weather .forecast-facts { gap: var(--space-1); }
+    .dashboard-weather .campus-switch { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dashboard-weather .campus-switch button { padding-inline: 0; font-size: var(--font-size-xs); }
+    .dashboard-weather .forecast-days { grid-template-columns: minmax(0, 1fr); }
+    .dashboard-weather .forecast-days button {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+        padding-inline: var(--space-1);
+    }
+    .dashboard-weather .forecast-days button .dashboard-weather-glyph { grid-area: 1 / 1 / 3 / 2; }
+    .dashboard-weather .forecast-days button span:last-child { grid-area: 2 / 2 / 3 / 4; }
 }
-
-.clear-sun {
-    position: absolute;
-    right: min(31%, 9.3rem);
-    top: 32%;
-    transform: translate(50%, -50%);
-    width: clamp(2.25rem, 12cqw, 3.5rem);
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: linear-gradient(150deg, #fffef5, #fff2ab);
-    box-shadow: 0 0 8px 2px #fffde9, 0 0 24px 8px #fff2ae99;
-}
-.clear-halo {
-    position: absolute;
-    inset: -130%;
-    background: radial-gradient(circle, #fffbd9b3 15%, #fffce852 38%, transparent 70%);
-}
-@media (prefers-reduced-motion: no-preference) {
-    .clear-halo { animation: sun-breathe 5s ease-in-out infinite alternate; }
-    .clear-wisps { animation: fair-wind 24s ease-in-out infinite alternate; }
-    .clear-cumulus { animation: fair-wind 16s ease-in-out infinite alternate; }
-    .clear-foreground { animation: fair-wind 10s ease-in-out infinite alternate; }
-}
-@keyframes sun-breathe {
-    from { transform: scale(.9); opacity: .55; }
-    to { transform: scale(1.1); opacity: 1; }
-}
-@keyframes fair-wind { to { transform: translateX(-6%); } }

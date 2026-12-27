@@ -31,14 +31,11 @@ html {
 .chat-composer .chat-send:disabled,
 .dashboard-header .icon-button,
 .dashboard-header .icon-button:hover,
-.dashboard-header [aria-pressed=true].icon-button,
-.calendar-actions .icon-button:not(:last-child),
-.calendar-actions .icon-button:not(:last-child):is(:hover, :active, [aria-expanded=true]) {
+.dashboard-header [aria-pressed=true].icon-button {
     background: transparent;
 }
 
-.dashboard-header [aria-pressed=true].icon-button,
-.calendar-actions .icon-button:not(:last-child)[aria-expanded=true] {
+.dashboard-header [aria-pressed=true].icon-button {
     color: var(--color-accent);
 }
 

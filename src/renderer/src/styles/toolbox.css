@@ -80,6 +80,14 @@
         background: transparent;
         color: var(--color-text-secondary);
     }
+    .app-rail .tool-settings .tool-preference > .icon {
+        width: var(--size-icon-md);
+        height: var(--size-icon-md);
+        padding: 0;
+        margin-inline: 6px;
+        border-radius: 0;
+        color: var(--color-text-primary);
+    }
     .app-rail .tool-services { order: 1; margin-top: var(--space-6); }
     .app-rail .tool-services section {
         display: grid;
@@ -168,18 +176,26 @@
     @media (min-width: 500px) and (max-height: 540px) {
         .app-rail .more-content .more-links {
             display: grid;
-            grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
             column-gap: var(--space-4);
         }
         .app-rail .more-links .tool-shortcuts { grid-area: 1 / 1; }
         .app-rail .more-sheet .more-links .tool-shortcuts .rail-button { padding-block: var(--space-1); }
-        .app-rail .tool-settings { grid-area: 2 / 1; }
         .app-rail .tool-settings section { padding-bottom: var(--space-1); }
-        .app-rail .tool-services {
-            grid-area: 1 / 2 / 3 / 3;
-            margin: 0;
-            align-self: center;
+        .app-rail .tool-services { margin: 0; align-self: center; }
+    }
+    @media (min-width: 500px) and (max-height: 360px) {
+        .app-rail .more-content .more-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .app-rail .tool-settings { grid-area: 1 / 2 / 3 / 3; }
+        .app-rail .tool-settings section, .app-rail .more-links .tool-shortcuts {
+            border-radius: var(--radius-xl);
+            border: 0;
         }
+        .app-rail .tool-services { grid-area: 2 / 1; }
+    }
+    @media (min-width: 500px) and (360px < height <= 540px) {
+        .app-rail .more-content .more-links { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+        .app-rail .tool-settings { grid-area: 2 / 1; }
+        .app-rail .tool-services { grid-area: 1 / 2 / 3 / 3; }
         .app-rail .tool-services section { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
         .app-rail .more-sheet .more-links .tool-services .rail-button {
             flex-direction: row;

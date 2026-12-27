@@ -264,7 +264,7 @@ export function CalendarPage({initialView = 'week'}: { initialView?: CalendarVie
                            chooseDate(event.target.value);
                        }}/>
             </label>
-            <div className="calendar-actions">
+            <div className="calendar-actions icon-button-group">
                 <button type="button" className="icon-button" aria-label="课表设置" title="课表设置"
                         aria-expanded={settingsOpen}
                         onClick={() => {

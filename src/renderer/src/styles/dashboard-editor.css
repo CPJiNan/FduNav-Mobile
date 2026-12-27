@@ -81,6 +81,10 @@
 .dashboard-grid.is-editing .dashboard-widget:is(.is-dragging, [data-widget-motion=lifted]) {
     background-color: var(--color-bg-surface);
 }
+.dashboard-grid .dashboard-widget.is-dragging {
+    outline: 2px solid var(--brand-line);
+    outline-offset: -1px;
+}
 .widget-sheet li.is-dragging .sheet-grip { outline: none; }
 
 [data-widget-item][data-insert]::after {
@@ -98,16 +102,6 @@
 }
 [data-insert=before]::after { top: -2px; }
 [data-insert=after]::after { bottom: -2px; }
-.dashboard-grid [data-insert=before]::after { top: -6px; }
-.dashboard-grid [data-insert=after]::after { bottom: -6px; }
-[data-insert=left]::after, [data-insert=right]::after {
-    top: var(--space-2);
-    bottom: var(--space-2);
-    width: 3px;
-}
-[data-insert=left]::after { left: -6px; }
-[data-insert=right]::after { right: -6px; }
-
 .dashboard-grid.is-editing .dashboard-widget > [inert] { pointer-events: none; }
 
 .dashboard-edit-dock {

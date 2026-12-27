@@ -1,13 +1,10 @@
 import {dismissPanel} from './dialog-motion'
-import {useLayoutEffect, useRef, useState} from 'react'
+import {useLayoutEffect, useRef} from 'react'
 import {createPortal, flushSync} from 'react-dom'
-import {gridWidths, heightSteps, nearestStep, type SizeTarget, type WidgetSize} from '../../shared/dashboard-layout'
+import {bannerHeights, nearestSize, rowMinimum, widgetSizes, type SizeTarget, type WidgetSize} from '../../shared/dashboard-layout'
 import {widgetNames} from './widgetNames'
 import {Icon} from './Icon'
 import './styles/widget-size.css'
-
-const widthLabels = {half: '一格', full: '两格'}
-const heightLabels = ['紧凑', '标准', '加高']
 
 type ResizeDrag = {
     node: HTMLElement
@@ -15,18 +12,21 @@ type ResizeDrag = {
     x: number
     y: number
     left: boolean
-    width: number
+    pitch: number
+    gap: number
     height: number
-    widths: readonly number[]
-    heights: readonly number[]
     target?: WidgetSize
 }
 
-// Ease the edge towards a nearby stop without moving the midpoint between stops.
-function previewLength(value: number, stop: number) {
-    const distance = value - stop
-    const pull = Math.max(0, 1 - Math.abs(distance) / 28)
-    return (value - distance * pull * pull) + 'px'
+function label(id: SizeTarget, size: WidgetSize) {
+    return id === 'banner' ? bannerHeights[size.rows - 1] + ' px' : size.columns + ' × ' + size.rows
+}
+
+// Hold the edge near a cell boundary, then ease across the midpoint.
+function snap(value: number) {
+    const base = Math.floor(value)
+    const t = Math.max(0, Math.min(1, (value - base - .2) / .6))
+    return base + t * t * (3 - 2 * t)
 }
 
 function clearPreview(node: HTMLElement) {
@@ -54,15 +54,14 @@ function settle(node: HTMLElement, commit: () => void) {
     })
 }
 
-export function SizeHandle({id, size, save}: {id: SizeTarget; size?: WidgetSize; save: (size: WidgetSize) => void}) {
+export function SizeHandle({id, size, save}: {id: SizeTarget; size: WidgetSize; save: (size: WidgetSize) => void}) {
     const name = id === 'banner' ? '首页背景' : widgetNames[id]
     const dialog = useRef<HTMLDialogElement>(null)
     const handle = useRef<HTMLButtonElement>(null)
     const drag = useRef<ResizeDrag | null>(null)
-    const [choice, setChoice] = useState<WidgetSize>({})
     const dismiss = () => void dismissPanel(dialog.current, () => {})
     const skipClick = useRef(false)
-    const steps = heightSteps[id]
+    const choices = widgetSizes[id]
 
     // A right-hand card needs an inward-facing grip to expand on a phone.
     useLayoutEffect(() => {
@@ -85,26 +84,31 @@ export function SizeHandle({id, size, save}: {id: SizeTarget; size?: WidgetSize;
     }, [])
 
     function preview(current: ResizeDrag, x: number, y: number) {
-        const {node, widths, heights} = current
+        const {node, pitch, gap} = current
         const dx = id === 'banner' ? 0 : (x - current.x) * (current.left ? -1 : 1)
         const dy = y - current.y
         if (!current.target && Math.max(Math.abs(dx), Math.abs(dy)) < 5) return
         skipClick.current = true
-        const target = {...size}
-        const height = Math.max(Math.min(...heights), Math.min(Math.max(...heights), current.height + dy))
-        const row = nearestStep(height, heights)
-        if (row !== current.height) target.height = row
-        node.style.setProperty('--drag-height', previewLength(height, row))
-        let label = target.height ? heightLabels[steps.indexOf(target.height)] : '自动'
-        if (id !== 'banner') {
-            const width = Math.max(widths[0], Math.min(widths[1], current.width + dx))
-            const snapped = nearestStep(width, widths)
-            const column = snapped === widths[0] ? 'half' : 'full'
-            if (nearestStep(current.width, widths) !== snapped) target.width = column
-            node.style.setProperty('--drag-width', previewLength(width, snapped))
-            label = widthLabels[column] + ' ' + label
+        let target: WidgetSize
+        let height: number
+        if (id === 'banner') {
+            height = Math.max(bannerHeights[0], Math.min(bannerHeights[2], current.height + dy))
+            const i = height < bannerHeights[1] ? 0 : 1
+            const step = bannerHeights[i + 1] - bannerHeights[i]
+            const fraction = (height - bannerHeights[i]) / step
+            target = choices[i + Math.round(fraction)]
+            height = bannerHeights[i] + step * snap(fraction)
+        } else {
+            // Measure the gesture in cells, independently of extra room used by long content.
+            const columns = Math.max(1, Math.min(2, size.columns + dx / pitch))
+            const rows = Math.max(choices[0].rows, Math.min(choices.at(-1)!.rows, size.rows + dy / (rowMinimum + gap)))
+            target = nearestSize(id, columns, rows)
+            const width = snap(columns) * pitch - gap
+            node.style.setProperty('--drag-width', width + 'px')
+            height = current.height + (snap(rows) - size.rows) * (rowMinimum + gap)
         }
-        node.dataset.resizing = label
+        node.style.setProperty('--drag-height', height + 'px')
+        node.dataset.resizing = label(id, target)
         current.target = target
     }
 
@@ -115,7 +119,9 @@ export function SizeHandle({id, size, save}: {id: SizeTarget; size?: WidgetSize;
         if (release) preview(current, release.clientX, release.clientY)
         const target = current.target
         if (!target) return
-        settle(current.node, () => { if (release) save(target) })
+        settle(current.node, () => {
+            if (release && (target.rows !== size.rows || target.columns !== size.columns)) save(target)
+        })
     }
 
     return <>
@@ -125,13 +131,12 @@ export function SizeHandle({id, size, save}: {id: SizeTarget; size?: WidgetSize;
                     if (!event.isPrimary || event.button !== 0) return
                     const node = event.currentTarget.parentElement!
                     const grid = node.parentElement!
+                    const gap = parseFloat(getComputedStyle(grid).columnGap) || 0
                     skipClick.current = false
                     drag.current = {
                         node, pointer: event.pointerId, x: event.clientX, y: event.clientY,
                         left: event.currentTarget.hasAttribute('data-left'),
-                        width: node.offsetWidth, height: node.offsetHeight,
-                        widths: gridWidths(grid.clientWidth, parseFloat(getComputedStyle(grid).columnGap)),
-                        heights: size?.height ? steps : [node.offsetHeight, ...steps]
+                        pitch: (grid.getBoundingClientRect().width + gap) / 2, gap, height: node.getBoundingClientRect().height
                     }
                     event.currentTarget.setPointerCapture(event.pointerId)
                 }}
@@ -144,7 +149,6 @@ export function SizeHandle({id, size, save}: {id: SizeTarget; size?: WidgetSize;
                 onPointerCancel={event => finish(event.pointerId)}
                 onClick={event => {
                     if (event.detail && skipClick.current) return
-                    setChoice(size ?? {})
                     dialog.current?.showModal()
                 }}>
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none"
@@ -163,36 +167,18 @@ export function SizeHandle({id, size, save}: {id: SizeTarget; size?: WidgetSize;
                     if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom)
                         dismiss()
                 }}>
-            <form onSubmit={event => {
-                event.preventDefault()
-                save(choice)
-                dismiss()
-            }}>
-                <header><strong>{name}尺寸</strong>
-                    <button type="button" className="icon-button" aria-label="关闭尺寸设置"
-                            onClick={() => dismiss()}><Icon name="close"/></button>
-                </header>
-                {id !== 'banner' && <div>
-                    <span>宽度</span>
-                    <div className="size-choices" role="group" aria-label="宽度">
-                        {([undefined, 'half', 'full'] as const).map(width =>
-                            <button key={width ?? 'auto'} type="button" aria-pressed={choice.width === width}
-                                    onClick={() => setChoice({...choice, width})}>{width ? widthLabels[width] : '自动'}</button>)}
-                    </div>
-                </div>}
-                <div>
-                    <span>高度</span>
-                    <div className="size-choices" role="group" aria-label="高度">
-                        {[undefined, ...steps].map((height, index) =>
-                            <button key={height ?? 'auto'} type="button" aria-pressed={choice.height === height}
-                                    onClick={() => setChoice({...choice, height})}>{height ? heightLabels[index - 1] : '自动'}</button>)}
-                    </div>
-                </div>
-                <footer>
-                    <button type="button" className="secondary-button" onClick={() => setChoice({})}>恢复自动</button>
-                    <button className="primary-button" type="submit">应用</button>
-                </footer>
-            </form>
+            <header><strong>{name}尺寸</strong>
+                <button type="button" className="icon-button" aria-label="关闭尺寸设置"
+                        onClick={dismiss}><Icon name="close"/></button>
+            </header>
+            <div className="size-choices">
+                {choices.map(option => <button key={label(id, option)} type="button"
+                    aria-pressed={size.columns === option.columns && size.rows === option.rows}
+                    onClick={() => void dismissPanel(dialog.current, () => save(option))}>
+                    <span aria-hidden="true" style={{width: option.columns * 14, height: option.rows * 10}}/>
+                    {label(id, option)}
+                </button>)}
+            </div>
         </dialog>, document.body)}
     </>
 }

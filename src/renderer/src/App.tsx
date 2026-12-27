@@ -50,6 +50,8 @@ const tabs = [
     {id: 'about', icon: 'info'},
 ] as const
 type Tab = typeof tabs[number]['id']
+const tabLabels = {...builtinSettingLabels, plugins: '插件'}
+const shortcuts = tabs.filter(({id}) => ['general', 'notifications', 'account', 'plugins'].includes(id))
 
 type RailItem = { label: string; icon: ComponentProps<typeof Icon>['name'] }
 
@@ -240,12 +242,15 @@ export function AppWithSetup({
         return page ? {label: page.title, icon: page.icon ?? 'puzzle'} : undefined
     }
 
-    function openSettings(route: PluginSettingRoute) {
-        const id = route.slice(9) as BuiltinSetting
-        if (loading || tabAllowed(id)) setTab(id)
-        else setTab(needsLogin ? 'account' : 'messages')
+    function openTab(id: Tab) {
+        setTab(id)
         setSettings(true)
         setSettingsDetail(true)
+    }
+
+    function openSettings(route: PluginSettingRoute) {
+        const id = route.slice(9) as BuiltinSetting
+        openTab(loading || tabAllowed(id) ? id : needsLogin ? 'account' : 'messages')
     }
 
     function navigatePlugin(route: PluginRoute, pluginId: string) {
@@ -259,9 +264,7 @@ export function AppWithSetup({
         } else if (route.startsWith('settings.')) {
             const id = route.slice(9) as Tab
             if ((id === 'plugins' || pluginBuiltinSettings.includes(id)) && tabAllowed(id)) {
-                setTab(id)
-                setSettings(true)
-                setSettingsDetail(true)
+                openTab(id)
                 return
             }
         } else if (route.startsWith('plugin.')) {
@@ -336,11 +339,10 @@ export function AppWithSetup({
             <span className="dock-label">{config.label}</span>
         </button>
     })
-    const shortcuts = [
-        {id: 'general', icon: 'moon', detail: {auto: '跟随系统', light: '浅色主题', dark: '深色主题'}[readTheme()]},
-        {id: 'notifications', icon: 'notices', detail: ''},
-        {id: 'account', icon: 'user', detail: account?.status === 'signed-in' ? '已登录' : '未登录'}
-    ] as const
+    const shortcutDetails: Partial<Record<Tab, string>> = {
+        general: {auto: '跟随系统', light: '浅色主题', dark: '深色主题'}[readTheme()],
+        account: account?.status === 'signed-in' ? '已登录' : '未登录'
+    }
     const tools = <div className="rail-bottom">
         <SummaryQueuePanel username={account?.username} onOpenNotice={async ref => {
             const result = await window.fdunav?.host.notices?.getNotice(ref)
@@ -466,11 +468,9 @@ export function AppWithSetup({
                                 <section>
                                     {shortcuts.filter(item => tabAllowed(item.id)).map(item =>
                                         <button key={item.id} type="button" className="rail-button tool-preference"
-                                                onClick={() => chooseTool(() => {
-                                                    openSettings(`settings.${item.id}`)
-                                                })}>
-                                            <Icon name={item.icon}/><span>{builtinSettingLabels[item.id]}</span>
-                                            <span className="tool-value">{item.detail}<Icon name="chevron"/></span>
+                                                onClick={() => chooseTool(() => openTab(item.id))}>
+                                            <Icon name={item.icon}/><span>{tabLabels[item.id]}</span>
+                                            <span className="tool-value">{shortcutDetails[item.id]}<Icon name="chevron"/></span>
                                         </button>)}
                                     {tools}
                                 </section>
@@ -509,7 +509,7 @@ export function AppWithSetup({
                                                               })}
                                                               className={`settings-tab ${tab === item.id ? 'is-active' : ''}`}>
                                         <Icon name={item.icon}/>
-                                        <span>{item.id === 'plugins' ? '插件' : builtinSettingLabels[item.id]}</span>
+                                        <span>{tabLabels[item.id]}</span>
                                         <Icon name="chevron" className="settings-tab-chevron"/></button>)}
                                 </div>
                                 <section className="settings-panel" role="tabpanel" id={`settings-panel-${tab}`}
@@ -520,7 +520,7 @@ export function AppWithSetup({
                                             setSettingsDetail(false);
                                         })}><Icon name="arrow"/></button>
                                         <strong
-                                            className="settings-mobile-title">{tab === 'plugins' ? '插件' : builtinSettingLabels[tab]}</strong>
+                                            className="settings-mobile-title">{tabLabels[tab]}</strong>
                                     </header>
                                     {showSettings && (tab === 'plugins'
                                         ? <PluginPanel startupError={pluginStartupError} initialTab={pluginTab}

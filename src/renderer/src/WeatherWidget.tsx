@@ -56,31 +56,6 @@ function periodLabel(period: string) {
     return period
 }
 
-function ClearSky() {
-    return <>
-        <span className="clear-sun"><span className="clear-halo"/></span>
-        <svg className="clear-clouds" viewBox="0 0 360 172" preserveAspectRatio="none" fill="white">
-            <g className="clear-wisps">
-                <path opacity=".48" d="M115 45Q151 37 178 23L166 31L205 17Q153 42 115 45Z"/>
-                <path opacity=".3" d="M148 42L188 30Q170 38 148 42M285 44L340 21Q325 31 285 44Z"/>
-                <path opacity=".38" d="M95 121Q145 114 195 91L179 101L211 90Q159 115 95 121Z"/>
-            </g>
-            <g className="clear-cumulus">
-                <path d="M150 178Q157 170 169 171Q176 161 190 164Q195 152 207 154
-                    Q218 136 238 141Q244 132 253 133Q251 118 268 116Q276 99 295 104
-                    Q299 93 311 94Q309 80 322 77Q331 54 354 61Q366 45 394 55V180H150Z"/>
-                <path fill="#deefff" d="M173 178Q185 162 207 166Q220 144 242 150Q248 138 267 141
-                    Q266 120 284 122Q292 108 309 112Q312 100 325 101Q318 84 337 82
-                    Q351 64 365 74L391 65V180H173Z"/>
-                <path fill="#c2e2ff" d="M220 180Q237 160 258 166Q266 148 289 153Q304 123 331 133
-                    Q332 109 355 110Q364 92 390 98V180Z"/>
-            </g>
-            <path className="clear-foreground" opacity=".9" d="M263 180Q276 167 291 169Q299 155 316 159
-                Q315 146 330 144Q344 123 368 131Q381 119 398 122V180Z"/>
-        </svg>
-    </>
-}
-
 function WeatherScene({condition}: {condition: string}) {
     const scene = useRef<HTMLDivElement>(null)
     useEffect(() => {
@@ -97,9 +72,9 @@ function WeatherScene({condition}: {condition: string}) {
     const snow = kind === 'snow'
     const count = snow ? (heavy ? 44 : 20) : kind === 'rain' || kind === 'storm' ? (heavy ? 48 : 16) : 0
     return <div ref={scene} className="sky" data-sky={kind} data-heavy={heavy} aria-hidden="true">
-        {kind === 'clear' && <ClearSky/>}
-        {kind === 'cloudy' && <span className="sky-sun"/>}
-        {kind !== 'clear' && <><span className="sky-bank"/><span className="sky-bank near"/></>}
+        {(kind === 'clear' || kind === 'cloudy') && <span className="sky-sun"/>}
+        <span className="sky-bank"/>
+        <span className="sky-bank near"/>
         {kind === 'storm' && <span className="sky-glow"/>}
         {count > 0 && <div className="sky-fall">
             {Array.from({length: count}, (_, index) => {
@@ -209,14 +184,8 @@ function useSelectionSlide(index: number, count: number) {
         function update(container: HTMLElement, selected: HTMLElement) {
             container.style.setProperty('--selection-left', selected.offsetLeft + 'px')
             container.style.setProperty('--selection-width', selected.offsetWidth + 'px')
-            const start = selected.offsetLeft
-            const end = start + selected.offsetWidth
-            if (start < container.scrollLeft || end > container.scrollLeft + container.clientWidth) {
-                container.scrollTo({
-                    left: start - (container.clientWidth - selected.offsetWidth) / 2,
-                    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
-                })
-            }
+            container.style.setProperty('--selection-top', selected.offsetTop + 'px')
+            container.style.setProperty('--selection-height', selected.offsetHeight + 'px')
         }
         update(group, button)
         const resize = new ResizeObserver(() => update(group, button))

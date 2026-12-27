@@ -7,14 +7,16 @@ function settle(item: HTMLElement, before: DOMRect, lifted: boolean) {
     const after = item.getBoundingClientRect()
     const x = before.left - after.left
     const y = before.top - after.top
-    if (Math.abs(x) + Math.abs(y) < 0.5 || !item.animate) return
+    if (!after.width || !after.height || !item.animate) return
+    if (Math.abs(x) + Math.abs(y) < .5 && before.width === after.width && before.height === after.height) return
     item.dataset.widgetMotion = lifted ? 'lifted' : 'moving'
+    // Keep translate free for the pointer even while a cell change is animating.
     const animation = item.animate([
-        {translate: `${x}px ${y}px`},
-        {translate: '0px 0px'}
+        {transformOrigin: '0 0', transform: `translate(${x}px, ${y}px) scale(${before.width / after.width}, ${before.height / after.height})`},
+        {transformOrigin: '0 0', transform: 'none'}
     ], {
-        duration: clamp(245 + Math.hypot(x, y) * .45, 260, 430),
-        easing: 'cubic-bezier(.2,.82,.24,1)'
+        duration: lifted ? 230 : 190,
+        easing: lifted ? 'cubic-bezier(.2,1.22,.32,1)' : 'cubic-bezier(.2,.82,.24,1)'
     })
     moving.set(item, animation)
     const cleanup = () => {
@@ -25,7 +27,32 @@ function settle(item: HTMLElement, before: DOMRect, lifted: boolean) {
     void animation.finished.then(cleanup, cleanup)
 }
 
-export function dragWidget(start: ReactPointerEvent<HTMLButtonElement>, drop: (index: number) => void) {
+// Hold the grip in the cell, then let it stretch a little before the next snap.
+function pull(distance: number) {
+    return Math.sign(distance) * Math.min(48, Math.max(0, Math.abs(distance) - 16) * .44)
+}
+
+function gridTarget(cells: DOMRect[], current: number, x: number, y: number) {
+    // Use the original rows throughout the gesture. A reflow must not move the
+    // crossing point back under the pointer when two cards have different heights.
+    let row = cells[current].top
+    for (const cell of cells) {
+        if (Math.abs(y - cell.top) + 16 < Math.abs(y - row)) row = cell.top
+    }
+    let best = current, distance = Infinity
+    cells.forEach((cell, index) => {
+        if (Math.abs(cell.top - row) > 1) return
+        const score = Math.abs(x - cell.left - cell.width / 2) - (index === current ? 16 : 0)
+        if (score < distance) {
+            distance = score
+            best = index
+        }
+    })
+    return best
+}
+
+export function dragWidget(start: ReactPointerEvent<HTMLButtonElement>, drop: (index: number) => void,
+                           preview?: (index: number) => void) {
     if (!start.isPrimary || start.button !== 0) return
     const handle: HTMLButtonElement = start.currentTarget
     const source = handle.closest<HTMLElement>('[data-widget-item]')
@@ -38,12 +65,19 @@ export function dragWidget(start: ReactPointerEvent<HTMLButtonElement>, drop: (i
     if (from < 0) return
     const startScroll = scroller.scrollTop
     const sheet = scroller.matches('.widget-sheet')
+    const animate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const controller = new AbortController()
     const options = {signal: controller.signal}
     let x = start.clientX, y = start.clientY, frame = 0, target = from, active = false
-    let origin = item.getBoundingClientRect()
-    const grabX = x - origin.left, grabY = y - origin.top
+    let cells: DOMRect[]
     let previousTime = 0
+
+    function rearrange(change: () => void) {
+        const positions = animate && item.isConnected ? items.map(node => node.getBoundingClientRect()) : []
+        for (const node of items) moving.get(node)?.cancel()
+        change()
+        positions.forEach((rect, index) => settle(items[index], rect, index === from))
+    }
 
     function update(time = 0) {
         frame = 0
@@ -61,54 +95,44 @@ export function dragWidget(start: ReactPointerEvent<HTMLButtonElement>, drop: (i
         previousTime = time
         if (previous !== scroller.scrollTop) frame = requestAnimationFrame(update)
 
-        const bounds = list.getBoundingClientRect()
         const scroll = scroller.scrollTop - startScroll
-        const dx = clamp(x - grabX - origin.left, bounds.left - origin.left, bounds.right - origin.right)
-        const offset = clamp(y - grabY, top + 6, bottom - 24) - origin.top + scroll
-        const dy = Math.min(offset, bounds.bottom - origin.bottom + scroll)
-        item.style.translate = dx + 'px ' + dy + 'px'
-
-        const centerX = (origin.left + origin.right) / 2 + dx
-        const centerY = (origin.top + origin.bottom) / 2 + dy - scroll
-        const threshold = clamp((origin.bottom - origin.top) * .3, 16, 48)
-        const probe = dy >= 0 ? origin.bottom + dy - scroll - threshold : origin.top + dy - scroll + threshold
-        let next = from
-        let horizontal = false
-        let distance = Infinity
-        for (const [index, candidate] of items.entries()) {
-            if (index === from) continue
-            const rect = candidate.getBoundingClientRect()
-            const sameRow = Math.abs(rect.top - origin.top + scroll) < 2
-            const tolerance = index === target ? 8 : 0
-            if (sameRow) {
-                if (Math.abs(dy) > (origin.bottom - origin.top) / 2 ||
-                    centerX < rect.left - tolerance || centerX > rect.right + tolerance) continue
-            } else {
-                if ((index > from) !== (dy > 0)) continue
-                if (probe < rect.top - 7 - tolerance || probe > rect.bottom + 7 + tolerance) continue
+        const origin = cells[from]
+        const rowY = clamp(y - start.clientY + origin.top, top + 6, bottom - 24) + scroll
+        if (preview) {
+            const centerX = origin.left + origin.width / 2 + x - start.clientX
+            const next = gridTarget(cells, target, centerX, rowY)
+            const cell = cells[next]
+            const position = () => {
+                const dx = clamp(pull(centerX - cell.left - cell.width / 2),
+                    -item.offsetLeft, Math.max(0, list.clientWidth - item.offsetLeft - item.offsetWidth))
+                const dy = pull(rowY - cell.top)
+                item.style.translate = `${dx}px ${dy}px`
             }
-            const score = Math.abs(centerX - (rect.left + rect.right) / 2) +
-                Math.abs(centerY - (rect.top + rect.bottom) / 2) - tolerance
-            if (score < distance) {
-                distance = score
-                next = index
-                horizontal = sameRow
-            }
+            if (next === target) return position()
+            target = next
+            rearrange(() => {
+                preview(next)
+                position()
+            })
+            return
         }
-        if (target !== next) {
+
+        const dy = Math.min(rowY - origin.top, cells.at(-1)!.bottom - origin.bottom)
+        item.style.translate = `0px ${dy}px`
+        const next = cells.reduce((best, rect, index) =>
+            Math.abs(rowY - rect.top) < Math.abs(rowY - cells[best].top) ? index : best, target)
+        if (next !== target) {
             items[target].removeAttribute('data-insert')
             target = next
-            if (target !== from) {
-                const earlier = target < from
-                items[target].dataset.insert = horizontal ? (earlier ? 'left' : 'right') : (earlier ? 'before' : 'after')
-            }
+            if (target !== from) items[target].dataset.insert = target < from ? 'before' : 'after'
         }
     }
 
     function finish(event?: PointerEvent) {
-        if (event && event.pointerId !== start.pointerId) return
+        if (controller.signal.aborted || (event && event.pointerId !== start.pointerId)) return
         cancelAnimationFrame(frame)
-        if (event?.type === 'pointerup' && active && item.isConnected) {
+        const commit = event?.type === 'pointerup' && item.isConnected
+        if (commit && active) {
             x = event.clientX
             y = event.clientY
             update()
@@ -116,13 +140,15 @@ export function dragWidget(start: ReactPointerEvent<HTMLButtonElement>, drop: (i
         controller.abort()
         if (handle.hasPointerCapture(start.pointerId)) handle.releasePointerCapture(start.pointerId)
         if (!active) return
-        const animate = item.isConnected && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        const positions = animate ? items.map(node => node.getBoundingClientRect()) : []
-        item.style.removeProperty('translate')
-        item.classList.remove('is-dragging')
-        items[target].removeAttribute('data-insert')
-        if (event?.type === 'pointerup' && target !== from) drop(target)
-        positions.forEach((rect, index) => settle(items[index], rect, index === from))
+        rearrange(() => {
+            item.style.removeProperty('translate')
+            item.classList.remove('is-dragging')
+            items[target].removeAttribute('data-insert')
+            if (target !== from) {
+                if (commit) drop(target)
+                else preview?.(from)
+            }
+        })
     }
 
     handle.setPointerCapture(start.pointerId)
@@ -134,7 +160,7 @@ export function dragWidget(start: ReactPointerEvent<HTMLButtonElement>, drop: (i
             if (Math.hypot(x - start.clientX, y - start.clientY) < 5) return
             active = true
             for (const node of items) moving.get(node)?.cancel()
-            origin = item.getBoundingClientRect()
+            cells = items.map(node => node.getBoundingClientRect())
             item.classList.add('is-dragging')
         }
         if (!frame) frame = requestAnimationFrame(update)
@@ -144,6 +170,8 @@ export function dragWidget(start: ReactPointerEvent<HTMLButtonElement>, drop: (i
     }
     window.addEventListener('blur', () => finish(), options)
     window.addEventListener('keydown', event => {
-        if (event.key === 'Escape') finish()
-    }, options)
+        if (event.key !== 'Escape') return
+        event.preventDefault()
+        finish()
+    }, {...options, capture: true})
 }
