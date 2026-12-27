@@ -7,7 +7,7 @@ html {
     height: calc(100dvh - var(--size-titlebar));
 }
 
-.sidebar-drag-handle, .source-drag-handle, .dashboard-drag-handle {
+.settings-drag-handle, .dashboard-drag-handle {
     touch-action: none;
     -webkit-touch-callout: none;
     -webkit-user-select: none;
@@ -271,7 +271,7 @@ html {
         background: var(--color-bg-surface);
     }
 
-    .more-sheet::backdrop, .calendar-dialog::backdrop {
+    .calendar-dialog::backdrop {
         background: var(--color-overlay);
         -webkit-backdrop-filter: blur(var(--space-1));
         backdrop-filter: blur(var(--space-1));

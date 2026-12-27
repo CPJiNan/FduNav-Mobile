@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState} from 'react'
 import type {MessageSource, SourceId} from '../../shared/sources'
 import {Icon} from './Icon'
-import {dragSource} from './sourceDrag'
+import {SettingsDragHandle} from './SettingsDragHandle'
 import './styles/sources.css'
 
 export function SourcesPanel({active}: { active: boolean }) {
@@ -10,14 +10,11 @@ export function SourcesPanel({active}: { active: boolean }) {
     const [loaded, setLoaded] = useState(false)
     const [error, setError] = useState('')
     const [retry, setRetry] = useState(0)
-    const cancelDrag = useRef<(() => void) | undefined>(undefined)
     const [status, setStatus] = useState('')
     const [query, setQuery] = useState('')
     const mutation = useRef(false)
     const requestVersion = useRef(0)
     const api = window.fdunav?.host.sources
-
-    useEffect(() => () => cancelDrag.current?.(), [active, busy, query])
 
     useEffect(() => {
         if (!active || !api) return
@@ -120,26 +117,11 @@ export function SourcesPanel({active}: { active: boolean }) {
                                            setRetry(value => value + 1);
                                        }}>重试</button>}
         </div>}
-        <ul className="source-list" aria-label="消息来源" data-local-motion>
+        <ul className="source-list settings-sortable" aria-label="消息来源" data-local-motion>
             {visibleSources.map((source, index) => <li key={source.id}>
-                <button type="button" className="icon-button source-drag-handle"
-                        aria-label={`排序 ${source.name}`} title="拖动排序"
-                        aria-disabled={busy || !api || visibleSources.length < 2}
-                        onPointerDown={event => {
-                            if (!event.isPrimary || event.button !== 0 || !api || busy || visibleSources.length < 2) return
-                            cancelDrag.current = dragSource(event, to => {
-                                void move(source.id, visibleSources[to].id, to > index)
-                            })
-                        }}
-                        onKeyDown={event => {
-                            if (event.currentTarget.closest('.is-dragging')) return
-                            if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
-                            event.preventDefault()
-                            const after = event.key === 'ArrowDown'
-                            const position = index + (after ? 1 : -1)
-                            const target = position < 0 ? undefined : visibleSources.at(position)
-                            if (target) void move(source.id, target.id, after)
-                        }}><Icon name="grip"/></button>
+                <SettingsDragHandle label={source.name} index={index} count={visibleSources.length}
+                                    disabled={!active || busy || !api}
+                                    onMove={to => void move(source.id, visibleSources[to].id, to > index)}/>
                 <div className="source-info"><strong>{source.name}</strong><span
                     className="source-url">{source.url}</span>
                     {source.lastError && <span className="source-status source-failed">{source.lastError}</span>}

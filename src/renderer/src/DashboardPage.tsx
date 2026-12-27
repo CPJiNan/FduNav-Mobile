@@ -1,14 +1,13 @@
 import {
-    bannerHeights,
     type DashboardLayout,
     dashboardSizes,
     defaultLayout,
     readDashboardLayout,
     rowMinimum,
-    type SizeTarget,
     type WidgetId,
     type WidgetSize
 } from '../../shared/dashboard-layout'
+import {GuanghuaTowers} from './CampusArtwork'
 import {SizeHandle} from './SizeHandle'
 import {widgetNames} from './widgetNames'
 import {argv, ipcRenderer} from '../../preload/mobile'
@@ -155,7 +154,7 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
         })
     }
 
-    function resize(id: SizeTarget, size: WidgetSize) {
+    function resize(id: WidgetId, size: WidgetSize) {
         if (sizes[id]?.columns === size.columns && sizes[id]?.rows === size.rows) return
         saveLayout({order: layout, sizes: {...sizes, [id]: size}})
     }
@@ -251,7 +250,6 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
     const agenda = calendarOccurrences(timetable.data, events.data, today, today)
     const gridOrder = dragOrder ?? layout
     const spans = dashboardSizes({order: gridOrder, sizes}, wideScreen)
-    const bannerHeight = sizes.banner && bannerHeights[sizes.banner.rows - 1]
     const pending = todos.data.filter(item => !item.completed).sort((a, b) =>
         (a.dueDate || '9999').localeCompare(b.dueDate || '9999') || a.dueTime.localeCompare(b.dueTime))
     const completed = todos.data.length - pending.length
@@ -334,8 +332,7 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
     }
 
     return <section className="dashboard-page" aria-label="仪表盘">
-        <header className="dashboard-header" style={{minHeight: bannerHeight}}>
-            {arranging && <SizeHandle id="banner" size={spans.banner} save={size => resize('banner', size)}/>}
+        <header className="dashboard-header">
             <div className="dashboard-intro">
                 <time dateTime={today}>
                     <span>{now.getMonth() + 1}月{now.getDate()}日</span>
@@ -358,6 +355,7 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
                     </button>}
                 </div>
             </div>
+            <GuanghuaTowers/>
             <div className="dashboard-actions">
                 <button type="button" className="icon-button"
                         title={editing ? '完成编辑' : '编辑小组件'} aria-label={editing ? '完成编辑' : '编辑小组件'}

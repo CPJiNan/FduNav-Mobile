@@ -2,7 +2,6 @@
     .app-shell .app-rail {
         --tool-diameter: 3.625rem;
         --tool-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
-        --tool-screen: color-mix(in srgb, var(--color-bg-canvas) 91%, transparent);
         --tool-span: min(29rem, 100vw - var(--space-10));
         --tool-spring: cubic-bezier(.21, .94, .32, 1.06);
         width: var(--tool-span);
@@ -43,9 +42,13 @@
     }
 
     .app-rail .more-sheet::backdrop {
-        background: var(--tool-screen);
-        -webkit-backdrop-filter: blur(var(--space-4));
-        backdrop-filter: blur(var(--space-4));
+        background: transparent;
+    }
+
+    .app-rail:has(.more-sheet[open]:not([data-closing])) + .workspace-shell {
+        filter: blur(16px);
+        opacity: .25;
+        pointer-events: none;
     }
 
     .app-rail:has(.more-sheet[open]) > :is(.campus-tabs, .rail-button) {
@@ -330,16 +333,12 @@
         }
     }
     @media (prefers-reduced-motion: no-preference) {
+        .app-rail + .workspace-shell {
+            transition: filter var(--duration-normal) ease, opacity var(--duration-normal) ease;
+        }
+
         .app-rail > .campus-tabs {
             transition: opacity var(--duration-fast) ease;
-        }
-
-        .app-rail .more-sheet[open]::backdrop {
-            animation: backdrop-in var(--duration-page) ease-out;
-        }
-
-        .app-rail .more-sheet[open][data-closing]::backdrop {
-            animation: dim-tools var(--duration-normal) ease-in both;
         }
 
         .app-rail .more-sheet[open] :is(.tool-services .rail-button, .tool-footer .rail-button, .tool-settings, .tool-shortcuts) {

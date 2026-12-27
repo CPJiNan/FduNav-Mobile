@@ -7,6 +7,7 @@ import {
     type SidebarItemKey
 } from '../../shared/general-settings'
 import {Icon} from './Icon'
+import {SettingsDragHandle} from './SettingsDragHandle'
 import type {PluginRuntime} from './plugins/runtime'
 import {readTheme, saveTheme, type Theme} from './theme'
 import {applySidebarItems, onSidebarItemsChange, readSidebarItems} from './sidebar'
@@ -45,8 +46,6 @@ export function GeneralPanel({runtime}: { runtime: PluginRuntime }) {
     const [error, setError] = useState('')
     const [retry, setRetry] = useState(0)
     const [sidebar, setSidebar] = useState(readSidebarItems)
-    const [dragging, setDragging] = useState<SidebarItemKey | null>(null)
-    const [dropTarget, setDropTarget] = useState<{ id: SidebarItemKey; after: boolean } | null>(null)
     const api = window.fdunav?.host.generalSettings
 
     useEffect(() => {
@@ -97,8 +96,6 @@ export function GeneralPanel({runtime}: { runtime: PluginRuntime }) {
     }
 
     function move(id: SidebarItemKey, target: SidebarItemKey, after: boolean) {
-        setDragging(null)
-        setDropTarget(null)
         if (!api || busy || id === target) return
         const source = sidebar.find(item => item.id === id)
         if (!source) return
@@ -118,6 +115,11 @@ export function GeneralPanel({runtime}: { runtime: PluginRuntime }) {
         setTheme(next)
         setStorageError(!await saveTheme(next))
     }
+
+    const visible = sidebar.flatMap(item => {
+        const meta = sidebarMeta(item.id, runtime)
+        return meta ? [{item, meta}] : []
+    })
 
     return <div className="general-panel">
         {(busy || error) && <fieldset className="general-setting-group" aria-busy={busy}>
@@ -154,75 +156,16 @@ export function GeneralPanel({runtime}: { runtime: PluginRuntime }) {
         </fieldset>
         <fieldset className="general-setting-group" aria-busy={busy}>
             <legend>侧边栏</legend>
-            <ul className="sidebar-list" aria-label="侧边栏图标">
-                {sidebar.map((item, index) => {
-                    const meta = sidebarMeta(item.id, runtime)
-                    if (!meta) return null
-                    const target = dropTarget?.id === item.id
-                    return <li key={item.id}
-                               className={`${dragging === item.id ? 'is-dragging' : ''} ${target ? dropTarget.after ? 'drop-after' : 'drop-before' : ''}`}
-                               onDragOver={event => {
-                                   if (!dragging || busy) return
-                                   event.preventDefault()
-                                   event.dataTransfer.dropEffect = 'move'
-                                   const bounds = event.currentTarget.getBoundingClientRect()
-                                   setDropTarget({
-                                       id: item.id,
-                                       after: event.clientY > bounds.top + bounds.height / 2
-                                   })
-                               }}
-                               onDragLeave={event => {
-                                   if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropTarget(null)
-                               }}
-                               onDrop={event => {
-                                   event.preventDefault()
-                                   if (!dragging) return
-                                   const bounds = event.currentTarget.getBoundingClientRect()
-                                   move(dragging, item.id, event.clientY > bounds.top + bounds.height / 2)
-                               }}>
-                        <button type="button" className="icon-button sidebar-drag-handle" draggable={!busy && !!api}
-                                aria-label={`排序 ${meta.label}`} aria-disabled={busy || !api} title="拖动排序"
-                                onDragStart={event => {
-                                    if (busy || !api) {
-                                        event.preventDefault()
-                                        return
-                                    }
-                                    event.dataTransfer.effectAllowed = 'move'
-                                    event.dataTransfer.setData('text/plain', item.id)
-                                    setDragging(item.id)
-                                }}
-                                onDragEnd={() => {
-                                    setDragging(null)
-                                    setDropTarget(null)
-                                }}
-                                onKeyDown={event => {
-                                    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
-                                    event.preventDefault()
-                                    const after = event.key === 'ArrowDown'
-                                    const position = index + (after ? 1 : -1)
-                                    const neighbour = position < 0 ? undefined : sidebar.at(position)
-                                    if (neighbour) move(item.id, neighbour.id, after)
-                                }}><Icon name="grip"/></button>
+            <ul className="sidebar-list settings-sortable" aria-label="侧边栏图标" data-local-motion>
+                {visible.map(({item, meta}, index) =>
+                    <li key={item.id}>
+                        <SettingsDragHandle label={meta.label} index={index} count={visible.length}
+                                            disabled={busy || !api || !settings}
+                                            onMove={to => move(item.id, visible[to].item.id, to > index)}/>
                         <span className="sidebar-item-icon"><Icon name={meta.icon}/></span>
                         <div className="sidebar-item-info">
                             <strong>{meta.label}</strong>
                             {'plugin' in meta && <small>{meta.plugin}</small>}
-                        </div>
-                        <div className="sidebar-item-order">
-                            <button type="button" className="icon-button sidebar-move-up"
-                                    disabled={busy || !api || index === 0}
-                                    aria-label={`上移 ${meta.label}`}
-                                    onClick={() => {
-                                        const neighbour = index > 0 ? sidebar.at(index - 1) : undefined
-                                        if (neighbour) move(item.id, neighbour.id, false)
-                                    }}><Icon name="chevron"/></button>
-                            <button type="button" className="icon-button sidebar-move-down"
-                                    disabled={busy || !api || index === sidebar.length - 1}
-                                    aria-label={`下移 ${meta.label}`}
-                                    onClick={() => {
-                                        const neighbour = sidebar.at(index + 1)
-                                        if (neighbour) move(item.id, neighbour.id, true)
-                                    }}><Icon name="chevron"/></button>
                         </div>
                         <label className="sidebar-item-enabled">
                             <input type="checkbox" checked={item.enabled} disabled={busy || !api || !settings}
@@ -232,8 +175,7 @@ export function GeneralPanel({runtime}: { runtime: PluginRuntime }) {
                                    }}/>
                             显示
                         </label>
-                    </li>
-                })}
+                    </li>)}
             </ul>
         </fieldset>
     </div>

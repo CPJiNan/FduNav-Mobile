@@ -2,10 +2,9 @@ import {dismissPanel} from './dialog-motion'
 import {useLayoutEffect, useRef} from 'react'
 import {createPortal, flushSync} from 'react-dom'
 import {
-    bannerHeights,
     nearestSize,
     rowMinimum,
-    type SizeTarget,
+    type WidgetId,
     type WidgetSize,
     widgetSizes
 } from '../../shared/dashboard-layout'
@@ -25,8 +24,8 @@ type ResizeDrag = {
     target?: WidgetSize
 }
 
-function label(id: SizeTarget, size: WidgetSize) {
-    return id === 'banner' ? bannerHeights[size.rows - 1] + ' px' : size.columns + ' × ' + size.rows
+function label(size: WidgetSize) {
+    return size.columns + ' × ' + size.rows
 }
 
 function snap(value: number) {
@@ -43,7 +42,7 @@ function clearPreview(node: HTMLElement) {
 
 function settle(node: HTMLElement, commit: () => void) {
     const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches
-    const items = animate ? [...node.closest('.dashboard-page')!.querySelectorAll<HTMLElement>('.dashboard-header, .dashboard-widget')] : []
+    const items = animate ? [...node.closest('.dashboard-page')!.querySelectorAll<HTMLElement>('.dashboard-widget')] : []
     const before = items.map(item => item.getBoundingClientRect())
     clearPreview(node)
     flushSync(commit)
@@ -62,8 +61,8 @@ function settle(node: HTMLElement, commit: () => void) {
     })
 }
 
-export function SizeHandle({id, size, save}: { id: SizeTarget; size: WidgetSize; save: (size: WidgetSize) => void }) {
-    const name = id === 'banner' ? '首页背景' : widgetNames[id]
+export function SizeHandle({id, size, save}: { id: WidgetId; size: WidgetSize; save: (size: WidgetSize) => void }) {
+    const name = widgetNames[id]
     const dialog = useRef<HTMLDialogElement>(null)
     const handle = useRef<HTMLButtonElement>(null)
     const drag = useRef<ResizeDrag | null>(null)
@@ -74,7 +73,6 @@ export function SizeHandle({id, size, save}: { id: SizeTarget; size: WidgetSize;
 
     useLayoutEffect(() => {
         const button = handle.current!
-        if (id === 'banner') return
         const node = button.parentElement!
         const grid = node.parentElement!
         const position = () => {
@@ -93,29 +91,18 @@ export function SizeHandle({id, size, save}: { id: SizeTarget; size: WidgetSize;
 
     function preview(current: ResizeDrag, x: number, y: number) {
         const {node, pitch, gap} = current
-        const dx = id === 'banner' ? 0 : (x - current.x) * (current.left ? -1 : 1)
+        const dx = (x - current.x) * (current.left ? -1 : 1)
         const dy = y - current.y
         if (!current.target && Math.max(Math.abs(dx), Math.abs(dy)) < 5) return
         skipClick.current = true
-        let target: WidgetSize
-        let height: number
-        if (id === 'banner') {
-            height = Math.max(bannerHeights[0], Math.min(bannerHeights[2], current.height + dy))
-            const i = height < bannerHeights[1] ? 0 : 1
-            const step = bannerHeights[i + 1] - bannerHeights[i]
-            const fraction = (height - bannerHeights[i]) / step
-            target = choices[i + Math.round(fraction)]
-            height = bannerHeights[i] + step * snap(fraction)
-        } else {
-            const columns = Math.max(1, Math.min(2, size.columns + dx / pitch))
-            const rows = Math.max(choices[0].rows, Math.min(choices.at(-1)!.rows, size.rows + dy / (rowMinimum + gap)))
-            target = nearestSize(id, columns, rows)
-            const width = snap(columns) * pitch - gap
-            node.style.setProperty('--drag-width', width + 'px')
-            height = current.height + (snap(rows) - size.rows) * (rowMinimum + gap)
-        }
+        const columns = Math.max(1, Math.min(2, size.columns + dx / pitch))
+        const rows = Math.max(choices[0].rows, Math.min(choices.at(-1)!.rows, size.rows + dy / (rowMinimum + gap)))
+        const target = nearestSize(id, columns, rows)
+        const width = snap(columns) * pitch - gap
+        const height = current.height + (snap(rows) - size.rows) * (rowMinimum + gap)
+        node.style.setProperty('--drag-width', width + 'px')
         node.style.setProperty('--drag-height', height + 'px')
-        node.dataset.resizing = label(id, target)
+        node.dataset.resizing = label(target)
         current.target = target
     }
 
@@ -184,11 +171,11 @@ export function SizeHandle({id, size, save}: { id: SizeTarget; size: WidgetSize;
                         onClick={dismiss}><Icon name="close"/></button>
             </header>
             <div className="size-choices">
-                {choices.map(option => <button key={label(id, option)} type="button"
+                {choices.map(option => <button key={label(option)} type="button"
                                                aria-pressed={size.columns === option.columns && size.rows === option.rows}
                                                onClick={() => void dismissPanel(dialog.current, () => save(option))}>
                     <span aria-hidden="true" style={{width: option.columns * 14, height: option.rows * 10}}/>
-                    {label(id, option)}
+                    {label(option)}
                 </button>)}
             </div>
         </dialog>, document.body)}

@@ -35,7 +35,8 @@ jobs:
 
       - name: Prepare Android
         run: |
-          npm run prepare:android
+          npm run web
+          node scripts/native.mjs android
           ./node_modules/.bin/expo prebuild --platform android --no-install
 
       - name: Build APK

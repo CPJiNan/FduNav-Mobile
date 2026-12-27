@@ -506,7 +506,8 @@ h2 {
 }
 
 .theme-preview {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     overflow: hidden;
     height: clamp(4.75rem, 8vw, 6.5rem);
     border-radius: var(--radius-sm);
@@ -515,11 +516,15 @@ h2 {
 
 .mini-app {
     display: flex;
-    flex: 1;
+    grid-area: 1 / 1;
     min-width: 0;
     background: var(--color-bg-canvas);
     padding: 8px 6px;
     gap: 4px;
+}
+
+.preview-auto .mini-app[data-theme="dark"] {
+    clip-path: inset(0 0 0 50%);
 }
 
 .mini-rail {
@@ -530,33 +535,30 @@ h2 {
 }
 
 .mini-content {
+    display: grid;
+    grid-template-rows: 22% 20% 26%;
+    align-content: space-between;
+    padding-bottom: 6px;
     background: var(--color-bg-surface);
-    position: relative;
     flex: 1;
     border-radius: 6px;
 }
 
 .mini-toolbar {
-    height: 13px;
     border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .mini-bubble {
-    background: var(--color-bg-surface);
+    background: var(--color-bg-selected);
     border: 1px solid var(--color-border-default);
     border-radius: 6px;
     width: 52%;
-    height: 12px;
-    margin: 12px 8px 0 auto;
+    margin-inline: auto 8px;
 }
 
 .mini-input {
-    position: absolute;
-    bottom: 8px;
-    left: 8px;
-    right: 8px;
+    margin-inline: 8px;
     border: 1px solid var(--color-border-subtle);
-    height: 16px;
     border-radius: var(--radius-full);
     background: var(--color-bg-surface);
 }

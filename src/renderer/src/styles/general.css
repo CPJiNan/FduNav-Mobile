@@ -56,6 +56,7 @@
 
 .sidebar-list {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
     margin: 0;
     padding: 0;
@@ -66,8 +67,8 @@
     position: relative;
     display: flex;
     align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-2) var(--space-3);
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-2) var(--space-2) 0;
     border: var(--border-width) solid var(--color-border-subtle);
     border-radius: var(--radius-md);
     background: var(--panel-bg);
@@ -76,40 +77,6 @@
 
 .sidebar-list > li:hover {
     border-color: var(--color-border-default);
-}
-
-.sidebar-list > .is-dragging {
-    opacity: .45;
-}
-
-.sidebar-list > .drop-before::before, .sidebar-list > .drop-after::after {
-    content: '';
-    position: absolute;
-    right: 0;
-    left: 0;
-    height: 2px;
-    background: var(--color-focus);
-}
-
-.sidebar-list > .drop-before::before {
-    top: 0;
-}
-
-.sidebar-list > .drop-after::after {
-    bottom: 0;
-}
-
-.sidebar-drag-handle {
-    cursor: grab;
-}
-
-.sidebar-drag-handle:active {
-    cursor: grabbing;
-}
-
-.sidebar-drag-handle[aria-disabled="true"] {
-    cursor: default;
-    opacity: .5;
 }
 
 .sidebar-item-icon {
@@ -145,21 +112,6 @@
     white-space: nowrap;
 }
 
-.sidebar-item-order {
-    display: none;
-    align-items: center;
-    gap: 2px;
-    flex-shrink: 0;
-}
-
-.sidebar-move-up .icon {
-    transform: rotate(-90deg);
-}
-
-.sidebar-move-down .icon {
-    transform: rotate(90deg);
-}
-
 .sidebar-item-enabled {
     display: flex;
     align-items: center;
@@ -176,26 +128,6 @@
     width: 1.125rem;
     height: 1.125rem;
     accent-color: var(--color-accent);
-}
-
-@media screen {
-    .sidebar-list > li {
-        gap: var(--space-2);
-        padding: var(--space-2);
-    }
-
-    .sidebar-drag-handle {
-        display: none;
-    }
-
-    .sidebar-item-order {
-        display: inline-flex;
-    }
-
-    .sidebar-item-order .icon-button {
-        width: 2.25rem;
-        height: var(--size-touch-target);
-    }
 }
 
 @container (max-width: 17rem) {

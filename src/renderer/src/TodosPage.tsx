@@ -1,4 +1,3 @@
-import {CampusEmpty} from './CampusIcon'
 import {useEffect, useRef, useState} from 'react'
 import {defaultTodoDueTime, type Todo, type TodoInput, validateTodo} from '../../shared/todos'
 import {localToday} from '../../shared/calendar'
@@ -377,7 +376,7 @@ export function TodosPage() {
                     </li>
                 })}
             </ul>
-            {!visible.length && <div className="todos-empty" role="status"><CampusEmpty/>
+            {!visible.length && <div className="todos-empty" role="status"><Icon name="todo"/>
                 <p>{filter === 'completed' ? '暂无已完成的待办' : filter === 'pending' ? '暂无待完成的待办' : '暂无待办'}</p>
             </div>}
         </>}

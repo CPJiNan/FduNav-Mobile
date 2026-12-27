@@ -1,3 +1,13 @@
+.guanghua-towers {
+    --stone: var(--color-bg-canvas);
+    color: color-mix(in srgb, var(--color-text-secondary) 82%, var(--color-accent));
+    width: 100%;
+    max-width: 11rem;
+    justify-self: center;
+    pointer-events: none;
+    opacity: .8;
+}
+
 .day-print {
     display: block;
     width: 100%;

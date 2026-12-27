@@ -1,4 +1,3 @@
-import {CampusEmpty} from './CampusIcon'
 import {type FormEvent, useEffect, useRef, useState} from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -461,7 +460,7 @@ export function ChatPage({username, onOpenNotice, onSettings}: {
                     <div className="chat-thread">
                         {loading ?
                             <p className="chat-status" role="status">正在读取聊天记录…</p> : !state.turns.length &&
-                            <div className="chat-welcome"><CampusEmpty/>
+                            <div className="chat-welcome"><span className="chat-welcome-icon"><Icon name="chat"/></span>
                                 <h2>有什么可以帮你？</h2>
                                 <div className="chat-suggestions">{suggestions.map(text => <button type="button"
                                                                                                    key={text}

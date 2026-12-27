@@ -22,22 +22,3 @@ export function CampusIcon({name}: { name: IconName }) {
         <path fill="currentColor" fillRule="evenodd" stroke="none" d={path}/>
     </svg>
 }
-
-export function CampusEmpty() {
-    return <svg className="campus-empty" viewBox="0 0 128 100" aria-hidden="true">
-        <ellipse cx="65" cy="86" rx="50" ry="7" fill="#91bfff"/>
-        <g stroke="#29303b" strokeWidth="1.6" strokeLinejoin="round">
-            <path d="M24 49L89 42L106 51L93 77L27 74Z" fill="#6898df"/>
-            <path d="M42 58Q24 21 58 12Q85 6 94 39L105 46L92 48Q90 69 58 74Z" fill="#252c36"/>
-            <path d="M51 40Q52 22 67 25Q75 26 80 21Q93 23 92 43Q95 61 69 68Q43 65 51 40Z" fill="#fffbef"/>
-            <path d="M82 38L98 42L83 47Z" fill="#ffad34"/>
-            <path d="M22 49L66 58L106 51L101 83L62 90L27 81Z" fill="#acd5ff"/>
-            <path d="M22 49L66 58L52 73L9 62ZM66 58L106 51L117 65L79 73Z" fill="#deefff"/>
-            <path d="M66 59L62 90" fill="none"/>
-            <path d="M31 49Q31 34 47 43L56 54Q36 63 31 49Z" fill="#39404a"/>
-        </g>
-        <circle cx="71" cy="35" r="3.4" fill="#252c36"/>
-        <ellipse cx="68" cy="43" rx="4.5" ry="2.5" fill="#ffccb3"/>
-        <path fill="#3679ed" d="M17 18l2 7 7 2-7 2-2 7-2-7-7-2 7-2ZM107 14l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/>
-    </svg>
-}

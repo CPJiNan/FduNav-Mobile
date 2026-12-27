@@ -958,6 +958,19 @@ body:has(.dashboard-page) {
         grid-column: 1;
     }
 
+    .dashboard-grid .dashboard-card .campus-metric:has(.dashboard-error) {
+        grid-template-rows: var(--size-touch-target) minmax(var(--space-8), auto) auto;
+    }
+
+    .dashboard-card .campus-metric > .dashboard-error {
+        padding: var(--space-1) 0;
+        overflow-wrap: anywhere;
+    }
+
+    .dashboard-card .dashboard-error ~ .dashboard-card-records {
+        grid-row: auto;
+    }
+
     .campus-metric:not(:has(.library-total, .dashboard-card-balance, .dashboard-skeleton)) {
         grid-template-rows: var(--size-touch-target) auto;
     }
@@ -1142,18 +1155,32 @@ body:has(.dashboard-page) {
 
 @container metric (min-width: 16rem) {
     .dashboard-library > .widget-content:has(.library-detail) {
-        flex-direction: row;
-        column-gap: var(--space-5);
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        grid-template-rows: var(--size-touch-target) minmax(var(--space-8), auto) var(--space-4) auto;
+        column-gap: var(--space-4);
+        align-items: center;
     }
 
     .dashboard-library .campus-metric:has(+ .library-detail) {
-        flex-basis: 48%;
-        align-self: flex-start;
+        display: contents;
+    }
+
+    .dashboard-library .campus-metric:has(+ .library-detail) .dashboard-widget-heading {
+        grid-column: 1 / -1;
     }
 
     .library-detail {
         display: grid;
+        grid-area: 2 / 2 / 5 / 3;
+        align-self: stretch;
         align-content: center;
+    }
+
+    .library-detail .dashboard-library-counts {
+        row-gap: var(--space-1);
+        padding-block: 0;
+        line-height: var(--line-height-tight);
     }
 }
 

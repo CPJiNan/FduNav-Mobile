@@ -1,27 +1,5 @@
-:root {
-    --campus-day: url('./campus-day.webp');
-    --campus-night: url('./campus-night.webp');
-    --campus-banner: var(--campus-day);
-}
-
-:root[data-theme="dark"] {
-    --campus-banner: var(--campus-night);
-}
-
-@media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-        --campus-banner: var(--campus-night);
-    }
-}
-
 .campus-notice-tabs {
     display: none;
-}
-
-.campus-empty {
-    width: 7.5rem;
-    height: auto;
-    flex: none;
 }
 
 .campus-icon {
@@ -48,12 +26,11 @@
 }
 
 .dashboard-page .dashboard-header {
-    position: relative;
-    margin: 0 0 calc(-1 * var(--space-4));
-    padding: var(--space-4) var(--home-gutter) var(--space-5);
-    min-height: clamp(9.75rem, 30cqw, min(26rem, 44dvh));
-    background: var(--campus-sky) var(--campus-banner) 70% 42% / cover no-repeat;
-    color: var(--campus-ink);
+    display: grid;
+    grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto;
+    margin: 0;
+    padding: var(--space-3) var(--home-gutter);
+    color: var(--color-text-primary);
 }
 
 .dashboard-page .dashboard-grid {
@@ -72,7 +49,7 @@
         position: relative;
         color: inherit;
         padding: 0;
-        max-width: 49%;
+        max-width: min(48vw, 14rem);
     }
 
     .dashboard-intro h1 {
@@ -82,7 +59,7 @@
 
     .dashboard-intro time {
         font-size: .75rem;
-        color: var(--campus-caption);
+        color: var(--color-text-secondary);
         gap: var(--space-1);
     }
 
@@ -91,7 +68,7 @@
     }
 
     .dashboard-intro .term-week::before {
-        background: var(--campus-caption);
+        background: var(--color-text-secondary);
     }
 
     .dashboard-intro .greeting-line {
@@ -101,29 +78,26 @@
 
     .dashboard-intro .day-weather {
         font-weight: var(--font-weight-semibold);
-        color: var(--campus-caption);
+        color: var(--color-text-secondary);
         min-height: var(--size-touch-target);
         font-size: var(--font-size-caption);
         margin-bottom: calc(-1 * var(--space-2));
     }
 
     .dashboard-intro .day-weather .dashboard-weather-glyph {
-        color: var(--campus-caption);
+        color: var(--color-text-secondary);
         width: 1.05rem;
     }
 
     .dashboard-page .dashboard-header .dashboard-actions {
-        position: absolute;
         flex-direction: column;
-        right: var(--space-2);
-        top: var(--space-2);
+        align-self: center;
         margin: 0;
-        align-self: start;
     }
 
     .dashboard-page .dashboard-actions .icon-button {
         position: relative;
-        color: var(--campus-ink);
+        color: var(--color-text-primary);
         isolation: isolate;
     }
 
@@ -133,9 +107,7 @@
         inset: .25rem;
         border-radius: 50%;
         z-index: -1;
-        background: var(--campus-control);
-        -webkit-backdrop-filter: blur(9px);
-        backdrop-filter: blur(9px);
+        background: var(--color-bg-surface);
     }
 
     .dashboard-page .dashboard-grid {
@@ -495,11 +467,6 @@
 }
 
 @media (max-width: 365px) {
-    .dashboard-page .dashboard-header .dashboard-actions {
-        right: 4px;
-        top: 2px;
-    }
-
     .dashboard-intro time {
         font-size: .6875rem;
     }
@@ -512,20 +479,12 @@
         display: none;
     }
 
-    .dashboard-page .dashboard-header {
-        background-position: 72% center;
-    }
-
     .app-shell .app-rail {
         width: calc(100% - 1.5rem);
     }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .app-rail .more-sheet[data-closing]::backdrop {
-        animation: dim-tools .23s ease-in both;
-    }
-
     .campus-tabs .rail-button:active, .app-shell .app-rail > .rail-button:active {
         scale: .93;
     }
@@ -537,13 +496,6 @@
         transform: translateY(var(--space-5)) scale(.98);
     }
 }
-
-@keyframes dim-tools {
-    to {
-        opacity: 0;
-    }
-}
-
 
 @media screen {
     .main-content:has(.notices-page:not(.notice-detail)) {
@@ -581,15 +533,6 @@
         border-radius: var(--panel-radius);
         border: 0;
         margin-top: var(--space-2);
-    }
-
-    .chat-welcome > .campus-empty {
-        display: block;
-        margin-inline: auto;
-    }
-
-    .chat-welcome:has(.campus-empty) {
-        text-align: center;
     }
 
     .app-rail .more-links .summary-queue-anchor {

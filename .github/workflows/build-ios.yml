@@ -37,7 +37,8 @@ jobs:
 
       - name: Prepare iOS
         run: |
-          npm run prepare:ios
+          npm run web
+          node scripts/native.mjs ios
           npx --no-install expo prebuild --platform ios --no-install
           pod install --project-directory=ios
 

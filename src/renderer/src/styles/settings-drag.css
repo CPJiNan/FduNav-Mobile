@@ -1,0 +1,36 @@
+.settings-drag-handle {
+    cursor: grab;
+    color: var(--color-text-muted);
+    margin-right: calc(-1 * var(--space-2));
+}
+
+.settings-drag-handle .icon {
+    width: var(--space-6);
+    height: var(--space-6);
+    stroke-width: 3;
+}
+
+.settings-drag-handle:active {
+    cursor: grabbing;
+}
+
+.settings-drag-handle[aria-disabled=true] {
+    cursor: default;
+    opacity: .5;
+}
+
+.settings-sortable > .is-dragging {
+    z-index: 1;
+    border-color: var(--brand-line);
+    box-shadow: var(--shadow-md);
+}
+
+.settings-sortable > .is-dragging .settings-drag-handle {
+    color: var(--brand-ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .settings-sortable:has(.is-dragging) > li:not(.is-dragging) {
+        transition: translate var(--duration-fast) var(--ease-standard);
+    }
+}

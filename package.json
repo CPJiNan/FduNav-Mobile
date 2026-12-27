@@ -7,14 +7,11 @@
     "node": ">=24.13"
   },
   "scripts": {
-    "start": "npm run build && expo start --dev-client",
-    "android": "npm run prepare:android && expo run:android",
-    "ios": "npm run prepare:ios && expo run:ios",
-    "prepare:android": "npm run build && node scripts/native.mjs android",
-    "prepare:ios": "npm run build && node scripts/native.mjs ios",
-    "eas-build-post-install": "npm run build && node scripts/native.mjs",
-    "typecheck": "tsc -p tsconfig.node.json && tsc -p tsconfig.web.json",
-    "build": "npm run typecheck && node scripts/build.mjs"
+    "start": "npm run web && expo start --dev-client",
+    "android": "npm run web && node scripts/native.mjs android && expo run:android",
+    "ios": "npm run web && node scripts/native.mjs ios && expo run:ios",
+    "web": "npm run typecheck && node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.node.json && tsc -p tsconfig.web.json"
   },
   "dependencies": {
     "cheerio": "^1.2.0",

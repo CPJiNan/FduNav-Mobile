@@ -23,10 +23,6 @@
     justify-self: end;
 }
 
-.dashboard-page .dashboard-header[data-resizing] {
-    min-height: var(--drag-height) !important;
-}
-
 .dashboard-grid:has([data-resizing]) {
     overflow-anchor: none;
 }
@@ -72,11 +68,6 @@
     color: var(--color-text-secondary);
 }
 
-.dashboard-header .widget-size-handle {
-    bottom: var(--space-4);
-    right: var(--space-2);
-}
-
 .widget-size-handle svg {
     width: 26px;
     height: 26px;
@@ -102,17 +93,12 @@
     bottom: 8px;
     right: var(--space-10);
     padding: var(--space-1) var(--space-2);
-    color: white;
+    color: var(--brand-on-blue);
     background: var(--brand-blue);
     border-radius: var(--radius-sm);
     font-size: var(--font-size-xs);
     pointer-events: none;
     z-index: 5;
-}
-
-.dashboard-page .dashboard-header[data-resizing]::after {
-    bottom: var(--space-8);
-    right: 4rem;
 }
 
 .dashboard-grid:has(.is-dragging) .widget-size-handle {

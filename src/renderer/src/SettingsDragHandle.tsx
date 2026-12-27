@@ -1,6 +1,36 @@
-import type {PointerEvent as ReactPointerEvent} from 'react'
+import {type PointerEvent as ReactPointerEvent, useEffect, useRef} from 'react'
+import {Icon} from './Icon'
+import './styles/settings-drag.css'
 
-export function dragSource(start: ReactPointerEvent<HTMLButtonElement>, drop: (index: number) => void) {
+interface Props {
+    label: string
+    index: number
+    count: number
+    disabled: boolean
+    onMove: (to: number) => void
+}
+
+export function SettingsDragHandle({label, index, count, disabled, onMove}: Props) {
+    const cancel = useRef<(() => void) | undefined>(undefined)
+    const locked = disabled || count < 2
+    useEffect(() => () => cancel.current?.(), [locked, index, count])
+
+    return <button type="button" className="icon-button settings-drag-handle"
+                   aria-label={`排序 ${label}`} title="拖动排序" aria-disabled={locked}
+                   onPointerDown={event => {
+                       if (locked || !event.isPrimary || event.button !== 0) return
+                       cancel.current = dragRow(event, onMove)
+                   }}
+                   onKeyDown={event => {
+                       if (locked || event.currentTarget.closest('.is-dragging')) return
+                       if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+                       event.preventDefault()
+                       const to = index + (event.key === 'ArrowDown' ? 1 : -1)
+                       if (to >= 0 && to < count) onMove(to)
+                   }}><Icon name="grip"/></button>
+}
+
+function dragRow(start: ReactPointerEvent<HTMLButtonElement>, drop: (index: number) => void) {
     const handle: HTMLButtonElement = start.currentTarget
     const item = handle.closest('li')!
     const list = item.parentElement!

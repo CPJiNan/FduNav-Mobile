@@ -1,8 +1,7 @@
 export const defaultLayout = ['agenda', 'todos', 'card', 'library', 'news', 'mail', 'weather'] as const
 export type WidgetId = typeof defaultLayout[number]
-export type SizeTarget = WidgetId | 'banner'
 export type WidgetSize = { columns: 1 | 2; rows: 1 | 2 | 3 }
-export type DashboardLayout = { order: WidgetId[]; sizes: Partial<Record<SizeTarget, WidgetSize>> }
+export type DashboardLayout = { order: WidgetId[]; sizes: Partial<Record<WidgetId, WidgetSize>> }
 
 const single = {columns: 1, rows: 1} as const
 const wide = {columns: 2, rows: 1} as const
@@ -11,36 +10,34 @@ const double = {columns: 2, rows: 2} as const
 const column = {columns: 1, rows: 3} as const
 const large = {columns: 2, rows: 3} as const
 
-export const widgetSizes: Record<SizeTarget, readonly WidgetSize[]> = {
+export const widgetSizes: Record<WidgetId, readonly WidgetSize[]> = {
     agenda: [single, wide, tall, double, column, large],
     todos: [single, wide, tall, double],
     card: [single, wide],
     library: [single, wide, tall],
     news: [wide, tall, double, column, large],
     mail: [wide, tall, double, column, large],
-    weather: [double, column, large],
-    banner: [wide, double, large]
+    weather: [double, column, large]
 }
 
 export const rowMinimum = 144
-export const bannerHeights = [156, 216, 300] as const
 
-export function nearestSize(id: SizeTarget, columns: number, rows: number) {
+export function nearestSize(id: WidgetId, columns: number, rows: number) {
     const distance = (size: WidgetSize) => (size.columns - columns) ** 2 + (size.rows - rows) ** 2
     return widgetSizes[id].reduce((best, size) => distance(size) < distance(best) ? size : best)
 }
 
-const defaults: Record<SizeTarget, WidgetSize> = {
-    banner: wide, card: wide, library: wide, todos: wide, news: double, mail: double, weather: large, agenda: double
+const defaults: Record<WidgetId, WidgetSize> = {
+    card: wide, library: wide, todos: wide, news: double, mail: double, weather: large, agenda: double
 }
 
-function fitColumn(id: SizeTarget, columns: number, rows: number) {
+function fitColumn(id: WidgetId, columns: number, rows: number) {
     return widgetSizes[id].filter(size => size.columns === columns)
         .reduce((best, size) => Math.abs(size.rows - rows) < Math.abs(best.rows - rows) ? size : best)
 }
 
 export function dashboardSizes({order, sizes}: DashboardLayout, wideScreen: boolean) {
-    const result: Record<SizeTarget, WidgetSize> = {
+    const result: Record<WidgetId, WidgetSize> = {
         ...defaults,
         ...sizes
     }
@@ -81,9 +78,10 @@ export function readDashboardLayout(input: unknown, grid?: { width: number; gap:
         new Set(order).size !== order.length || !sizes || typeof sizes !== 'object' || Array.isArray(sizes)) return null
     const result: DashboardLayout = {order, sizes: {}}
     for (const [key, size] of Object.entries(sizes)) {
-        if (key !== 'banner' && !defaultLayout.some(id => id === key)) return null
+        if (key === 'banner') continue
+        if (!defaultLayout.some(id => id === key)) return null
         if (!size || typeof size !== 'object' || Array.isArray(size)) return null
-        const id = key as SizeTarget
+        const id = key as WidgetId
         if ('columns' in size || 'rows' in size) {
             const match = widgetSizes[id].find(s => s.columns === size.columns && s.rows === size.rows)
             if (!match || 'width' in size || 'height' in size) return null
@@ -93,7 +91,6 @@ export function readDashboardLayout(input: unknown, grid?: { width: number; gap:
         if (!grid) return null
         const {width, height} = size
         if (width === undefined && height === undefined) continue
-        if (width !== undefined && id === 'banner') return null
         let columns = id === 'card' || id === 'library' ? 1 : 2
         if (width === 'half' || width === 'full') columns = width === 'half' ? 1 : 2
         else if (width !== undefined) {
@@ -101,8 +98,8 @@ export function readDashboardLayout(input: unknown, grid?: { width: number; gap:
             const half = (grid.width - grid.gap) / 2
             columns = nearestStep(width, [half, grid.width]) === half ? 1 : 2
         }
-        if (height !== undefined && (!Number.isInteger(height) || height < (id === 'banner' ? 144 : 96) || height > 4096)) return null
-        const steps: readonly number[] = id === 'banner' ? bannerHeights : [rowMinimum, 2 * rowMinimum + grid.gap, 3 * rowMinimum + 2 * grid.gap]
+        if (height !== undefined && (!Number.isInteger(height) || height < 96 || height > 4096)) return null
+        const steps: readonly number[] = [rowMinimum, 2 * rowMinimum + grid.gap, 3 * rowMinimum + 2 * grid.gap]
         const rows = height === undefined ? defaults[id].rows : steps.indexOf(nearestStep(height, steps)) + 1
         result.sizes[id] = fitColumn(id, columns, rows)
     }

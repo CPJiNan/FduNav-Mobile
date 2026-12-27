@@ -1,5 +1,4 @@
 import {DailyHistory} from './DailyHistory'
-import {CampusEmpty} from './CampusIcon'
 import {type ComponentProps, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react'
 import {
     dailyEndDate,
@@ -565,7 +564,7 @@ export function DailyReportPage({onMail}: { onMail: (m: MailItem) => void }) {
         </div>}
 
         {view && !report && !busy && <div className="daily-empty">
-            <CampusEmpty/>
+            <Icon name="news"/>
             <h2>暂无日报</h2>
             {!history && <button type="button" className="primary-button" onClick={() => void generate()}>
                 <Icon name="sparkles"/>生成日报

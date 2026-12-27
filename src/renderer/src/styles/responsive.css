@@ -99,10 +99,6 @@
         padding-top: 0;
     }
 
-    .app-shell .dashboard-page .dashboard-header {
-        min-height: clamp(11rem, 27cqw, min(21rem, 36dvh));
-    }
-
     .app-shell .todos-actions {
         width: auto;
         margin-left: auto;
@@ -333,24 +329,6 @@
     }
 }
 
-.account-welcome {
-    display: grid;
-    gap: var(--space-1);
-    align-content: center;
-    min-height: clamp(9rem, 25cqw, 14rem);
-    padding: var(--space-5);
-    background: var(--campus-sky) var(--campus-banner) 70% 42% / cover no-repeat;
-    border-radius: var(--panel-radius);
-    color: var(--campus-ink);
-    margin-bottom: var(--space-5);
-}
-
-.account-welcome strong {
-    font-size: var(--font-size-2xl);
-    font-weight: 700;
-    letter-spacing: -.025em;
-}
-
 .account-panel .account-form input {
     background: var(--color-bg-elevated);
     border-radius: var(--radius-md);
@@ -444,10 +422,6 @@
 }
 
 @media (max-width: 680px) {
-    .account-welcome {
-        padding: var(--space-4);
-    }
-
     .app-shell .settings-layout .settings-tab.is-active {
         color: var(--brand-ink);
     }
