@@ -13,7 +13,6 @@ function LibraryCounts({items, stacked}: {items: LibraryCrowding['items']; stack
         if (stacked) return
         const area = slot.current!
         const counts = list.current!
-        // Keep the list measurable even when it cannot fit in the available space.
         const resize = new ResizeObserver(() => {
             area.toggleAttribute('data-fits', counts.offsetHeight <= area.clientHeight)
         })

@@ -39,7 +39,6 @@ function fitColumn(id: SizeTarget, columns: number, rows: number) {
         .reduce((best, size) => Math.abs(size.rows - rows) < Math.abs(best.rows - rows) ? size : best)
 }
 
-// Defaults follow the available width. Explicit spans stay fixed across rotations.
 export function dashboardSizes({order, sizes}: DashboardLayout, wideScreen: boolean) {
     const result: Record<SizeTarget, WidgetSize> = {
         ...defaults,
@@ -49,14 +48,12 @@ export function dashboardSizes({order, sizes}: DashboardLayout, wideScreen: bool
     for (let i = 0; i + 1 < order.length; i++) {
         const first = order[i], second = order[i + 1]
         if (sizes[first]?.columns === 2 || sizes[second]?.columns === 2) continue
-        // Keep the balance and occupancy cards together when either is resized.
         const next = order[i + 2]
         if (!sizes[first] && metric(second) && metric(next) && sizes[next]?.columns !== 2) continue
         if (!sizes[first] && !sizes[second]) {
             const pair = metric(first) && metric(second)
             if (!pair && (!wideScreen || first === 'agenda' || second === 'agenda' ||
                 first === 'weather' || second === 'weather')) continue
-            // Keep adjacent automatic cards level so the next pair starts on a fresh row.
             const common = widgetSizes[first].filter(size => size.columns === 1 &&
                 widgetSizes[second].some(other => other.columns === 1 && other.rows === size.rows))
             if (!common.length) continue
@@ -76,9 +73,6 @@ function nearestStep(value: number, steps: readonly number[]) {
     return steps.reduce((best, step) => Math.abs(step - value) < Math.abs(best - value) ? step : best)
 }
 
-// Old installs saved either pixel bounds or a width preset and a pixel height.
-// Only the renderer can resolve these against the current screen. New writes
-// must contain a supported pair of spans.
 export function readDashboardLayout(input: unknown, grid?: {width: number; gap: number}): DashboardLayout | null {
     const value = Array.isArray(input) ? {order: input, sizes: {}} : input
     if (!value || typeof value !== 'object' || !('order' in value) || !('sizes' in value)) return null

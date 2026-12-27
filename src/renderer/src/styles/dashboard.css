@@ -911,7 +911,6 @@ body:has(.dashboard-page) {
 }
 .dashboard-library .campus-metric { flex: none; }
 .library-detail {
-    /* Only use spare space, without increasing the card's intrinsic height. */
     contain: size;
     flex: 1;
     overflow: clip;

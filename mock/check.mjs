@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict'
 import {fixtures} from './fixtures.mjs'
+import {parseCampusCardBalance} from '../src/main/campus-card-parser.ts'
+import {parseNotices} from '../src/main/notice-parser.ts'
 import {defaultLayout, dashboardSizes, nearestSize, widgetSizes, readDashboardLayout} from '../src/shared/dashboard-layout.ts'
+
+assert.equal(parseCampusCardBalance(
+    '<b class="custname">测试</b><div class="payway-box-bottom-item"><p>¥123.45</p></div>'
+), '123.45')
+assert.deepEqual(parseNotices(
+    '<ul><li><a href="/1/page.htm">公告</a><time datetime="2026-12-27"></time></li></ul>',
+    'https://example.org/', 'jwc'
+), [{url:'https://example.org/1/page.htm',title:'公告',published:'2026-12-27'}])
 
 globalThis.window = {name:''}
 globalThis.location = {search:'?state=normal'}

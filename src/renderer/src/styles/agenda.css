@@ -95,7 +95,6 @@
     .agenda-status circle { transition: stroke-dashoffset .5s ease-out; }
 }
 
-/* Share the two-row card between entries while retaining intrinsic height for long titles. */
 .dashboard-agenda[data-columns="2"][data-rows="2"] :is(.widget-content, .day-agenda, .day-timeline, .day-timeline li) {
     display: flex;
     flex-direction: column;

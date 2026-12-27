@@ -22,7 +22,6 @@ function label(id: SizeTarget, size: WidgetSize) {
     return id === 'banner' ? bannerHeights[size.rows - 1] + ' px' : size.columns + ' × ' + size.rows
 }
 
-// Hold the edge near a cell boundary, then ease across the midpoint.
 function snap(value: number) {
     const base = Math.floor(value)
     const t = Math.max(0, Math.min(1, (value - base - .2) / .6))
@@ -41,7 +40,6 @@ function settle(node: HTMLElement, commit: () => void) {
     const before = items.map(item => item.getBoundingClientRect())
     clearPreview(node)
     flushSync(commit)
-    // Animate from the last preview to the real grid cells, including displaced neighbours.
     items.forEach((item, index) => {
         const from = before[index]
         const to = item.getBoundingClientRect()
@@ -63,7 +61,6 @@ export function SizeHandle({id, size, save}: {id: SizeTarget; size: WidgetSize; 
     const skipClick = useRef(false)
     const choices = widgetSizes[id]
 
-    // A right-hand card needs an inward-facing grip to expand on a phone.
     useLayoutEffect(() => {
         const button = handle.current!
         if (id === 'banner') return
@@ -99,7 +96,6 @@ export function SizeHandle({id, size, save}: {id: SizeTarget; size: WidgetSize; 
             target = choices[i + Math.round(fraction)]
             height = bannerHeights[i] + step * snap(fraction)
         } else {
-            // Measure the gesture in cells, independently of extra room used by long content.
             const columns = Math.max(1, Math.min(2, size.columns + dx / pitch))
             const rows = Math.max(choices[0].rows, Math.min(choices.at(-1)!.rows, size.rows + dy / (rowMinimum + gap)))
             target = nearestSize(id, columns, rows)

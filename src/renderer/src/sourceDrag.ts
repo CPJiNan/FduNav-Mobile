@@ -7,7 +7,6 @@ export function dragSource(start: ReactPointerEvent<HTMLButtonElement>, drop: (i
     const scroller = list.closest<HTMLElement>('.settings-panel, .main-content')!
     const rows = [...list.querySelectorAll<HTMLLIElement>(':scope > li')]
     const from = rows.indexOf(item)
-    // Measure before translating rows so the preview cannot move its own drop targets.
     const bounds = rows.map(row => row.getBoundingClientRect())
     const origin = bounds[from]
     const slots = bounds.map((rect, index) => index > from ? rect.bottom - origin.bottom : rect.top - origin.top)

@@ -167,7 +167,6 @@
     .dashboard-agenda .day-agenda .agenda-body strong { font-size: var(--font-size-sm); }
 }
 
-/* One-row summaries keep metadata inline. Taller cards give each entry more room. */
 .dashboard-grid .dashboard-widget[data-rows="1"] .agenda-row,
 .dashboard-grid .dashboard-widget[data-rows="1"] .message-preview {
     padding-block: var(--space-1);
@@ -179,7 +178,6 @@
 .dashboard-grid .dashboard-todos[data-rows="2"] .dashboard-todo-list button {
     padding-block: var(--space-3);
 }
-/* Continue the message surface to the shared bottom edge when two lists sit side by side. */
 :is(.dashboard-news, .dashboard-mail) > .widget-content,
 .dashboard-mail > .widget-content > div,
 .dashboard-grid :is(.dashboard-news, .dashboard-mail) ul {

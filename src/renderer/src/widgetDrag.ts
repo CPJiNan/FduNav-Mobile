@@ -10,7 +10,6 @@ function settle(item: HTMLElement, before: DOMRect, lifted: boolean) {
     if (!after.width || !after.height || !item.animate) return
     if (Math.abs(x) + Math.abs(y) < .5 && before.width === after.width && before.height === after.height) return
     item.dataset.widgetMotion = lifted ? 'lifted' : 'moving'
-    // Keep translate free for the pointer even while a cell change is animating.
     const animation = item.animate([
         {transformOrigin: '0 0', transform: `translate(${x}px, ${y}px) scale(${before.width / after.width}, ${before.height / after.height})`},
         {transformOrigin: '0 0', transform: 'none'}
@@ -27,14 +26,11 @@ function settle(item: HTMLElement, before: DOMRect, lifted: boolean) {
     void animation.finished.then(cleanup, cleanup)
 }
 
-// Hold the grip in the cell, then let it stretch a little before the next snap.
 function pull(distance: number) {
     return Math.sign(distance) * Math.min(48, Math.max(0, Math.abs(distance) - 16) * .44)
 }
 
 function gridTarget(cells: DOMRect[], current: number, x: number, y: number) {
-    // Use the original rows throughout the gesture. A reflow must not move the
-    // crossing point back under the pointer when two cards have different heights.
     let row = cells[current].top
     for (const cell of cells) {
         if (Math.abs(y - cell.top) + 16 < Math.abs(y - row)) row = cell.top

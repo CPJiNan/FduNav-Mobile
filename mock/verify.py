@@ -1,5 +1,3 @@
-"""Run the mock UI in Chromium. Set CHROME_PATH when Chrome is outside the standard search path."""
-
 import asyncio
 import os
 from pathlib import Path

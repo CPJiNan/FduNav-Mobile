@@ -28,7 +28,7 @@ function register<T>(map: Map<string, T>, name: string, handler: T) {
 }
 
 const parent = parentPort!
-const connection = new PluginConnection({
+const connection: PluginConnection = new PluginConnection({
     listen: receive => parent.on('message', receive),
     postMessage: value => parent.postMessage(value),
     close: () => events.clear()
