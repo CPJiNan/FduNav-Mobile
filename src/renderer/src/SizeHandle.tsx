@@ -1,13 +1,7 @@
 import {dismissPanel} from './dialog-motion'
 import {useLayoutEffect, useRef} from 'react'
 import {createPortal, flushSync} from 'react-dom'
-import {
-    nearestSize,
-    rowMinimum,
-    type WidgetId,
-    type WidgetSize,
-    widgetSizes
-} from '../../shared/dashboard-layout'
+import {nearestSize, rowMinimum, type WidgetId, type WidgetSize, widgetSizes} from '../../shared/dashboard-layout'
 import {widgetNames} from './widgetNames'
 import {Icon} from './Icon'
 import './styles/widget-size.css'
