@@ -2,11 +2,11 @@
     color-scheme: light dark;
 
     --color-schedule: light-dark(#ff3b30, #ff6961);
-    --brand-blue: light-dark(#2563eb, var(--color-action));
-    --brand-ink: light-dark(#1d57c6, var(--color-text-primary));
-    --brand-soft: light-dark(#eaf2ff, var(--color-bg-selected));
-    --brand-line: light-dark(#3578ed, var(--color-text-muted));
-    --brand-on-blue: light-dark(#ffffff, var(--color-on-action));
+    --brand-blue: #2563eb;
+    --brand-ink: light-dark(#1d57c6, #99bfff);
+    --brand-soft: light-dark(#eaf2ff, #223858);
+    --brand-line: light-dark(#3578ed, #76adff);
+    --brand-on-blue: #ffffff;
     --campus-alert: #ff941f;
     --color-home-accent: var(--brand-ink);
     --color-home-red: light-dark(#bd4b32, #ffae88);

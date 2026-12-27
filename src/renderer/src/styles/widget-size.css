@@ -310,6 +310,26 @@
     padding-block: var(--space-4);
 }
 
+.dashboard-todos[data-columns="2"][data-rows="1"] .dashboard-todo-list {
+    padding-block: var(--space-4);
+}
+
+.dashboard-todos[data-columns="2"][data-rows="1"] li {
+    min-height: var(--space-16);
+    align-items: stretch;
+}
+
+.dashboard-todos[data-columns="2"][data-rows="1"] li button:not(.todo-check) {
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: var(--space-1);
+}
+
+.dashboard-todos[data-columns="2"][data-rows="1"] li strong {
+    flex: none;
+}
+
 .dashboard-grid .dashboard-todos[data-rows="2"] .dashboard-todo-list button {
     padding-block: var(--space-3);
 }

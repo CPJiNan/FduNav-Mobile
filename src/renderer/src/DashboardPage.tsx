@@ -259,6 +259,7 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
     const spans = dashboardSizes({order: gridOrder, sizes}, wideScreen)
     const pending = todos.data.filter(item => !item.completed).sort((a, b) =>
         (a.dueDate || '9999').localeCompare(b.dueDate || '9999') || a.dueTime.localeCompare(b.dueTime))
+    const wideTodos = spans.todos.columns === 2 && spans.todos.rows === 1
     const completed = todos.data.length - pending.length
     const isRelevant = (notice: Notice) => notice.relevance === 'related' || notice.relevance === 'maybe'
     const latest = [...notices.data.items].sort((a, b) =>
@@ -311,6 +312,7 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
                         {todo.dueDate && <small className={late ? 'is-late' : undefined}>
                             {late && <span className="sr-only">已逾期</span>}
                             {todo.dueDate === today ? '今天' : todo.dueDate === tomorrow ? '明天' : todo.dueDate.slice(5)}
+                            {wideTodos && todo.dueTime && ` ${todo.dueTime}`}
                         </small>}
                     </button>
                 </li>
