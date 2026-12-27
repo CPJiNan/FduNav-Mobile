@@ -1,3 +1,4 @@
+import {readDashboardLayout} from '../shared/dashboard-layout'
 import type {RegisterBusinessHandler} from '../main/business-handlers'
 import type {AppDatabase} from '../main/database'
 import {native} from './bridge'
@@ -6,10 +7,11 @@ import {shareFile} from './platform'
 export function registerMobileServices(db: AppDatabase, register: RegisterBusinessHandler) {
     register('mobile:dashboard', () => ({ok: true, data: db.dashboardLayout()}), 'renderer')
     register('mobile:save-dashboard', (_, value) => {
-        if (!Array.isArray(value) || value.length > 64 || !value.every(id => typeof id === 'string' && id.length < 64)) {
+        const layout = readDashboardLayout(value)
+        if (!layout) {
             return {ok: false, error: '布局保存失败，重新打开页面后可能恢复原布局。'}
         }
-        db.saveDashboardLayout(value)
+        db.saveDashboardLayout(layout)
         return {ok: true, data: null}
     }, 'renderer')
     register('mobile:clipboard', async (_, value) => {

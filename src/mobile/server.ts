@@ -104,6 +104,7 @@ const mime: Record<string, string> = {
     '.html': 'text/html; charset=utf-8',
     '.css': 'text/css',
     '.png': 'image/png',
+    '.webp': 'image/webp',
     '.mjs': 'text/javascript'
 }
 type Command = (name: string, input: unknown) => Promise<unknown>

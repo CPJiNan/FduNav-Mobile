@@ -1,3 +1,4 @@
+import {navigate as transitionPage} from './motion'
 import {type ComponentProps, useCallback, useEffect, useMemo, useRef, useState} from 'react'
 import type {
     MailAccount,
@@ -635,10 +636,10 @@ export function MailboxPage({initialMail = null, onInitialMailOpened, onSettings
                     key={item.id}
                     className={'mail-row' + (selected === item.id ? ' is-selected' : '') + (!item.read ? ' is-unread' : '')}>
                     <button type="button" className="mail-row-open"
-                            aria-current={selected === item.id ? 'true' : undefined} onClick={() => {
+                            aria-current={selected === item.id ? 'true' : undefined} onClick={() => transitionPage(() => {
                         setSelected(item.id);
                         setMobileFolders(false)
-                    }}><span className="mail-row-top"><strong>{!item.read && <span className="mail-unread-dot"
+                    }, 'forward')}><span className="mail-row-top"><strong>{!item.read && <span className="mail-unread-dot"
                                                                                    aria-label="未读"/>}{item.from.split('<')[0].trim() || item.fromAddress || '未知发件人'}</strong><time
                         dateTime={item.receivedAt ?? undefined}>{timestamp(item.receivedAt)}</time></span>
                         <span className="mail-row-subject">{item.subject}</span><span
@@ -661,10 +662,10 @@ export function MailboxPage({initialMail = null, onInitialMailOpened, onSettings
         <section inert={mobileFolders || undefined} className="mailbox-reader" aria-label="邮件阅读区"
                  aria-busy={bodyLoading}>
             <header className="mailbox-reader-toolbar">
-                <div><span className="mailbox-back"><MailAction icon="arrow" label="返回邮件列表" onClick={() => {
+                <div><span className="mailbox-back"><MailAction icon="arrow" label="返回邮件列表" onClick={() => transitionPage(() => {
                     setSelected(null);
                     setMessage(null)
-                }}/></span>
+                }, 'back')}/></span>
                     {message && !serverDraft && <><MailAction icon="star"
                                                               label={message.starred ? '取消收藏' : '收藏邮件'}
                                                               active={message.starred} disabled={!!busy}

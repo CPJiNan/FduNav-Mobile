@@ -1,10 +1,10 @@
 {
   "light": {
-    "bg": "#ebedf0",
-    "text": "#212733"
+    "bg": "#f2f5fa",
+    "text": "#1c2a40"
   },
   "dark": {
-    "bg": "#242529",
-    "text": "#e9eaee"
+    "bg": "#101723",
+    "text": "#f1f6ff"
   }
 }

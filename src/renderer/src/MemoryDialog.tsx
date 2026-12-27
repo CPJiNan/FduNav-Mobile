@@ -1,3 +1,4 @@
+import {dismissPanel} from './dialog-motion'
 import {type FormEvent, useEffect, useRef, useState} from 'react'
 import {type Memory, type MemoryState, validateMemory} from '../../shared/memory'
 import {Icon} from './Icon'
@@ -5,6 +6,7 @@ import {Icon} from './Icon'
 export function MemoryDialog({item, onClose, onSaved}: {
     item: Memory; onClose: () => void; onSaved: (state: MemoryState) => void
 }) {
+    const dismiss = () => void dismissPanel(dialog.current, onClose)
     const dialog = useRef<HTMLDialogElement>(null)
     const contentField = useRef<HTMLTextAreaElement>(null)
     const [draft, setDraft] = useState<Memory>(item)
@@ -39,7 +41,7 @@ export function MemoryDialog({item, onClose, onSaved}: {
             if (!result.ok) setError(result.error)
             else {
                 onSaved(result.data);
-                onClose()
+                dismiss()
             }
         } catch {
             setError('无法保存记忆，请重试。')
@@ -50,18 +52,19 @@ export function MemoryDialog({item, onClose, onSaved}: {
 
     return <dialog className="calendar-dialog" ref={dialog} aria-label="编辑记忆"
                    onCancel={event => {
-                       if (busy) event.preventDefault()
-                   }} onClose={onClose}
+                       event.preventDefault()
+                       if (!busy) dismiss()
+                   }}
                    onClick={event => {
                        if (busy || event.target !== dialog.current) return
                        const bounds = event.currentTarget.getBoundingClientRect()
                        if (event.clientX < bounds.left || event.clientX > bounds.right ||
-                           event.clientY < bounds.top || event.clientY > bounds.bottom) onClose()
+                           event.clientY < bounds.top || event.clientY > bounds.bottom) dismiss()
                    }}>
         <div className="calendar-dialog-header">
             <strong>编辑记忆</strong>
             <button type="button" className="icon-button" aria-label="关闭编辑记忆" disabled={busy}
-                    onClick={onClose}><Icon name="close"/></button>
+                    onClick={dismiss}><Icon name="close"/></button>
         </div>
         <form className="calendar-event-form" onSubmit={event => void save(event)}>
             <label>内容<textarea ref={contentField} rows={4} value={draft.text} maxLength={600} disabled={busy}
@@ -99,7 +102,7 @@ export function MemoryDialog({item, onClose, onSaved}: {
             </select></label>
             {error && <p className="account-error" role="alert">{error}</p>}
             <div className="calendar-dialog-actions">
-                <button type="button" className="secondary-button" disabled={busy} onClick={onClose}>取消</button>
+                <button type="button" className="secondary-button" disabled={busy} onClick={dismiss}>取消</button>
                 <button type="submit" className="primary-button" disabled={busy}>{busy ? '正在保存…' : '保存'}</button>
             </div>
         </form>

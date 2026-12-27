@@ -214,20 +214,21 @@ export function CalendarPage({initialView = 'week'}: { initialView?: CalendarVie
     }
 
     async function updateTodo(remove: boolean) {
-        if (!draft?.id || !window.todos || todoBusy) return
+        if (!draft?.id || !window.todos || todoBusy) return false
         setTodoBusy(true)
         setTodoError('')
         try {
             const result = remove ? await window.todos.remove(draft.id) : await window.todos.save(draft)
             if (!result.ok) {
                 setTodoError(result.error)
-                return
+                return false
             }
-            closeEditor()
             if (!remove && draft.dueDate) setDate(draft.dueDate)
-            await loadEvents()
+            void loadEvents()
+            return true
         } catch {
             setTodoError('待办操作失败，请重试。')
+            return false
         } finally {
             setTodoBusy(false)
         }
@@ -348,12 +349,8 @@ export function CalendarPage({initialView = 'week'}: { initialView?: CalendarVie
                                                   } : undefined}/>}
         </div>
         {draft && <TodoDialog draft={draft} busy={todoBusy} error={todoError} onChange={setDraft}
-                              onClose={closeEditor} onSave={() => {
-            void updateTodo(false)
-        }}
-                              onRemove={() => {
-                                  void updateTodo(true)
-                              }}/>}
+                              onClose={closeEditor} onSave={() => updateTodo(false)}
+                              onRemove={() => updateTodo(true)}/>}
         {editor && <CalendarEventDialog date={editor.date} startMinute={editor.startMinute}
                                         item={editor.item} create={editor.create} onClose={closeEditor}
                                         onSaved={event => {

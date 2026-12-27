@@ -1,4 +1,4 @@
-const handles = '.sidebar-drag-handle,.source-drag-handle,.dashboard-drag-handle'
+const handles = '.sidebar-drag-handle,.source-drag-handle'
 
 document.addEventListener('pointerdown', start => {
     if (start.pointerType === 'mouse' || !start.isPrimary || !(start.target instanceof Element)) return
@@ -6,7 +6,7 @@ document.addEventListener('pointerdown', start => {
     if (!handle?.draggable || handle.disabled || handle.getAttribute('aria-disabled') === 'true') return
     start.preventDefault()
     handle.setPointerCapture(start.pointerId)
-    const area = handle.closest('ul,.dashboard-grid')
+    const area = handle.closest('ul')
     const controller = new AbortController()
     const transfer = new DataTransfer()
     const options = {signal: controller.signal}
@@ -25,7 +25,7 @@ document.addEventListener('pointerdown', start => {
 
     if (!dispatch(handle, 'dragstart', start)) return
     handle.addEventListener('pointermove', event => {
-        const next = document.elementFromPoint(event.clientX, event.clientY)?.closest('li,.dashboard-widget')
+        const next = document.elementFromPoint(event.clientX, event.clientY)?.closest('li')
         if (target && target !== next) dispatch(target, 'dragleave', event)
         target = next && area?.contains(next) ? next : null
         if (!target) return

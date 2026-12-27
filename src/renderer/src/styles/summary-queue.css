@@ -305,7 +305,7 @@
     flex: 1;
 }
 
-@media (max-width: 680px) {
+@media screen {
     .summary-queue-backdrop {
         display: block;
         position: fixed;

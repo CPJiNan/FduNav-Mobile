@@ -1,0 +1,89 @@
+.day-print {
+    display: block;
+    width: 100%;
+    max-width: 34rem;
+    margin: 0 auto var(--space-1);
+    overflow: hidden;
+    color: var(--print-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.dashboard-grid :is(.dashboard-card, .dashboard-library) {
+    position: relative;
+    isolation: isolate;
+}
+
+.campus-print {
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    right: 0;
+    top: 2.55rem;
+    width: 43%;
+    max-width: 5.5rem;
+    height: auto;
+    border-bottom-right-radius: var(--radius-lg);
+    color: var(--print-ink);
+    --leaf-wash: var(--print-haze);
+    opacity: .68;
+}
+
+.dashboard-library .campus-print {
+    color: var(--print-sepia);
+    --leaf-wash: var(--print-wheat);
+    --print-paper: var(--book-paper);
+}
+
+.dashboard-grid .dashboard-card:has(.balance-toggle[aria-pressed=true]) .campus-print,
+.dashboard-grid .dashboard-widget:has(.dashboard-error, .dashboard-skeleton, .dashboard-empty) .campus-print {
+    opacity: .12;
+}
+
+@media (max-width: 680px) {
+    .dashboard-grid .dashboard-card .dashboard-card-balance {
+        justify-content: start;
+        gap: 0;
+    }
+    .dashboard-grid .dashboard-card .balance-toggle {
+        margin-left: -.25rem;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .dashboard-card .balance-toggle:focus-visible {
+        outline: none;
+    }
+    .dashboard-card .balance-toggle:focus-visible .icon {
+        border-radius: var(--radius-xs);
+        outline: var(--focus-width) solid var(--color-home-accent);
+        outline-offset: 3px;
+    }
+    .campus-metric .library-share { width: 54%; }
+    .dashboard-grid .campus-metric {
+        grid-template-rows: var(--size-touch-target) minmax(2.25rem, auto) var(--space-4) auto;
+    }
+    .dashboard-grid .dashboard-card .dashboard-card-records,
+    .dashboard-grid .dashboard-library .library-toggle {
+        font-size: var(--font-size-xs);
+        gap: 0;
+    }
+    .dashboard-grid .dashboard-card .dashboard-card-records { color: var(--print-ink); }
+    .dashboard-grid .dashboard-library .library-toggle { color: var(--print-sepia); }
+    .dashboard-grid .dashboard-library .dashboard-library-counts > div { background: transparent; }
+}
+
+@media (max-width: 360px) {
+    .campus-print { width: 36%; top: 3rem; }
+    .dashboard-card .balance-toggle .icon { width: var(--space-4); height: var(--space-4); }
+}
+
+@media (min-width: 681px) {
+    .campus-print { top: var(--space-16); opacity: .28; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .campus-print { transition: opacity .3s ease, translate .4s var(--ease-page); }
+    .print-orb { transition: translate 1s ease-out; }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .dashboard-widget:hover > .campus-print { translate: 0 -2px; }
+}

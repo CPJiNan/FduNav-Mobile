@@ -104,7 +104,7 @@ export function SummaryQueuePanel({username, onOpenNotice}: {
                 aria-expanded={open} aria-controls="summary-queue-panel" onClick={() => {
             setOpen(value => !value);
         }}>
-            <Icon name="sparkles"/>{pending.length > 0 && <span className="summary-queue-count">{pending.length}</span>}
+            <Icon name="sparkles"/><span className="queue-label">摘要队列</span>{pending.length > 0 && <span className="summary-queue-count">{pending.length}</span>}
         </button>
         {open && createPortal(<>
             <div className="summary-queue-backdrop" aria-hidden="true" onClick={() => {
@@ -145,6 +145,6 @@ export function SummaryQueuePanel({username, onOpenNotice}: {
                     </button>
                 </footer>
             </section>
-        </>, document.body)}
+        </>, container.current?.closest('dialog') ?? document.body)}
     </div>
 }
