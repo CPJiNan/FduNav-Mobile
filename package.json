@@ -7,9 +7,6 @@
     "node": ">=24.13"
   },
   "scripts": {
-    "mock": "vite --config mock/vite.config.mjs",
-    "mock:build": "node mock/build.mjs",
-    "mock:check": "node mock/check.mjs",
     "start": "npm run build && expo start --dev-client",
     "android": "npm run prepare:android && expo run:android",
     "ios": "npm run prepare:ios && expo run:ios",
