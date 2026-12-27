@@ -158,6 +158,47 @@ export function ChatPage({username, onOpenNotice, onSettings}: {
     }, [state, loading])
 
     useEffect(() => {
+        const messages = scroll.current!
+        const resize = new ResizeObserver(() => {
+            if (stickToBottom.current) messages.scrollTop = messages.scrollHeight
+        })
+        resize.observe(messages)
+        return () => resize.disconnect()
+    }, [])
+
+    useEffect(() => {
+        const field = input.current!
+        const shell = field.closest<HTMLElement>('.app-shell')
+        if (!shell) return
+        const viewport = window.visualViewport
+        let width = window.innerWidth
+        let fullHeight = window.innerHeight
+        const update = () => {
+            const focused = document.activeElement === field
+            if (!focused || width !== window.innerWidth) {
+                width = window.innerWidth
+                fullHeight = window.innerHeight
+            }
+            const bottom = viewport && viewport.scale === 1
+                ? Math.ceil(viewport.height + viewport.offsetTop) : window.innerHeight
+            const covered = bottom < window.innerHeight
+            shell.style.maxHeight = covered ? `${bottom}px` : ''
+            shell.toggleAttribute('data-chat-keyboard', covered || focused && window.innerHeight < Math.max(fullHeight, 300))
+        }
+        const controller = new AbortController()
+        const {signal} = controller
+        update()
+        window.addEventListener('resize', update, {signal})
+        viewport?.addEventListener('resize', update, {signal})
+        viewport?.addEventListener('scroll', update, {signal})
+        return () => {
+            controller.abort()
+            shell.style.maxHeight = ''
+            shell.removeAttribute('data-chat-keyboard')
+        }
+    }, [])
+
+    useEffect(() => {
         if (!state.sessionId || previousSession.current === state.sessionId) return
         if (previousSession.current) drafts.current.set(previousSession.current, {text: draft, editingTurnId})
         const saved = drafts.current.get(state.sessionId)

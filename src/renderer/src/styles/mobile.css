@@ -182,6 +182,18 @@ html {
         --dock-fade: var(--space-4);
     }
 
+    .app-shell[data-chat-keyboard] .app-rail {
+        display: none;
+    }
+
+    .app-shell[data-chat-keyboard] .workspace-shell {
+        margin-bottom: 0;
+    }
+
+    .app-shell[data-chat-keyboard] .chat-panel {
+        justify-content: flex-end;
+    }
+
     .chat-footer {
         position: relative;
     }

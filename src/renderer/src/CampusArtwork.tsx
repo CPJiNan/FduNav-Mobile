@@ -11,8 +11,8 @@ function TowerWing() {
         {Array.from({length: 11}, (_, i) =>
             <path key={i} d={`M50 ${27 + 4.7 * i}h30`} stroke="var(--stone)"/>)}
         <path d="M8 76H22M20 70H45M10 76V102M22 70V102M44 70V102M10 96H44"/>
-        <path d="M26 75h15M26 81h15M26 87h15M26 93h15M13 81h6m-6 6h6m-6 6h6" strokeWidth="2"/>
-        <path d="M31 72v23m5-23v23M16 78v17" stroke="var(--stone)" strokeWidth="2"/>
+        <path d="M23.5 74h19M23.5 80h19M23.5 86h19M23.5 92h19M12 80h8M12 86h8M12 92h8"
+              strokeWidth="3" strokeDasharray="2.5 3"/>
         <path d="M50 88v11m6-11v11m6-11v11m6-11v11" strokeWidth="2"/>
     </>
 }

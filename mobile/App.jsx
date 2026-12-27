@@ -272,7 +272,7 @@ function Shell() {
 
     return <SafeAreaView style={[styles.fill, {backgroundColor: palette.bg}]}>
         <StatusBar barStyle={dark ? 'light-content' : 'dark-content'}/>
-        <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <KeyboardAvoidingView style={styles.fill} behavior="padding">
             {failed &&
                 <Text onLongPress={() => void copyStartupFailure(failed)} style={{color: palette.text, padding: 16}}>
                     应用初始化失败，请重启 FduNav。{'\n'}错误码 {startupFailureCode(failed)}（长按复制）
