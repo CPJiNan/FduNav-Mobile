@@ -1,3 +1,4 @@
+import {useDisclosure} from './usePanelMotion'
 import {CampusIcon} from './CampusIcon'
 import {navigate} from './motion'
 import {useEffect, useRef, useState} from 'react'
@@ -33,6 +34,7 @@ export function NoticesPage({onLogin, noticeToOpen, onNoticeOpened}: {
     const [summaryLoading, setSummaryLoading] = useState(false)
     const [summaryError, setSummaryError] = useState('')
     const [summaryOpen, setSummaryOpen] = useState(false)
+    const summaryMotion = useDisclosure<HTMLElement>(summaryOpen, 'expand')
     const relevanceChoices = useRef(new Map<string, NoticeRelevance | null>())
     const [unreadOnly, setUnreadOnly] = useState(false)
     const [query, setQuery] = useState('')
@@ -40,6 +42,7 @@ export function NoticesPage({onLogin, noticeToOpen, onNoticeOpened}: {
     const [fromDate, setFromDate] = useState('')
     const [toDate, setToDate] = useState('')
     const [filterOpen, setFilterOpen] = useState(false)
+    const filterMotion = useDisclosure(filterOpen, 'expand')
     const [dismissedSourceErrors, setDismissedSourceErrors] = useState<string[]>([])
     const [multiSelect, setMultiSelect] = useState(false)
     const [checked, setChecked] = useState<string[]>([])
@@ -359,7 +362,7 @@ export function NoticesPage({onLogin, noticeToOpen, onNoticeOpened}: {
                     <Icon name="sparkles"/>AI 摘要<Icon name="chevron"/>
                 </button>
             </div>
-            {summaryOpen && <section id="notice-summary" className="notice-summary" aria-label="AI 摘要">
+            {summaryMotion.shown && <section {...summaryMotion.props} id="notice-summary" className="notice-summary" aria-label="AI 摘要">
                 <div className="notice-summary-head"><Icon name="sparkles"/><strong>AI 摘要</strong>
                     <div className="notice-summary-actions">
                         <button type="button" className="text-button" disabled={summaryLoading}
@@ -463,7 +466,7 @@ export function NoticesPage({onLogin, noticeToOpen, onNoticeOpened}: {
                         onClick={() => void refresh()}><Icon name="refresh"/></button>
             </div>
         </div>
-        {filterOpen && <div id="notice-filter-settings" className="notice-settings">
+        {filterMotion.shown && <div {...filterMotion.props} id="notice-filter-settings" className="notice-settings">
             <div className="notice-filter-field">
                 <label htmlFor="notice-source-filter">来源</label>
                 <select id="notice-source-filter" aria-label="消息来源" value={sourceId}

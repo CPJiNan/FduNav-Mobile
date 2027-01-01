@@ -1,3 +1,4 @@
+import {usePanelMotion} from './usePanelMotion'
 import {type FormEvent, useEffect, useRef, useState} from 'react'
 import {useBack} from './back'
 import Markdown from 'react-markdown'
@@ -224,7 +225,10 @@ export function ChatPage({username, onOpenNotice, onSettings}: {
 
     async function manageSession(action: SessionAction): Promise<boolean> {
         if (!window.fdunav?.host.chat || loading || sending || decidingRequest || sessionActionLock.current) return false
-        if (action.kind === 'select' && action.id === state.sessionId) return true
+        if (action.kind === 'select' && action.id === state.sessionId) {
+            if (window.matchMedia('(max-width: 1000px)').matches) setHistoryOpen(false)
+            return true
+        }
         sessionActionLock.current = true
         setSending(true)
         setError('')
@@ -430,8 +434,11 @@ export function ChatPage({username, onOpenNotice, onSettings}: {
     const busy = state.busy || sending
     const lastTurnId = state.turns.at(-1)?.id
     const streaming = (id: string) => busy && id === lastTurnId
-    const traced = state.turns.find(turn => turn.id === traceTurnId)
-    const drawerOpen = historyOpen || !!traced || sessionTrace
+    const activeDrawer = historyOpen ? 'history' : sessionTrace ? 'session' : traceTurnId ? 'turn:' + traceTurnId : null
+    const drawer = usePanelMotion(activeDrawer, key => key === 'history' ? 'left' : 'right',
+        ':scope > .chat-history, :scope > .chat-trace')
+    const traced = state.turns.find(turn => drawer.shown === 'turn:' + turn.id)
+    const drawerOpen = drawer.shown !== null
 
     function closeDrawer() {
         setHistoryOpen(false)
@@ -445,10 +452,16 @@ export function ChatPage({username, onOpenNotice, onSettings}: {
         return true
     })
 
-    return <section className="chat-workspace" aria-label="聊天">
-        {drawerOpen && <button type="button" className="chat-drawer-backdrop" aria-label="关闭" tabIndex={-1}
+    return <section className="chat-workspace" aria-label="聊天" onKeyDown={event => {
+        if (drawerOpen && event.key === 'Escape' && !event.defaultPrevented &&
+            !document.querySelector('dialog:modal')) {
+            event.preventDefault()
+            closeDrawer()
+        }
+    }}>
+        {drawerOpen && <button ref={drawer.ref} type="button" className="chat-drawer-backdrop" aria-label="关闭" tabIndex={-1}
                                onClick={closeDrawer}/>}
-        {historyOpen && <ChatHistory sessions={state.sessions} selectedId={state.sessionId}
+        {drawer.shown === 'history' && <ChatHistory sessions={state.sessions} selectedId={state.sessionId}
                                      disabled={loading || sending || decidingRequest} onAction={manageSession}
                                      onClose={() => {
                                          setHistoryOpen(false);
@@ -684,7 +697,7 @@ export function ChatPage({username, onOpenNotice, onSettings}: {
                                             onSaved={() => void refreshCards()} onRemoved={() => void refreshCards()}/>}
         </div>
         {traced && <ChatTracePanel key={traced.id} turn={traced} onClose={closeTrace}/>}
-        {sessionTrace && <ChatSessionTracePanel onClose={() => {
+        {drawer.shown === 'session' && <ChatSessionTracePanel onClose={() => {
             setSessionTrace(false);
         }}/>}</section>
 }

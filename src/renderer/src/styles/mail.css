@@ -472,8 +472,8 @@ html:has(.mail-connection-dialog[open]) {
 }
 
 .mailbox-list-heading {
-    min-height: 3.75rem;
-    padding: var(--space-3) var(--space-4);
+    min-height: var(--space-12);
+    padding: var(--space-2);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -501,7 +501,7 @@ html:has(.mail-connection-dialog[open]) {
 }
 
 .mailbox-search {
-    margin: 0 var(--space-4) var(--space-3);
+    margin: 0 var(--space-4) var(--space-1);
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -546,7 +546,7 @@ html:has(.mail-connection-dialog[open]) {
 }
 
 .mailbox-list-meta {
-    padding: 0 var(--space-4) var(--space-3);
+    padding: 0 var(--space-4) var(--space-1);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -590,11 +590,19 @@ html:has(.mail-connection-dialog[open]) {
     display: flex;
     align-items: center;
     min-width: 0;
-    padding-right: var(--space-2);
-    margin-bottom: 2px;
+    position: relative;
     background: transparent;
     border: var(--border-width) solid transparent;
     border-radius: var(--radius-sm);
+}
+
+.mail-row + .mail-row::before {
+    content: "";
+    position: absolute;
+    inset: 0 var(--space-2) auto;
+    height: var(--border-width);
+    background: var(--color-border-subtle);
+    pointer-events: none;
 }
 
 .mail-row:hover {
@@ -611,9 +619,9 @@ html:has(.mail-connection-dialog[open]) {
     display: flex;
     flex: 1;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: 2px;
     min-width: 0;
-    padding: var(--space-3);
+    padding: var(--space-2);
     border: 0;
     background: transparent;
     text-align: left;
@@ -634,11 +642,9 @@ html:has(.mail-connection-dialog[open]) {
 }
 
 .mail-row-top strong {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
+    margin-right: auto;
     min-width: 0;
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-caption);
     font-weight: var(--font-weight-medium);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -665,24 +671,18 @@ html:has(.mail-connection-dialog[open]) {
 }
 
 .mail-row-bottom {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     color: var(--color-text-muted);
     font-size: var(--font-size-xs);
 }
 
-.mail-row-bottom > span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.mail-row-bottom .icon {
-    width: 14px;
-    height: 14px;
+.mail-row-bottom:empty { display: none; }
+.mail-row-attachment { display: inline-flex; color: var(--color-text-muted); }
+.mail-row .mail-row-attachment .icon {
+    width: var(--font-size-sm);
+    height: var(--font-size-sm);
 }
 
 .mail-unread-dot {
@@ -694,9 +694,9 @@ html:has(.mail-connection-dialog[open]) {
 }
 
 .mail-row .mail-action {
-    width: 28px;
-    height: 32px;
-    min-height: 32px;
+    width: var(--size-touch-target);
+    height: var(--size-touch-target);
+    min-height: var(--size-touch-target);
     color: var(--color-text-muted);
 }
 
@@ -1290,6 +1290,7 @@ html:has(.mail-connection-dialog[open]) {
 }
 
 .mailbox-folder-backdrop {
+    display: none;
     position: absolute;
     inset: 0;
     z-index: 4;
@@ -1334,6 +1335,13 @@ html:has(.mail-connection-dialog[open]) {
         display: flex;
     }
 
+    .mailbox-folder-backdrop { display: block; }
+
+    .mailbox-workspace.show-folders {
+        border-radius: var(--panel-radius);
+        overflow: clip;
+    }
+
     .mailbox-workspace.show-folders > .mailbox-sidebar {
         display: flex;
         position: absolute;
@@ -1351,6 +1359,17 @@ html:has(.mail-connection-dialog[open]) {
 @media (max-width: 680px) {
     .mailbox-workspace {
         grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+    }
+
+    .mailbox-list-pane {
+        --dock-overlap: 0px;
+        align-self: start;
+        max-height: calc(100% - var(--dock-clearance, 0px));
+    }
+
+    .mailbox-message-list {
+        flex-basis: auto;
     }
 
     .mailbox-reader {
@@ -1377,14 +1396,8 @@ html:has(.mail-connection-dialog[open]) {
     .mailbox-reader-toolbar .secondary-button,
     .mail-message-reply-actions .secondary-button,
     .mail-text-button,
-    .mail-reveal,
-    .mail-row .mail-action {
+    .mail-reveal {
         min-height: var(--size-control-md);
-    }
-
-    .mail-row .mail-action {
-        width: var(--size-control-md);
-        height: var(--size-control-md);
     }
 
     .mailbox-search .mail-action {

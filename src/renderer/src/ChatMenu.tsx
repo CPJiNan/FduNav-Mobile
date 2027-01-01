@@ -1,3 +1,4 @@
+import {useDisclosure} from './usePanelMotion'
 import {useId, useLayoutEffect, useRef, useState} from 'react'
 import {createPortal} from 'react-dom'
 import {Icon} from './Icon'
@@ -14,9 +15,10 @@ export function ChatMenu({label, disabled, items, ownerId}: {
     label: string; disabled?: boolean; items: MenuItem[]; ownerId?: string
 }) {
     const [open, setOpen] = useState(false)
+    const menuMotion = useDisclosure(open, 'menu')
     const [position, setPosition] = useState({top: 0, left: 0})
     const trigger = useRef<HTMLButtonElement>(null)
-    const menu = useRef<HTMLDivElement>(null)
+    const menu = menuMotion.props.ref
     const id = useId()
 
     function close(restoreFocus = false) {
@@ -64,7 +66,7 @@ export function ChatMenu({label, disabled, items, ownerId}: {
                 setOpen(true)
             }
         }}><Icon name="more"/></button>
-        {open && createPortal(<div ref={menu} id={id} className="chat-menu" style={position} role="menu"
+        {menuMotion.shown && createPortal(<div {...menuMotion.props} id={id} className="chat-menu" style={position} role="menu"
                                    aria-label={label}
                                    data-chat-menu-owner={ownerId}
                                    onBlur={event => {

@@ -1,6 +1,6 @@
 .plugins-panel {
     display: grid;
-    gap: var(--space-5);
+    gap: var(--space-3);
     width: 100%;
     container-type: inline-size;
 }
@@ -324,7 +324,7 @@
     gap: var(--space-3);
     min-width: 0;
     height: 100%;
-    padding: var(--space-4);
+    padding: var(--space-3);
     border: var(--border-width) solid var(--color-border-subtle);
     border-radius: var(--radius-md);
     background: var(--panel-bg);

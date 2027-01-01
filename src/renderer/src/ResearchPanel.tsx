@@ -82,7 +82,7 @@ export function ResearchPanel({active}: { active: boolean }) {
 
     return <div className="llm-settings">
         <div className="llm-panel">
-            <h3 className="llm-section-heading">旦挞</h3>
+            <h3 className="settings-panel-title">旦挞</h3>
             <div className="account-panel">
                 {settings?.campus.loggedIn && <div className="account-summary">
                     <div className="account-symbol"><Icon name="user"/></div>

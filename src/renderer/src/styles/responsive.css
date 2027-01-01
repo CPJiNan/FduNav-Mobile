@@ -171,10 +171,6 @@
         padding: var(--space-5);
     }
 
-    .app-shell .dashboard-grid .agenda-row {
-        padding-block: var(--space-3);
-    }
-
     .app-shell .dashboard-grid .dashboard-widget-heading {
         min-height: var(--space-12);
     }
@@ -234,7 +230,7 @@
 
     .app-shell .settings-page .settings-panel {
         display: block;
-        padding: var(--space-5) var(--space-6) calc(var(--dock-clearance) + var(--space-4));
+        padding: var(--space-5) var(--space-6);
     }
 
     .app-shell .settings-tab-chevron, .app-shell .settings-mobile-bar .settings-back-button {
@@ -289,10 +285,6 @@
     :where(.app-shell, .calendar-dialog) :is(.primary-button, .secondary-button, .text-button,
     .daily-action-btn, .settings-tab, .mail-row-open, .mailbox-nav-item, .chat-suggestions button):enabled:active {
         scale: .98;
-    }
-
-    .app-shell :is(.chat-drawer-backdrop, .mailbox-folder-backdrop) {
-        animation: backdrop-in var(--duration-normal) ease-out;
     }
 
     .app-shell .settings-panel > :not(.settings-mobile-bar) {
@@ -564,11 +556,6 @@
 
     .app-shell .daily-stat-head .icon {
         display: none;
-    }
-
-    .app-shell .todos-page .todo-row {
-        gap: var(--space-1);
-        padding-inline: 0;
     }
 
     .app-shell .todos-page .todo-due {

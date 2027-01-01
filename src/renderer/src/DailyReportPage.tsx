@@ -1,3 +1,4 @@
+import {useDisclosure} from './usePanelMotion'
 import {DailyHistory} from './DailyHistory'
 import {useBack} from './back'
 import {type ComponentProps, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react'
@@ -190,7 +191,15 @@ function matches(i: DailyItem, f: Filter) {
 function timeText(i: DailyItem) {
     if (i.allDay) return '全天'
     if (!i.time) return i.date ? '仅确定日期' : <>时间<br/>未定</>
-    return i.kind === 'todo' ? i.time + ' 前' : [i.time, i.end].filter(Boolean).join('–')
+    return [i.time, i.end].filter(Boolean).join('–')
+}
+
+function deadlineText(item: DailyItem, today: string) {
+    const date = item.date === today ? '今天' : item.date && item.date < today ? shortDateText(item.date) : ''
+    if (item.allDay) return [date, '全天'].filter(Boolean).join(' ')
+    if (item.time) return [date, item.time, '截止'].filter(Boolean).join(' ')
+    if (!item.date) return '时间未定'
+    return (date || '当天') + '截止'
 }
 
 function dayText(date: string) {
@@ -235,6 +244,7 @@ export function DailyReportPage({onMail}: { onMail: (m: MailItem) => void }) {
     const [history, setHistory] = useState(''), [view, setView] = useState<DailyView | null>(null)
     const [error, setError] = useState(''), [working, setWorking] = useState(false), [filter, setFilter] = useState<Filter>('全部')
     const [showIgnored, setIgnored] = useState(false), [saving, setSaving] = useState(false), [dialogError, setDialogError] = useState('')
+    const ignoredMotion = useDisclosure(showIgnored, 'expand')
     const [draft, setDraft] = useState<TodoInput | null>(null), [event, setEvent] = useState<CalendarEventInput | null>(null)
     const [selected, select] = useState<DailyItem | null>(null)
     const [highlightedId, setHighlightedId] = useState('')
@@ -392,11 +402,25 @@ export function DailyReportPage({onMail}: { onMail: (m: MailItem) => void }) {
             completed && 'is-completed',
             i.kind === 'news' && 'is-news',
             i.kind === 'event' && 'is-event',
+            i.kind === 'todo' && 'is-task',
             highlightedId === i.id && 'is-highlighted'
         ].filter(Boolean).join(' ')
 
         return <article className={rowClass} key={i.id} id={'daily-' + i.id}>
-            <div className="daily-time">
+            {todo && <button type="button" className="daily-todo-check"
+                             aria-pressed={completed}
+                             disabled={!!history}
+                             aria-label={`${completed ? '标记为待完成' : '标记为已完成'}：${i.title}`}
+                             title={completed ? '标记为待完成' : '标记为已完成'}
+                             onClick={() => void act(async () => {
+                                 unwrap(await window.fdunav?.host.todos?.save({...todo, completed: !completed}))
+                             })}>
+                <Icon name="check"/>
+            </button>}
+            {i.kind === 'todo' && !todo && <span className="daily-task-marker" aria-hidden="true">
+                <Icon name={pending ? 'sparkles' : 'todo'}/>
+            </span>}
+            {i.kind !== 'todo' && <div className="daily-time">
                 {i.kind === 'news'
                     ? <strong>{i.date ? shortDateText(i.date) : '动态'}</strong>
                     : <>
@@ -405,30 +429,23 @@ export function DailyReportPage({onMail}: { onMail: (m: MailItem) => void }) {
                             ? <><strong>{i.time}</strong><span className="daily-time-end">{i.end}</span></>
                             : <strong>{timeText(i)}</strong>}
                     </>}
-            </div>
+            </div>}
             <div className="daily-row-main">
                 <div className="daily-row-title">
-                    {todo && <button type="button" className="daily-todo-check"
-                                     aria-pressed={completed}
-                                     disabled={!!history}
-                                     aria-label={`${completed ? '标记为待完成' : '标记为已完成'}：${i.title}`}
-                                     title={completed ? '标记为待完成' : '标记为已完成'}
-                                     onClick={() => void act(async () => {
-                                         unwrap(await window.fdunav?.host.todos?.save({...todo, completed: !completed}))
-                                     })}>
-                        <Icon name="check"/>
-                    </button>}
                     <strong className="daily-item-title">{i.title}</strong>
                     <span className="daily-badges">
                         {pending && <b className="daily-badge is-pending">待确认</b>}
-                        {overdue && <b className="daily-badge is-overdue">逾期</b>}
                         {i.conflict && <b className="daily-badge is-warning">时间冲突</b>}
                         {i.sourceConflict && <b className="daily-badge is-warning">来源时间不同</b>}
                     </span>
                 </div>
                 <div className="daily-meta">
-                    {i.kind !== 'event' &&
-                        <span className="daily-kind-label"><Icon name={kind.icon}/>{kind.label}</span>}
+                    {i.kind === 'todo' && <span className="daily-deadline">
+                        <Icon name="calendar"/>
+                        {overdue && <span className="sr-only">已逾期</span>}
+                        {deadlineText(i, today)}
+                    </span>}
+                    {i.kind === 'news' && <span className="daily-kind-label"><Icon name={kind.icon}/>{kind.label}</span>}
                     {i.place && <span className="daily-place"><Icon name="map-pin"/>{i.place}</span>}
                     {sources.length > 0 && <span className="daily-sources">
                         {sources.map(label => <span key={label} className="daily-source-tag">{label}</span>)}
@@ -447,7 +464,7 @@ export function DailyReportPage({onMail}: { onMail: (m: MailItem) => void }) {
                     </div>
                 </details>}
                 <div className="daily-actions">
-                    {!history && pending && <button type="button" className="daily-action-btn"
+                    {!history && pending && <button type="button" className="daily-action-btn daily-add"
                                                     onClick={() => {
                                                         edit(i);
                                                     }}>
@@ -470,18 +487,16 @@ export function DailyReportPage({onMail}: { onMail: (m: MailItem) => void }) {
                                                 })}>
                         <Icon name="external"/>查看作业
                     </button>}
-                    {!history && !pending && i.todo && <button type="button" className="daily-action-btn"
-                                                               onClick={() => {
-                                                                   edit(i);
-                                                               }}>
-                        <Icon name="pencil"/>编辑
-                    </button>}
                     {!history && pending && <button type="button" className="daily-action-btn is-ghost"
                                                     onClick={() => void decide(i, 'ignored')}>
                         忽略
                     </button>}
                 </div>
             </div>
+            {!history && !pending && todo && <button type="button" className="daily-edit-todo"
+                aria-label={'编辑待办：' + i.title} onClick={() => edit(i)}>
+                <Icon name="pencil"/>
+            </button>}
             {!history && !pending && i.event && <button type="button" className="daily-edit-event"
                                                         aria-label={'编辑日程：' + i.title} onClick={() => edit(i)}>
                 <Icon name="pencil"/>
@@ -782,7 +797,7 @@ export function DailyReportPage({onMail}: { onMail: (m: MailItem) => void }) {
                 <span>已忽略事项</span>
                 <span className="daily-count-pill">{view.ignored.length}</span>
             </button>
-            {showIgnored && <div className="daily-ignored-list">
+            {ignoredMotion.shown && <div {...ignoredMotion.props} className="daily-ignored-list">
                 {view.ignored.map(i => <div className="daily-ignored-row" key={i.id}>
                     <div className="daily-ignored-info">
                         {i.date && <time dateTime={i.date}>{i.date}</time>}

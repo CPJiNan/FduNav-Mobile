@@ -1,3 +1,4 @@
+import {usePanelMotion} from './usePanelMotion'
 import {navigate as transitionPage} from './motion'
 import {useBack} from './back'
 import {type ComponentProps, useCallback, useEffect, useMemo, useRef, useState} from 'react'
@@ -84,7 +85,9 @@ export function MailboxPage({initialMail = null, onInitialMailOpened, onSettings
         name: string;
         type: string
     } | null>(null)
-    const [mobileFolders, setMobileFolders] = useState(false)
+    const [foldersRequested, setMobileFolders] = useState(false)
+    const foldersDrawer = usePanelMotion(foldersRequested || null, 'left', ':scope > .mailbox-sidebar')
+    const mobileFolders = !!foldersDrawer.shown
     const [folderError, setFolderError] = useState('')
     const [draftSource, setDraftSource] = useState<'local' | 'server'>('server')
     const localDrafts = view === 'drafts' && draftSource === 'local' && !folder
@@ -452,7 +455,11 @@ export function MailboxPage({initialMail = null, onInitialMailOpened, onSettings
         nodes: mailFolderTree(resolvedFolders.filter(value => value.accountId === account.id))
     })).filter(group => group.nodes.length)
     const serverDraft = !!message && ((view === 'drafts' && !localDrafts) || resolvedFolders.some(value => isMailDraftFolder(value) && value.accountId === message.accountId && value.path === message.folder))
-    const folderLabel = (item: MailItem) => {
+    const rowContext = (item: MailItem) => {
+        if (!accountId && accounts.length > 1) {
+            return accounts.find(account => account.id === item.accountId)?.label || item.accountAddress
+        }
+        if (folder || (view !== 'all' && view !== 'starred')) return null
         const source = resolvedFolders.find(value => value.accountId === item.accountId && value.path === item.folder)
         return views.find(value => value.id === source?.role)?.label ?? source?.name ?? item.folder
     }
@@ -476,7 +483,7 @@ export function MailboxPage({initialMail = null, onInitialMailOpened, onSettings
     return <div
         className={'mailbox-workspace' + (selected ? ' has-selection' : '') + (mobileFolders ? ' show-folders' : '')}>
         {mobileFolders &&
-            <button type="button" className="mailbox-folder-backdrop" aria-label="关闭文件夹" tabIndex={-1}
+            <button ref={foldersDrawer.ref} type="button" className="mailbox-folder-backdrop" aria-label="关闭文件夹" tabIndex={-1}
                     onClick={() => {
                         setMobileFolders(false);
                     }}/>}
@@ -655,13 +662,18 @@ export function MailboxPage({initialMail = null, onInitialMailOpened, onSettings
                             onClick={() => transitionPage(() => {
                                 setSelected(item.id);
                                 setMobileFolders(false)
-                            }, 'forward')}><span className="mail-row-top"><strong>{!item.read &&
-                        <span className="mail-unread-dot"
-                              aria-label="未读"/>}{item.from.split('<')[0].trim() || item.fromAddress || '未知发件人'}</strong><time
-                        dateTime={item.receivedAt ?? undefined}>{timestamp(item.receivedAt)}</time></span>
-                        <span className="mail-row-subject">{item.subject}</span><span
-                            className="mail-row-bottom"><span>{!accountId ? accounts.find(account => account.id === item.accountId)?.label ?? item.accountAddress : folderLabel(item)}</span>{item.hasAttachments &&
-                            <span title="有附件"><Icon name="attachment"/></span>}</span></button>
+                            }, 'forward')}>
+                        <span className="mail-row-top">
+                            {!item.read && <span className="mail-unread-dot" aria-label="未读"/>}
+                            <strong>{item.from.split('<')[0].trim() || item.fromAddress || '未知发件人'}</strong>
+                            {item.hasAttachments && <span className="mail-row-attachment" role="img" aria-label="有附件">
+                                <Icon name="attachment"/>
+                            </span>}
+                            <time dateTime={item.receivedAt ?? undefined}>{timestamp(item.receivedAt)}</time>
+                        </span>
+                        <span className="mail-row-subject">{item.subject || '（无主题）'}</span>
+                        <span className="mail-row-bottom">{rowContext(item)}</span>
+                    </button>
                     {view !== 'drafts' &&
                         <MailAction icon="star" label={item.starred ? '取消收藏' : '收藏邮件'} active={item.starred}
                                     disabled={!!busy} onClick={() => void flags(item, {starred: !item.starred})}/>}

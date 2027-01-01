@@ -123,7 +123,7 @@ export function SourcesPanel({active}: { active: boolean }) {
                                     disabled={!active || busy || !api}
                                     onMove={to => void move(source.id, visibleSources[to].id, to > index)}/>
                 <div className="source-info"><strong>{source.name}</strong><span
-                    className="source-url">{source.url}</span>
+                    className="source-url" title={source.url}>{source.url}</span>
                     {source.lastError && <span className="source-status source-failed">{source.lastError}</span>}
                 </div>
                 <label className="source-enabled">

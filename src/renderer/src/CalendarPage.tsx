@@ -1,3 +1,4 @@
+import {useDisclosure} from './usePanelMotion'
 import {type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState} from 'react'
 import {dateAfter, type Timetable} from '../../shared/timetable'
 import {useBack} from './back'
@@ -41,6 +42,7 @@ export function CalendarPage({initialView = 'week'}: { initialView?: CalendarVie
         item: CalendarOccurrence | null; create: boolean; date: string; startMinute: number
     } | null>(null)
     const [settingsOpen, setSettingsOpen] = useState(false)
+    const settingsMotion = useDisclosure(settingsOpen, 'expand')
     useBack(() => {
         if (!settingsOpen) return false
         setSettingsOpen(false)
@@ -291,7 +293,7 @@ export function CalendarPage({initialView = 'week'}: { initialView?: CalendarVie
                         }}><Icon name="plus"/></button>
             </div>
         </div>
-        {settingsOpen && <div className="calendar-settings">
+        {settingsMotion.shown && <div {...settingsMotion.props} className="calendar-settings">
             {!!timetable?.semesters.length &&
                 <label>学期<select aria-label="学期" value={timetable.semesterId} disabled={busy}
                                    onChange={event => void loadTimetable(true, event.target.value, true)}>

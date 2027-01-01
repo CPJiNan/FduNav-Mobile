@@ -26,11 +26,30 @@
 }
 
 .dashboard-page .dashboard-header {
-    display: grid;
-    grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto;
-    margin: 0;
-    padding: var(--space-3) var(--home-gutter);
-    color: var(--color-text-primary);
+    position: relative;
+    isolation: isolate;
+    min-height: clamp(10rem, 42cqw, min(26rem, 39dvh));
+    margin-bottom: calc(-1 * var(--space-4));
+    padding: var(--space-4) var(--home-gutter) var(--space-6);
+    color: var(--campus-ink);
+    background: var(--campus-sky) url('./campus-day.webp') 62% 46% / cover no-repeat;
+}
+
+.dashboard-header::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: url('./campus-night.webp') center / cover no-repeat;
+    background-position: inherit;
+    opacity: 0;
+    transition: opacity var(--duration-page) var(--ease-page);
+}
+
+:root[data-theme="dark"] .dashboard-header::before { opacity: 1; }
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .dashboard-header::before { opacity: 1; }
 }
 
 .dashboard-page .dashboard-grid {
@@ -59,7 +78,7 @@
 
     .dashboard-intro time {
         font-size: .75rem;
-        color: var(--color-text-secondary);
+        color: var(--campus-caption);
         gap: var(--space-1);
     }
 
@@ -68,7 +87,7 @@
     }
 
     .dashboard-intro .term-week::before {
-        background: var(--color-text-secondary);
+        background: var(--campus-caption);
     }
 
     .dashboard-intro .greeting-line {
@@ -78,26 +97,29 @@
 
     .dashboard-intro .day-weather {
         font-weight: var(--font-weight-semibold);
-        color: var(--color-text-secondary);
+        color: var(--campus-caption);
         min-height: var(--size-touch-target);
         font-size: var(--font-size-caption);
         margin-bottom: calc(-1 * var(--space-2));
     }
 
     .dashboard-intro .day-weather .dashboard-weather-glyph {
-        color: var(--color-text-secondary);
+        color: var(--campus-caption);
         width: 1.05rem;
     }
 
     .dashboard-page .dashboard-header .dashboard-actions {
         flex-direction: column;
-        align-self: center;
+        position: absolute;
+        top: var(--space-2);
+        right: var(--space-2);
+        align-self: start;
         margin: 0;
     }
 
     .dashboard-page .dashboard-actions .icon-button {
         position: relative;
-        color: var(--color-text-primary);
+        color: var(--campus-ink);
         isolation: isolate;
     }
 
@@ -107,7 +129,9 @@
         inset: .25rem;
         border-radius: 50%;
         z-index: -1;
-        background: var(--color-bg-surface);
+        background: var(--campus-control);
+        -webkit-backdrop-filter: blur(var(--space-2));
+        backdrop-filter: blur(var(--space-2));
     }
 
     .dashboard-page .dashboard-grid {
@@ -246,8 +270,6 @@
         bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
         background: transparent;
         box-shadow: none;
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
     }
 
     .campus-tabs, .app-shell .app-rail > .rail-button {
@@ -262,6 +284,16 @@
         flex: 1;
         align-items: center;
         padding: .3125rem;
+        position: relative;
+    }
+
+    .campus-tabs::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        border-radius: inherit;
+        clip-path: inset(0 round var(--radius-full));
         background: var(--color-bg-glass);
         -webkit-backdrop-filter: saturate(150%) blur(22px);
         backdrop-filter: saturate(150%) blur(22px);
@@ -555,7 +587,8 @@
     }
 
     .settings-layout .settings-tab {
-        min-height: 3.5rem;
+        min-height: var(--space-12);
+        padding-block: var(--space-2);
         font-weight: 550;
     }
 

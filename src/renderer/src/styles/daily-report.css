@@ -223,7 +223,7 @@
 .daily-card {
     display: grid;
     align-content: start;
-    gap: var(--space-4);
+    gap: var(--space-3);
 }
 
 .daily-card-head {
@@ -802,13 +802,6 @@
     border-color: color-mix(in srgb, var(--color-warning) 45%, var(--color-border-subtle));
 }
 
-.daily-badge.is-overdue {
-    color: var(--color-danger);
-    background: var(--panel-bg);
-    border-color: color-mix(in srgb, var(--color-danger) 45%, var(--color-border-subtle));
-}
-
-
 .daily-meta {
     display: flex;
     align-items: center;
@@ -1201,7 +1194,7 @@
 .daily-source-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-3);
+    gap: var(--space-2);
 }
 
 .daily-source-card {
@@ -1210,8 +1203,8 @@
     align-items: center;
     gap: var(--space-3);
     min-width: 0;
-    min-height: 3.375rem;
-    padding: var(--space-3) var(--space-4);
+    min-height: var(--space-12);
+    padding: var(--space-2) var(--space-3);
     border: var(--border-width) solid var(--color-border-subtle);
     border-radius: var(--radius-md);
     background: var(--panel-bg);
@@ -1509,7 +1502,7 @@
     overflow-wrap: anywhere;
 }
 
-.daily-edit-event {
+.daily-edit-event, .daily-edit-todo {
     display: grid;
     place-items: center;
     width: var(--size-touch-target);
@@ -1521,12 +1514,12 @@
     margin-right: calc(-1 * var(--space-2));
 }
 
-.daily-edit-event .icon {
+:is(.daily-edit-event, .daily-edit-todo) .icon {
     width: var(--space-4);
     height: var(--space-4);
 }
 
-.daily-edit-event:is(:hover, :focus-visible) {
+:is(.daily-edit-event, .daily-edit-todo):is(:hover, :focus-visible) {
     background: var(--brand-soft);
 }
 
@@ -1544,4 +1537,107 @@
     .daily-history-select {
         padding-inline: var(--space-3);
     }
+}
+
+.daily-page .daily-row.is-task {
+    grid-template-columns: var(--space-6) minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-2);
+    row-gap: var(--space-1);
+    padding: var(--space-3);
+}
+
+.is-task .daily-todo-check, .daily-task-marker {
+    grid-area: 1 / 1;
+    justify-self: center;
+}
+
+.daily-task-marker {
+    display: grid;
+    place-items: center;
+    color: var(--brand-ink);
+}
+
+.daily-task-marker .icon { width: var(--space-5); height: var(--space-5); }
+.is-task .daily-row-main { display: contents; }
+
+.is-task .daily-row-title {
+    grid-area: 1 / 2 / 2 / -1;
+    min-width: 0;
+    gap: var(--space-1) var(--space-2);
+    min-height: var(--space-6);
+}
+
+.is-task:has(.daily-edit-todo) .daily-row-title { grid-column-end: 3; }
+.is-task .daily-item-title { min-width: 0; overflow-wrap: anywhere; }
+
+.is-task .daily-badge.is-pending {
+    color: var(--brand-ink);
+    background: var(--brand-soft);
+    border-color: transparent;
+    font-weight: var(--font-weight-medium);
+}
+
+.is-task .daily-meta {
+    grid-area: 2 / 2 / 3 / -1;
+    gap: var(--space-1) var(--space-2);
+}
+
+.is-task:has(.daily-edit-todo) .daily-meta { grid-column-end: 3; }
+
+.daily-deadline {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-secondary);
+}
+
+.daily-deadline .icon { width: var(--font-size-caption); height: var(--font-size-caption); }
+.is-overdue .daily-deadline { color: var(--color-overdue); }
+
+.is-task .daily-source-tag {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    color: var(--color-text-secondary);
+}
+
+.daily-edit-todo { grid-area: 1 / 3 / 3 / 4; }
+.is-task :is(.daily-row-advice, .daily-evidence) { grid-column: 2 / -1; }
+
+.is-task .daily-actions {
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: var(--space-1);
+    padding-top: var(--space-2);
+}
+
+.is-task .daily-action-btn {
+    min-height: var(--size-control-md);
+    padding-inline: var(--space-2);
+    border: 0;
+    border-radius: var(--radius-sm);
+    color: var(--color-text-secondary);
+    background: transparent;
+    overflow-wrap: anywhere;
+}
+
+.is-task .daily-action-btn.daily-add { background: var(--brand-soft); color: var(--brand-ink); }
+.is-task .daily-action-btn.is-ghost { margin-left: auto; }
+
+@container (max-width: 22rem) {
+    .daily-page .daily-row.is-task { padding-inline: var(--space-2); }
+    .is-task .daily-action-btn { padding-inline: var(--space-1); }
+}
+
+@container (min-width: 40rem) {
+    .daily-page .is-task.is-pending .daily-actions {
+        grid-area: 1 / 3 / 3 / 4;
+        max-width: 16rem;
+        justify-content: end;
+        padding: 0;
+    }
+    .daily-page .is-task.is-pending :is(.daily-row-title, .daily-meta) { grid-column-end: 3; }
+    .is-task.is-pending .daily-action-btn.is-ghost { margin-left: 0; }
 }

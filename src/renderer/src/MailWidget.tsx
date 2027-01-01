@@ -19,7 +19,8 @@ function mailTime(value: string) {
     return date.toLocaleDateString('zh-CN', {month: 'numeric', day: 'numeric'})
 }
 
-export function MailWidget({refreshVersion, onOpenMail, onOpenMailbox}: {
+export function MailWidget({refreshVersion, onOpenMail, onOpenMailbox, limit}: {
+    limit: number;
     refreshVersion: number;
     onOpenMail: (item: MailItem) => void;
     onOpenMailbox: () => void
@@ -98,7 +99,7 @@ export function MailWidget({refreshVersion, onOpenMail, onOpenMailbox}: {
         {overview?.configured && !items.length && failures > 0 &&
             <p className="dashboard-error" role="alert">{overview.errors[0].message}</p>}
         {items.length > 0 && <ul>
-            {items.map(item => <DashboardMessage key={item.id} sender={senderName(item.from)}
+            {items.slice(0, limit).map(item => <DashboardMessage key={item.id} sender={senderName(item.from)}
                                                  title={item.subject} date={item.receivedAt ?? ''}
                                                  timestamp={item.receivedAt ? mailTime(item.receivedAt) : ''}
                                                  unread={!item.read} attachment={item.hasAttachments}

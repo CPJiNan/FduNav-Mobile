@@ -1,7 +1,10 @@
 import React, {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react'
 import {
+    AccessibilityInfo,
+    Animated,
     AppState,
     BackHandler,
+    Easing,
     KeyboardAvoidingView,
     PanResponder,
     Platform,
@@ -9,6 +12,7 @@ import {
     StatusBar,
     StyleSheet,
     Text,
+    useAnimatedValue,
     useColorScheme,
     View
 } from 'react-native'
@@ -131,6 +135,43 @@ function Shell() {
     const pendingBack = useRef(null)
     const browser = useRef()
     const reading = useRef()
+    const readerMotion = useAnimatedValue(0)
+    const reduceMotion = useRef(false)
+    useEffect(() => {
+        let active = true
+        void AccessibilityInfo.isReduceMotionEnabled().then(enabled => {
+            if (active) reduceMotion.current = enabled
+        })
+        const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', enabled => {
+            reduceMotion.current = enabled
+        })
+        return () => {
+            active = false
+            subscription.remove()
+        }
+    }, [])
+
+    useLayoutEffect(() => {
+        if (!page?.visible) return
+        renderer.current?.injectJavaScript("document.documentElement.setAttribute('data-reader-open', '');true;")
+        return () => {
+            renderer.current?.injectJavaScript("document.documentElement.removeAttribute('data-reader-open');true;")
+        }
+    }, [page?.visible])
+
+    useLayoutEffect(() => {
+        readerMotion.setValue(0)
+        if (!page?.visible) return
+        if (reduceMotion.current) {
+            readerMotion.setValue(1)
+            return
+        }
+        const enter = Animated.timing(readerMotion, {
+            toValue: 1, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: true
+        })
+        enter.start()
+        return () => enter.stop()
+    }, [page?.id, page?.visible, readerMotion])
     const evaluating = useRef(new Map())
     const seen = useRef(new Set())
     const writes = useRef(Promise.resolve())
@@ -160,7 +201,21 @@ function Shell() {
     }, [connection, ready])
 
     const close = () => {
-        if (reading.current) void event('browser', {id: reading.current.id, action: 'close'})
+        const current = reading.current
+        if (!current || current.closing) return
+        current.closing = true
+        const finish = () => {
+            if (reading.current !== current) return
+            void event('browser', {id: current.id, action: 'close'}).catch(() => {
+                if (reading.current !== current) return
+                current.closing = false
+                readerMotion.setValue(1)
+            })
+        }
+        if (!current.visible || reduceMotion.current) return finish()
+        Animated.timing(readerMotion, {
+            toValue: 0, duration: 180, easing: Easing.in(Easing.quad), useNativeDriver: true
+        }).start(finish)
     }
     useEffect(() => {
         if (connection && layout) void event('layout', layout)
@@ -319,8 +374,11 @@ function Shell() {
                 {connection && widgets.map(item => <Widget key={item.id} item={item} origin={connection.origin}/>)}
                 <LaunchLogo palette={palette} ready={ready}/>
             </View>}
-            {page && <View pointerEvents={page.visible ? 'auto' : 'none'} style={[StyleSheet.absoluteFill,
-                {backgroundColor: palette.bg, opacity: page.visible ? 1 : 0, zIndex: page.visible ? 3 : -1}]}>
+            {page && <Animated.View pointerEvents={page.visible ? 'auto' : 'none'} style={[StyleSheet.absoluteFill,
+                {
+                    backgroundColor: palette.bg, opacity: page.visible ? readerMotion : 0, zIndex: page.visible ? 3 : -1,
+                    transform: [{translateY: readerMotion.interpolate({inputRange: [0, 1], outputRange: [24, 0]})}]
+                }]}>
                 <View style={styles.bar}>
                     <Text numberOfLines={1} style={[styles.fill, {color: palette.text}]}>{page.title}</Text>
                     <Pressable accessibilityRole="button" accessibilityLabel="关闭窗口" onPress={close}
@@ -364,7 +422,7 @@ function Shell() {
                              } catch {
                              }
                          }}/>
-            </View>}
+            </Animated.View>}
         </KeyboardAvoidingView>
     </SafeAreaView>
 }

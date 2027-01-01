@@ -1,5 +1,6 @@
 const transient = '[data-motion-copy]'
 const isolated = '[data-local-motion], [data-private-balance], .dashboard-skeleton, input, textarea, select, option, [contenteditable=true], .campus-switch, .forecast-days, .forecast-scene, .forecast-note, .library-detail, .sky, [data-widget-motion], .is-dragging, .is-leaving, .sr-only'
+const drawerParts = '[data-disclosure], .chat-history, .chat-trace, .chat-drawer-backdrop, .mailbox-folder-backdrop, .summary-queue-backdrop, .summary-queue-panel'
 const layoutItems = 'li, .dashboard-widget, .notice-row, .mail-row, .todo-row, .daily-item, [role=listitem]'
 const visibleSelector = layoutItems + ', .rail-unread-dot, .message-unread, .daily-badge, .summary-queue-count, .calendar-loading, .save-status, .chat-status, .dashboard-widget-editor, .widget-remove'
 const timing = {duration: 190, easing: 'cubic-bezier(.22,.75,.25,1)'}
@@ -174,7 +175,7 @@ export function installElementMotion() {
         }
         for (const node of added) {
             if (!node.isConnected || removed.has(node) || nested(node, added) || node.closest(isolated) ||
-                node.matches('dialog, .summary-queue-panel, .app-shell, .app-rail')) continue
+                node.matches('dialog, .app-shell, .app-rail, ' + drawerParts)) continue
             if (node instanceof HTMLDetailsElement && node.open) {
                 added.delete(node)
                 for (const child of node.children) if (child instanceof HTMLElement && child.tagName !== 'SUMMARY') motions.set(child, enters)
@@ -184,7 +185,7 @@ export function installElementMotion() {
             if (!node.isConnected || node.closest(isolated + ', [data-streaming=true]') || added.has(node) || nested(node, added) || running.has(node)) continue
             const rect = boxes.get(node)
             if (text && rect && text !== node.textContent && !node.childElementCount) exits.set(node, {rect, text})
-            if (node.matches('button, [role=tab], [role=option], .settings-page, .mailbox-workspace, .chat-workspace')) {
+            if (node.matches('button, [role=tab], [role=option]')) {
                 motions.set(node, [{scale: '.97'}, {scale: '1'}])
             } else if (!node.childElementCount || node.matches('small, time, strong, .icon, [role=status], [role=alert]')) {
                 motions.set(node, changes)
