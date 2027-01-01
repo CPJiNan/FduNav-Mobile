@@ -118,19 +118,19 @@
 
 .preference-save-row {
     justify-content: flex-end;
-    margin: var(--space-6) 0 0;
-    padding-top: var(--space-4);
+    margin: var(--space-4) 0 0;
+    padding-top: var(--space-3);
     border-top: var(--border-width) solid var(--color-border-subtle);
 }
 
 @media (max-width: 760px) {
     .preference-profile .preference-field {
-        grid-template-columns: 4rem minmax(0, 1fr);
+        grid-template-columns: 5rem minmax(0, 1fr);
         column-gap: var(--space-2);
     }
 }
 
-@media screen {
+@media (max-width: 379px) {
     .preference-profile .preference-field {
         grid-template-columns: minmax(0, 1fr);
         gap: var(--space-1);
@@ -139,8 +139,8 @@
     .preference-profile .preference-error {
         grid-column: 1;
     }
+}
 
-    .preference-save-row button {
-        width: 100%;
-    }
+.preference-save-row button {
+    width: 100%;
 }

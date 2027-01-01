@@ -1,5 +1,7 @@
 @media screen {
     .app-shell .app-rail {
+        -webkit-user-select: none;
+        user-select: none;
         --tool-diameter: 3.625rem;
         --tool-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
         --tool-span: min(29rem, 100vw - var(--space-10));
@@ -51,7 +53,8 @@
         pointer-events: none;
     }
 
-    .app-rail:has(.more-sheet[open]) > :is(.campus-tabs, .rail-button) {
+    .app-rail:has(.more-sheet[open]:not([data-closing])) > .campus-tabs,
+    .app-rail:has(.more-sheet[open]) > .rail-button {
         opacity: 0;
         pointer-events: none;
     }
@@ -334,55 +337,63 @@
     }
     @media (prefers-reduced-motion: no-preference) {
         .app-rail + .workspace-shell {
-            transition: filter var(--duration-normal) ease, opacity var(--duration-normal) ease;
+            transition: filter 160ms ease, opacity 160ms ease;
         }
 
         .app-rail > .campus-tabs {
-            transition: opacity var(--duration-fast) ease;
+            transition: opacity 100ms ease;
         }
 
         .app-rail .more-sheet[open] :is(.tool-services .rail-button, .tool-footer .rail-button, .tool-settings, .tool-shortcuts) {
-            animation: float-tool 330ms var(--tool-spring) both;
+            animation: float-tool 195ms var(--tool-spring) both;
         }
 
         .app-rail .more-sheet[open] .tool-services .rail-button:nth-child(2) {
-            animation-delay: 35ms;
+            animation-delay: 16ms;
         }
 
         .app-rail .more-sheet[open] .tool-services .rail-button:nth-child(n+3) {
-            animation-delay: 70ms;
+            animation-delay: 32ms;
         }
 
         .app-rail .more-sheet[open] :is(.tool-settings, .tool-shortcuts) {
-            animation-delay: 85ms;
+            animation-delay: 30ms;
         }
 
         .app-rail .more-sheet[open] .tool-footer .rail-button {
-            animation-delay: 120ms;
+            animation-delay: 20ms;
         }
 
         .more-sheet[open] .tool-dismiss .campus-icon {
-            animation: tool-symbol-out 150ms ease-in both;
+            animation: tool-symbol-out 85ms ease-out both;
         }
 
         .more-sheet[open] .tool-dismiss span {
-            animation: tool-cross-in 300ms 90ms var(--tool-spring) both;
+            animation: tool-cross-in 165ms 25ms var(--tool-spring) both;
         }
 
         .more-sheet[open] .tool-dismiss span::after {
-            animation: tool-cross-arm 180ms 180ms var(--tool-spring) both;
+            animation: tool-cross-arm 90ms 85ms var(--tool-spring) both;
         }
 
         .more-sheet[open][data-closing] .tool-dismiss .campus-icon {
-            animation: tool-symbol-out 130ms 70ms ease-out reverse both;
+            animation: tool-symbol-return 100ms 40ms ease-out both;
         }
 
         .more-sheet[open][data-closing] .tool-dismiss span {
-            animation: tool-cross-in 160ms ease-in reverse both;
+            animation: tool-cross-return 85ms ease-in both;
         }
 
-        .app-rail .more-sheet[open][data-closing] :is(.more-content, .tool-footer .rail-button) {
-            animation: hide-tools var(--duration-normal) ease-in both;
+        .app-rail .more-sheet[open][data-closing] .more-content {
+            animation: hide-tools 150ms ease-out both;
+        }
+
+        .app-rail .more-sheet[open][data-closing] .tool-footer .rail-button {
+            animation: hide-tools 80ms ease-out both;
+        }
+
+        .app-rail:has(.more-sheet[data-closing]) > .campus-tabs {
+            transition-delay: 75ms;
         }
     }
 }
@@ -390,7 +401,7 @@
 @keyframes float-tool {
     from {
         opacity: 0;
-        transform: translateY(var(--space-8)) scale(.97);
+        transform: translateY(var(--space-5)) scale(.98);
     }
     70% {
         opacity: 1;
@@ -434,4 +445,13 @@
     to {
         transform: rotate(90deg);
     }
+}
+
+@keyframes tool-symbol-return {
+    from { opacity: 0; transform: rotate(35deg) scale(.45); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes tool-cross-return {
+    to { opacity: 0; transform: rotate(0) scale(.5); }
 }

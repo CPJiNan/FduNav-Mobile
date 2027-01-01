@@ -337,7 +337,7 @@ export function AppWithSetup({
         const sheet = more.current
         if (!sheet?.open || sheet.dataset.closing) return
         sheet.dataset.closing = 'true'
-        const exit = sheet.getAnimations?.({subtree: true}).find(animation =>
+        const exit = sheet.querySelector('.more-content')?.getAnimations?.().find(animation =>
             'animationName' in animation && animation.animationName === 'hide-tools')
         if (exit) await exit.finished.catch(() => {
         })
@@ -362,9 +362,10 @@ export function AppWithSetup({
                        aria-label={unread ? `${config.label}，有未读消息` : config.label}
                        title={unread ? `${config.label}（有未读消息）` : config.label}
                        aria-current={active ? 'page' : undefined}
-                       onClick={() => chooseTool(() => {
-                           openPage(item.id);
-                       })}>
+                       onClick={() => {
+                           if (active) void closeTools()
+                           else chooseTool(() => openPage(item.id))
+                       }}>
             <span className="rail-notice-icon">
                 <CampusIcon name={config.icon}/>
                 {unread && <span className="rail-unread-dot" aria-hidden="true"/>}

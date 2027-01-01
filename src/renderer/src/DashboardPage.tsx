@@ -4,15 +4,16 @@ import {
     defaultLayout,
     readDashboardLayout,
     rowMinimum,
+    tabletGridWidth,
     type WidgetId,
     type WidgetSize
 } from '../../shared/dashboard-layout'
-import {GuanghuaTowers} from './CampusArtwork'
+import './styles/campus-art.css'
 import {useBack} from './back'
-import {SizeHandle} from './SizeHandle'
+import {animateResize, SizeHandle} from './SizeHandle'
 import {widgetNames} from './widgetNames'
 import {argv, ipcRenderer} from '../../preload/mobile'
-import {type ReactNode, useEffect, useLayoutEffect, useRef, useState} from 'react'
+import {type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState} from 'react'
 import {createPortal, flushSync} from 'react-dom'
 import type {Result} from '../../shared/accounts'
 import type {Notice, NoticeList} from '../../shared/notices'
@@ -82,10 +83,10 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
     const [refreshing, setRefreshing] = useState(false)
     const [configuration, setLayout] = useState(currentLayout ?? initialLayout)
     const grid = useRef<HTMLDivElement>(null)
-    const [wideScreen, setWideScreen] = useState(false)
+    const [tablet, setTablet] = useState(false)
     useLayoutEffect(() => {
         const element = grid.current!
-        const observer = new ResizeObserver(([entry]) => setWideScreen(entry.contentRect.width >= 840))
+        const observer = new ResizeObserver(([entry]) => setTablet(entry.contentRect.width >= tabletGridWidth))
         observer.observe(element)
         return () => observer.disconnect()
     }, [])
@@ -172,9 +173,16 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
         })
     }
 
-    function resize(id: WidgetId, size: WidgetSize) {
-        if (sizes[id]?.columns === size.columns && sizes[id]?.rows === size.rows) return
-        saveLayout({order: layout, sizes: {...sizes, [id]: size}})
+    function restoreLayout(previous: DashboardLayout, undo = false) {
+        if (!grid.current) return
+        animateResize(grid.current, () => saveLayout(previous, undo))
+    }
+
+    function resize(id: WidgetId, size?: WidgetSize) {
+        const next = {...sizes}
+        if (size) next[id] = size
+        else delete next[id]
+        saveLayout({order: layout, sizes: next})
     }
 
     function reordered(id: WidgetId, to: number) {
@@ -267,10 +275,13 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
     const greeting = hour < 5 ? '夜深了' : hour < 11 ? '早上好' : hour < 14 ? '中午好' : hour < 18 ? '下午好' : '晚上好'
     const agenda = calendarOccurrences(timetable.data, events.data, today, today)
     const gridOrder = dragOrder ?? layout
-    const spans = dashboardSizes({order: gridOrder, sizes}, wideScreen)
+    const spans = dashboardSizes({order: gridOrder, sizes}, tablet)
+    const freeLayout = tablet && layout.some(id => sizes[id]?.tablet)
+    const customized = layout.length !== defaultLayout.length || layout.some((id, index) => id !== defaultLayout[index]) ||
+        Object.keys(sizes).length > 0
     const pending = todos.data.filter(item => !item.completed).sort((a, b) =>
         (a.dueDate || '9999').localeCompare(b.dueDate || '9999') || a.dueTime.localeCompare(b.dueTime))
-    const wideTodos = spans.todos.columns === 2 && spans.todos.rows === 1
+    const wideTodos = spans.todos.columns === 2
     const completed = todos.data.length - pending.length
     const isRelevant = (notice: Notice) => notice.relevance === 'related' || notice.relevance === 'maybe'
     const latest = [...notices.data.items].sort((a, b) =>
@@ -286,7 +297,7 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
                                     setWeatherCampus(id)
                                     setWeatherPeriod(0)
                                 }}/>,
-        mail: <MailWidget refreshVersion={widgetRefresh} onOpenMail={onOpenMail}
+        mail: <MailWidget limit={spans.mail.rows === 3 ? 5 : 3} refreshVersion={widgetRefresh} onOpenMail={onOpenMail}
                           onOpenMailbox={() => {
                               onNavigate('mail');
                           }}/>,
@@ -371,7 +382,6 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
                     </button>}
                 </div>
             </div>
-            <GuanghuaTowers/>
             <div className="dashboard-actions">
                 <button type="button" className="icon-button"
                         title={editing ? '完成编辑' : '编辑小组件'} aria-label={editing ? '完成编辑' : '编辑小组件'}
@@ -387,12 +397,12 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
             </div>
         </header>
         {layoutError && <p className="dashboard-layout-error" role="alert">{layoutError}</p>}
-        {editing && createPortal(<>
-            <div className="dashboard-edit-dock" role="group" aria-label="编辑首页">
+        {createPortal(<>
+            <div className="dashboard-edit-dock" role="group" aria-label="编辑首页" inert={!editing} data-local-motion>
                 <button type="button" aria-label="撤销上一步" disabled={!history.length}
                         onClick={() => {
                             const previous = history.at(-1)
-                            if (previous) saveLayout(previous, true)
+                            if (previous) restoreLayout(previous, true)
                         }}><Icon name="reset"/>撤销
                 </button>
                 <button type="button" aria-label="添加小组件与排序" aria-haspopup="dialog"
@@ -403,9 +413,13 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
                         onClick={() => setPreview(value => !value)}>
                     <Icon name={preview ? 'pencil' : 'eye'}/>{preview ? '编辑' : '预览'}
                 </button>
+                <button type="button" aria-label="重置首页布局" disabled={!customized}
+                        onClick={() => restoreLayout(initialLayout)}>
+                    <Icon name="refresh"/>重置
+                </button>
                 <button type="button" className="editor-done" onClick={toggleEditor}>完成</button>
             </div>
-            <dialog className="widget-sheet" aria-label="管理小组件" ref={picker}
+            {editing && <dialog className="widget-sheet" aria-label="管理小组件" ref={picker}
                     onCancel={event => {
                         event.preventDefault()
                         void closePicker()
@@ -492,20 +506,25 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
                                 </button>)}
                         </div>}
                 </div>
-            </dialog>
+            </dialog>}
         </>, document.body)}
         {!layout.length &&
             <p className="dashboard-layout-empty">暂无小组件</p>}
         <div ref={grid} data-local-motion={dragOrder ? true : undefined}
-             style={{gridAutoRows: `minmax(${rowMinimum}px, auto)`}}
+             data-free={freeLayout || undefined}
              className={`dashboard-grid${arranging ? ' is-editing' : ''}`}>
             {layout.map((id, index) => <section key={id} aria-label={widgetNames[id]} data-widget-item={id}
                                                 data-columns={spans[id].columns} data-rows={spans[id].rows}
+                                                data-sized={sizes[id] && !sizes[id].tablet ? true : undefined}
+                                                data-custom={tablet && spans[id].tablet ? true : undefined}
                                                 style={{
+                                                    '--custom-width': tablet && spans[id].tablet ? spans[id].tablet.width + 'px' : undefined,
+                                                    '--custom-height': tablet && spans[id].tablet ? spans[id].tablet.height + 'px' : undefined,
+                                                    '--preset-height': sizes[id] && !sizes[id].tablet
+                                                        ? `calc(${spans[id].rows * rowMinimum}px + ${spans[id].rows - 1} * var(--panel-gap))` : undefined,
                                                     gridColumn: 'span ' + spans[id].columns,
-                                                    gridRow: 'span ' + spans[id].rows,
                                                     order: dragOrder?.indexOf(id)
-                                                }}
+                                                } as CSSProperties}
                                                 className={`dashboard-widget dashboard-${id}`}>
                 {arranging && <div className="dashboard-widget-editor">
                     <button type="button" className="icon-button widget-remove" title={`移除${widgetNames[id]}`}
@@ -530,7 +549,8 @@ export function DashboardPage({campus, onNavigate, onOpenNotice, onOpenMail}: {
                                 if (target) moveWidget(id, target)
                             }}><Icon name="grip"/></button>
                 </div>}
-                {arranging && <SizeHandle id={id} size={spans[id]} save={size => resize(id, size)}/>}
+                {arranging && <SizeHandle id={id} size={spans[id]} tablet={tablet}
+                                           customized={!!sizes[id]} save={size => resize(id, size)}/>}
                 <div className="widget-content" inert={arranging} aria-busy={loading}>{content[id]}</div>
             </section>)}
         </div>

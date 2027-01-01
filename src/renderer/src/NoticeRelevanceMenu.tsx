@@ -1,3 +1,4 @@
+import {useDisclosure} from './usePanelMotion'
 import {useEffect, useId, useRef, useState} from 'react'
 import type {NoticeRef, NoticeRelevance, NoticeRelevanceChoice} from '../../shared/notices'
 import {Icon} from './Icon'
@@ -13,6 +14,7 @@ export function NoticeRelevanceMenu({notice, relevance, onChanged}: {
     onChanged: (value: NoticeRelevance | null) => void
 }) {
     const [open, setOpen] = useState(false)
+    const menu = useDisclosure(open, 'menu')
     const [saving, setSaving] = useState(false)
     const [error, setError] = useState('')
     const root = useRef<HTMLDivElement>(null)
@@ -85,7 +87,7 @@ export function NoticeRelevanceMenu({notice, relevance, onChanged}: {
         }}>
             {choices.find(choice => choice.value === value)?.label}<Icon name="chevron"/>
         </button>
-        {open && <div id={menuId} className="notice-relevance-menu" role="menu" aria-label="通知相关性"
+        {menu.shown && <div {...menu.props} id={menuId} className="notice-relevance-menu" role="menu" aria-label="通知相关性"
                       onKeyDown={event => {
                           const index = items.current.indexOf(document.activeElement as HTMLButtonElement)
                           const next = event.key === 'ArrowDown' ? (index + 1) % choices.length

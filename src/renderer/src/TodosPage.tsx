@@ -1,3 +1,4 @@
+import {useDisclosure} from './usePanelMotion'
 import {useEffect, useRef, useState} from 'react'
 import {defaultTodoDueTime, type Todo, type TodoInput, validateTodo} from '../../shared/todos'
 import {localToday} from '../../shared/calendar'
@@ -32,6 +33,7 @@ export function TodosPage() {
     const [source, setSource] = useState('all')
     const [query, setQuery] = useState('')
     const [filterOpen, setFilterOpen] = useState(false)
+    const filterMotion = useDisclosure(filterOpen, 'expand')
     useBack(() => {
         if (!filterOpen) return false
         setFilterOpen(false)
@@ -319,7 +321,7 @@ export function TodosPage() {
                 </button>
             </div>
         </div>
-        {filterOpen && <div id="todos-filter-settings" className="todos-elearning-tools">
+        {filterMotion.shown && <div {...filterMotion.props} id="todos-filter-settings" className="todos-elearning-tools">
             <select aria-label="来源" value={source} onChange={event => {
                 setSource(event.target.value);
             }}>

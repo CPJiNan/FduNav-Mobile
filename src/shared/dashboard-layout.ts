@@ -1,6 +1,14 @@
 export const defaultLayout = ['agenda', 'todos', 'news', 'mail', 'weather', 'library', 'card'] as const
 export type WidgetId = typeof defaultLayout[number]
-export type WidgetSize = { columns: 1 | 2; rows: 1 | 2 | 3 }
+export type WidgetSize = {
+    columns: 1 | 2
+    rows: 1 | 2 | 3
+    tablet?: { width: number; height: number }
+}
+export const tabletGridWidth = 640
+export const tabletMinWidth = 240
+export const tabletMinHeight = 112
+export const tabletMaxSize = 4096
 export type DashboardLayout = { order: WidgetId[]; sizes: Partial<Record<WidgetId, WidgetSize>> }
 
 const single = {columns: 1, rows: 1} as const
@@ -85,7 +93,13 @@ export function readDashboardLayout(input: unknown, grid?: { width: number; gap:
         if ('columns' in size || 'rows' in size) {
             const match = widgetSizes[id].find(s => s.columns === size.columns && s.rows === size.rows)
             if (!match || 'width' in size || 'height' in size) return null
-            result.sizes[id] = match
+            if ('tablet' in size) {
+                const custom = size.tablet
+                if (!custom || !Number.isInteger(custom.width) || !Number.isInteger(custom.height) ||
+                    custom.width < tabletMinWidth || custom.width > tabletMaxSize ||
+                    custom.height < tabletMinHeight || custom.height > tabletMaxSize) return null
+                result.sizes[id] = {...match, tablet: {width: custom.width, height: custom.height}}
+            } else result.sizes[id] = match
             continue
         }
         if (!grid) return null
@@ -101,7 +115,9 @@ export function readDashboardLayout(input: unknown, grid?: { width: number; gap:
         if (height !== undefined && (!Number.isInteger(height) || height < 96 || height > 4096)) return null
         const steps: readonly number[] = [rowMinimum, 2 * rowMinimum + grid.gap, 3 * rowMinimum + 2 * grid.gap]
         const rows = height === undefined ? defaults[id].rows : steps.indexOf(nearestStep(height, steps)) + 1
-        result.sizes[id] = fitColumn(id, columns, rows)
+        const preset = fitColumn(id, columns, rows)
+        result.sizes[id] = typeof width === 'number' && width >= tabletMinWidth && height >= tabletMinHeight
+            ? {...preset, tablet: {width, height}} : preset
     }
     return result
 }

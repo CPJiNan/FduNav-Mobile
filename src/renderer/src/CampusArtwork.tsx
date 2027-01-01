@@ -1,36 +1,4 @@
 import type {CalendarOccurrence} from '../../shared/calendar'
-import './styles/campus-art.css'
-
-function TowerWing() {
-    return <>
-        <path d="M47 81V19h3V9h4V5h23v4h3v10h3v62" fill="var(--stone)"/>
-        <path d="M47 19h36M50 9h30M53 5h25" strokeWidth="1.6"/>
-        <path d="M53 12h24v4H53zM51 23h28v55H51z" stroke="none" fill="currentColor" opacity=".65"/>
-        <path d="M57 11v6m8-6v6m8-6v6M55 21v59m5-59v59m5-59v59m5-59v59m5-59v59"
-              stroke="var(--stone)" strokeWidth="2"/>
-        {Array.from({length: 11}, (_, i) =>
-            <path key={i} d={`M50 ${27 + 4.7 * i}h30`} stroke="var(--stone)"/>)}
-        <path d="M8 76H22M20 70H45M10 76V102M22 70V102M44 70V102M10 96H44"/>
-        <path d="M23.5 74h19M23.5 80h19M23.5 86h19M23.5 92h19M12 80h8M12 86h8M12 92h8"
-              strokeWidth="3" strokeDasharray="2.5 3"/>
-        <path d="M50 88v11m6-11v11m6-11v11m6-11v11" strokeWidth="2"/>
-    </>
-}
-
-export function GuanghuaTowers() {
-    return <svg className="guanghua-towers" viewBox="0 0 196 114" fill="none" stroke="currentColor"
-                strokeWidth="1.25" strokeLinejoin="round" aria-hidden="true">
-        <path d="M83 58h30"/>
-        <path d="M83 62h30m-30 5h30m-30 5h30m-30 5h30M89 59v22m6-22v22m6-22v22m6-22v22" opacity=".7"/>
-        <TowerWing/>
-        <g transform="translate(196 0) scale(-1 1)"><TowerWing/></g>
-        <path d="M44 81H152M44 85H152"/>
-        <path d="M4 102h72m44 0h72"/>
-        <path d="M79 85h38l6 5H73zM76 90h44v15H76z" fill="var(--stone)"/>
-        <path d="M81 93v12m6-12v12m6-12v12m10-12v12m6-12v12m6-12v12" strokeWidth="2"/>
-        <path d="M73 105h50m-55 3h60m-65 3h70" strokeLinecap="round"/>
-    </svg>
-}
 
 export function DayPrint({minute, items}: { minute: number; items: CalendarOccurrence[] }) {
     const timed = items.filter(item => !item.allDay)

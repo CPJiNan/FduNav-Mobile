@@ -236,47 +236,9 @@ body:has(.dashboard-page) {
     height: 14px;
 }
 
-.dashboard-card-records::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: var(--panel-radius);
-    box-shadow: inset 0 0 0 1px var(--color-border-control);
-    opacity: 0;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-    .dashboard-card-records::after {
-        transition: opacity var(--duration-normal) var(--ease-page);
-    }
-
-    .dashboard-card .dashboard-card-records {
-        transition: color var(--duration-normal) var(--ease-page);
-    }
-}
-
-.dashboard-card-records:hover:not(:disabled) {
-    color: var(--color-action);
-}
-
-.dashboard-card-records:active:not(:disabled)::after {
-    opacity: 1;
-}
-
-@media (hover: hover) {
-    .dashboard-card-records:hover:not(:disabled)::after {
-        opacity: 1;
-    }
-}
-
 .dashboard-card-records:focus-visible {
-    outline: none;
-}
-
-.dashboard-card-records:focus-visible::after {
-    opacity: 1;
-    outline: 2px solid var(--color-focus);
-    outline-offset: 3px;
+    outline-offset: var(--space-1);
+    border-radius: var(--radius-xs);
 }
 
 .dashboard-card-records:disabled {
@@ -741,10 +703,6 @@ body:has(.dashboard-page) {
         color: var(--color-text-muted);
     }
 
-    .dashboard-card .dashboard-card-records::after {
-        border-radius: var(--radius-lg);
-    }
-
     .dashboard-card .dashboard-card-records {
         color: var(--brand-ink);
     }
@@ -937,6 +895,7 @@ body:has(.dashboard-page) {
     }
 
     .campus-metric > .dashboard-card-records {
+        justify-self: start;
         grid-row: 4;
         margin: 0;
         align-self: start;

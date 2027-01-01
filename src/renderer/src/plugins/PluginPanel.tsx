@@ -1,3 +1,4 @@
+import {useDisclosure} from '../usePanelMotion'
 import {type FormEvent, useEffect, useMemo, useRef, useState} from 'react'
 import {useBack} from '../back'
 import type {Result} from '../../../shared/accounts'
@@ -157,6 +158,8 @@ export function PluginPanel({startupError, initialTab = 'local', managerSequence
     const [tab, setTab] = useState<PanelTab>(initialTab)
     const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
     const [installer, setInstaller] = useState<'menu' | 'url' | null>(null)
+    const installMotion = useDisclosure(installer === 'url', 'fade')
+    const menuMotion = useDisclosure(installer === 'menu', 'menu')
     const [url, setUrl] = useState('')
     const [showProxy, setShowProxy] = useState(false)
     const marketRequest = useRef<Promise<Result<MarketState>> | null>(null)
@@ -513,7 +516,7 @@ export function PluginPanel({startupError, initialTab = 'local', managerSequence
                             }}>
                         <Icon name="plus"/>安装插件
                     </button>
-                    {installer === 'menu' && <div className="plugins-install-menu" role="menu">
+                    {menuMotion.shown && <div {...menuMotion.props} className="plugins-install-menu" role="menu">
                         <button type="button" role="menuitem" onClick={() => {
                             install(api => api.installFromArchive());
                         }}>
@@ -743,7 +746,7 @@ export function PluginPanel({startupError, initialTab = 'local', managerSequence
             </div>
         </div>
         {showProxy && api && <GithubProxyDialog api={api} onClose={closeProxy}/>}
-        {installer === 'url' && <div className="plugins-install-backdrop" onMouseDown={event => {
+        {installMotion.shown && <div {...installMotion.props} className="plugins-install-backdrop" onMouseDown={event => {
             if (event.target === event.currentTarget) cancelUrlInstall()
         }}>
             <div className="plugins-install-dialog" role="dialog" aria-modal="true"

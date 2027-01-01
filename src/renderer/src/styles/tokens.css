@@ -7,6 +7,10 @@
     --brand-soft: light-dark(#eaf2ff, #223858);
     --brand-line: light-dark(#3578ed, #76adff);
     --brand-on-blue: var(--color-on-accent);
+    --campus-ink: light-dark(#102e55, #f2f7ff);
+    --campus-caption: light-dark(#23466d, #d0e5ff);
+    --campus-control: light-dark(rgb(255 255 255 / 79%), rgb(14 33 68 / 78%));
+    --campus-sky: light-dark(#cde5ff, #061433);
     --campus-alert: #ff941f;
     --color-home-accent: var(--brand-ink);
     --color-home-red: light-dark(#bd4b32, #ffae88);

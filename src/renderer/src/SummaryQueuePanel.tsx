@@ -1,3 +1,4 @@
+import {usePanelMotion} from './usePanelMotion'
 import {useEffect, useRef, useState} from 'react'
 import {createPortal} from 'react-dom'
 import {type NoticeRef, type SummaryTask, summaryTaskFinished} from '../../shared/notices'
@@ -14,6 +15,7 @@ export function SummaryQueuePanel({username, onOpenNotice}: {
 }) {
     const [tasks, setTasks] = useState<SummaryTask[]>([])
     const [open, setOpen] = useState(false)
+    const queue = usePanelMotion(open && tasks.length ? true : null, 'bottom', ':scope > .summary-queue-panel')
     const [error, setError] = useState('')
     const [busy, setBusy] = useState(false)
     const container = useRef<HTMLDivElement>(null)
@@ -95,7 +97,7 @@ export function SummaryQueuePanel({username, onOpenNotice}: {
         }
     }
 
-    if (!tasks.length) return null
+    if (!tasks.length && !queue.shown) return null
     const pending = tasks.filter(task => !summaryTaskFinished(task))
     const orderedTasks = [...pending, ...tasks.filter(summaryTaskFinished).reverse()]
     return <div className="summary-queue-anchor" ref={container}>
@@ -107,8 +109,8 @@ export function SummaryQueuePanel({username, onOpenNotice}: {
             <Icon name="sparkles"/><span className="queue-label">摘要队列</span>{pending.length > 0 &&
             <span className="summary-queue-count">{pending.length}</span>}
         </button>
-        {open && createPortal(<>
-            <div className="summary-queue-backdrop" aria-hidden="true" onClick={() => {
+        {queue.shown && createPortal(<>
+            <button type="button" ref={queue.ref} className="summary-queue-backdrop" tabIndex={-1} aria-label="关闭摘要队列" onClick={() => {
                 setOpen(false)
             }}/>
             <section ref={panel} id="summary-queue-panel" className="summary-queue-panel" aria-label="摘要队列">
